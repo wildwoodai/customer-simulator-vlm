@@ -1,0 +1,17 @@
+# Python / MLX
+model/.venv/
+**/__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Node / MCP App
+mcp-app/node_modules/
+
+# Large model weights, adapters & intermediate training artifacts (hosted via GitHub Releases)
+model/artifacts/
+
+# Private local app profiles & OS files
+skills/customer-simulator/profiles/marketing-pop-suite.md
+.DS_Store
+*.log

@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Portable Antigravity MCP App server launcher for customer-simulator.
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+PLUGIN_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+
+export PATH="${HOME}/.local/bin:${HOME}/.volta/bin:${HOME}/.asdf/shims:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:${PATH:-}"
+
+NODE_BIN="$(command -v node || true)"
+if [[ -z "${NODE_BIN}" && -d "${HOME}/.nvm/versions/node" ]]; then
+  LATEST_NVM="$(ls -1 "${HOME}/.nvm/versions/node" 2>/dev/null | sort -V | tail -n 1 || true)"
+  if [[ -n "${LATEST_NVM}" && -x "${HOME}/.nvm/versions/node/${LATEST_NVM}/bin/node" ]]; then
+    NODE_BIN="${HOME}/.nvm/versions/node/${LATEST_NVM}/bin/node"
+  fi
+fi
+
+if [[ -z "${NODE_BIN}" ]]; then
+  echo "[customer-simulator_cs] ERROR: node executable not found in PATH" >&2
+  exit 127
+fi
+
+SERVER_BUNDLE="${PLUGIN_ROOT}/mcp-app/dist/server.mjs"
+if [[ ! -f "${SERVER_BUNDLE}" ]]; then
+  echo "[customer-simulator_cs] ERROR: MCP server bundle missing at ${SERVER_BUNDLE}" >&2
+  exit 1
+fi
+
+export CS_PLUGIN_ROOT="${PLUGIN_ROOT}"
+export CS_APP_HTML="${CS_APP_HTML:-${PLUGIN_ROOT}/mcp-app/dist/dashboard.html}"
+export CS_LEDGER_CLI="${CS_LEDGER_CLI:-${PLUGIN_ROOT}/skills/customer-simulator/scripts/session-ledger.mjs}"
+export CS_MODEL_DIR="${CS_MODEL_DIR:-${PLUGIN_ROOT}/model}"
+
+exec "${NODE_BIN}" "${SERVER_BUNDLE}" --plugin-root "${PLUGIN_ROOT}" "$@"

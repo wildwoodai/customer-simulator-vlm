@@ -1,0 +1,14 @@
+{
+  "name": "customer-simulator",
+  "displayName": "Customer Simulator",
+  "version": "4.0.0",
+  "description": "High-realism human customer simulation for web apps: Gemini acts as Silent Observer & Browser Driver while a blindfolded local Apple MLX CustomerVLM-7B (with Psych-101, WildChat, HumanLM latent states & SITAlign satisficing decoding) — or an isolated read-only subagent fallback — tests your product live inside an interactive One-Way Mirror MCP App side pane.",
+  "suggestedPrompts": [
+    "Run /customer-simulator signup on my app and open the One-Way Mirror dashboard",
+    "Run /customer-simulator full-suite using local CustomerVLM and map every mental-model mismatch and workaround to a fix plan",
+    "Run /customer-simulator ab-test comparing my current build against the redesign"
+  ],
+  "author": {
+    "name": "wildwoodai"
+  }
+}

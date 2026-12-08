@@ -1,0 +1,41 @@
+[project]
+name = "customerlm"
+version = "4.0.0"
+description = "Local Apple Silicon MLX CustomerVLM-7B server, SITAlign satisficing decoder, dataset pipeline, QLoRA/DPO trainers, and CustomerSim-Bench evaluator for Antigravity Customer Simulator."
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi>=0.115.0",
+  "uvicorn>=0.32.0",
+  "pydantic>=2.10.0",
+  "pillow>=11.0.0",
+  "pyyaml>=6.0.2",
+  "huggingface-hub>=0.27.0",
+  "datasets>=3.2.0",
+  "mlx>=0.22.0; sys_platform == 'darwin' and platform_machine == 'arm64'",
+  "mlx-lm>=0.21.0; sys_platform == 'darwin' and platform_machine == 'arm64'",
+  "mlx-vlm>=0.1.19; sys_platform == 'darwin' and platform_machine == 'arm64'",
+]
+
+[project.optional-dependencies]
+train-mlx = [
+  "mlx-tune>=0.1.0; sys_platform == 'darwin' and platform_machine == 'arm64'",
+]
+train-cloud = [
+  "torch>=2.5.0",
+  "transformers>=4.49.0",
+  "peft>=0.14.0",
+  "trl>=0.15.0",
+  "accelerate>=1.3.0",
+  "bitsandbytes>=0.45.0; sys_platform == 'linux'",
+  "qwen-vl-utils>=0.0.8",
+]
+
+[project.scripts]
+customerlm-serve = "customerlm.server:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["customerlm", "benchmark"]

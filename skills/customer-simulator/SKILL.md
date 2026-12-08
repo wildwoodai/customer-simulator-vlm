@@ -1,0 +1,82 @@
+---
+name: customer-simulator
+description: >-
+  Antigravity Plugin + Local MLX CustomerVLM-7B simulator: Gemini acts as
+  Silent Observer, Browser Driver, and Phase 4 Planner while a blindfolded
+  local Apple Silicon CustomerVLM-7B (with Psych-101, WildChat, HumanLM latent
+  states & SITAlign satisficing decoding) — or an isolated read-only subagent
+  fallback — tests any web application live inside the One-Way Mirror MCP App
+  side pane. Supports presets (signup, full-suite, panel, ab-test,
+  single-feature, mobile-customer, return-visit), Mental-Model probes,
+  workarounds, computed 10-item SUS + post-task SEQ, and blinded A/B diffing.
+  Use whenever the user invokes /customer-simulator or asks to test an app like
+  a real human customer.
+---
+
+# Customer Simulator (v4.0 — Antigravity Plugin + Local MLX `CustomerVLM-7B` + One-Way Mirror)
+
+You (**Gemini**) act as the **Silent Observer, Browser Operator, and Phase 4 Code Planner**, while our **Customer Simulator MCP Server (`customer-simulator_cs`)** runs the **blindfolded Customer Actor** inside a local Apple Silicon MLX **`CustomerVLM-7B`** model (with **`SITAlign`** satisficing decoding + token-level anti-assistant logit suppression) — seamlessly falling back to the physically isolated **`customer-actor`** read-only subagent if local MLX is not installed — and streams the entire live session into Antigravity's native **"Customer Mirror" Side-Pane Dashboard**!
+
+*(Research lineage: Park & Bernstein, Lu & Wang `UXAgent`/`Agent A/B`, Zhong et al. `Synthetic Cognitive Walkthrough`, Wu/Yang/Zou `HumanLM`, Naous/Laban/Gul/Neville `UserLM`/`UserLM-2.0`, Binz & Schulz `Centaur`/`Psych-101`, Chehade et al. `SITAlign`, Cheng/Jurafsky `ELEPHANT`, Wang/Morgenstern/Dickerson, and Hu & Collier `SimBench` — see [references/research-foundations.md](./references/research-foundations.md).)*
+
+---
+
+## Native Plugin MCP Tools (`customer-simulator_cs`)
+
+Always prefer the plugin's MCP tools when `customer-simulator_cs` is attached (they automatically synchronize the live **One-Way Mirror** side pane and auto-manage the local MLX daemon!):
+
+| MCP Tool | Purpose |
+|---|---|
+| **`cs_open_dashboard`** | Opens or live-updates the **Customer Mirror** Side-Pane MCP App (`aux_pane` + sidebar `global`). Call at the start of Phase 1 and after major milestones! |
+| **`cs_model_status`** | Checks (and optionally `autoStart: true` / `warmup: true`) the local Apple Silicon MLX `CustomerVLM-7B` daemon (`127.0.0.1:8787`). |
+| **`cs_init_session`** | Initializes `session.json`, builds the ownership-blind `PERSONA_MEMORY.md` (with optional `groundingFile` from real support tickets/reviews), and registers the run in the dashboard. |
+| **`cs_actor_step`** | **Sends ONLY viewport screenshot PNG + `PERSONA_MEMORY.md` + plain-English mission** to local MLX `CustomerVLM-7B` (+ `SITAlign` satisficing decoder). Returns `{ latentState, thinkAloud, nextAction, mentalModel, sitAlignStats }`. *(Automatically returns `isolated-subagent-fallback` instructions if MLX isn't running!)* |
+| **`cs_log_observation`** | Persists `start-mission`, `log-note`, `log-turn`, `log-service`, `set-scores`, `render-report`, and `validate` directly into the session ledger and refreshes dashboard state. |
+| **`cs_actor_sus_and_critic`** | Collects the 10 canonical Brooke SUS Likert ratings from local `CustomerVLM` and runs the Adversarial Naturalness Critic on `CUSTOMER_NOTES.md`. |
+| **`cs_compare_ab`** | Runs `compare-runs` (Blinded Variant A vs. B / Before vs. After) or `merge-panel` (2+ isolated panelists) and loads the diff into the dashboard's **A/B Diff** tab! |
+
+---
+
+## Presets, Modules & Profiles
+
+- **Presets (`presets/`):** [`signup`](./presets/signup.md) · [`full-suite`](./presets/full-suite.md) · [`panel`](./presets/panel.md) · [`ab-test`](./presets/ab-test.md) · [`single-feature`](./presets/single-feature.md) · [`mobile-customer`](./presets/mobile-customer.md) · [`return-visit`](./presets/return-visit.md)
+- **Modules (`modules/`):** [persona-engine.md](./modules/persona-engine.md) · [ux-clarity-audit.md](./modules/ux-clarity-audit.md) · [bug-hunter.md](./modules/bug-hunter.md) · [feature-gap-radar.md](./modules/feature-gap-radar.md) · [session-recorder.md](./modules/session-recorder.md) · [browser-drivers.md](./modules/browser-drivers.md) · [plan-handoff.md](./modules/plan-handoff.md)
+- **App Profiles (`profiles/` — Observer-Only Post-Discovery!):** [generic-auto-discover.md](./profiles/generic-auto-discover.md) *(or add your own app-specific profile here)*
+
+---
+
+## The 7 Non-Negotiable Simulation Rules
+
+1. **Physical Actor / Observer Isolation:** NEVER send DOM trees, DevTools console errors, HTTP status codes, UX rubrics, App Profiles, or source code to `cs_actor_step` (or fallback `customer-actor` subagent). The Actor sees **ONLY** `PERSONA_MEMORY.md`, the current mission, and viewport screenshot pixels!
+2. **Ownership-Blind Third-Party Framing (`ELEPHANT`):** NEVER tell the Actor *"test the user's app"* or *"this is the improved build."* Every run is framed neutrally as an unrelated third-party tool; A/B variants are strictly blinded (`Variant A` / `Variant B`).
+3. **Strict Code Blindfold During Phases 1–3 (Lift ONLY in Phase 4):** Never read repo source code or navigate to unlinked URLs until Phase 4 (`plan-handoff`).
+4. **Latent-State-First, Satisficing Action Loop (`HumanLM` + `SITAlign`):** On every new screen, capture an above-the-fold screenshot FIRST → call `cs_actor_step` → only THEN inspect DOM/snapshot in the Observer thread to execute the Actor's chosen `nextAction`.
+5. **Two-Tier Behavioral Economics + Deterministic Scales:** Track mission-scoped `taskFrustration` (30% carryover across `start-mission`), slow-moving `trust`, and `perceivedValue`; always log post-task **SEQ (`1–7`)** and **10-item Brooke SUS (`--sus-items`)** (never freehand!).
+6. **Zero Quota Padding + Adversarial Naturalness Audit:** Never force a missing feature per screen, fix any `quoteWarnings` flagged by the realism linter, and audit Phase 3 via `cs_actor_sus_and_critic` (and/or fresh-context `customer-naturalness-critic` with `Model: "inherit"`).
+7. **Never Bypass Security & End With an Approval-Gated Plan:** Pause cleanly at real auth/MFA/CAPTCHA/live payment gates, and end with Phase 4 (`modules/plan-handoff.md`) writing `implementation_plan.md` for user approval before editing code (unless `audit-only` was requested).
+
+---
+
+## 4-Phase Execution Workflow (Plugin Mode)
+
+### Phase 0 · Configure & Check Local `CustomerVLM` Engine
+1. Confirm **Target URL**, **Preset**, **Viewport** (`1440x900`, `1024x768`, `768x900`, or `390x844`), **Persona Archetype**, **JTBD Missions**, and optional **Real-User Grounding File** (`groundingFile`).
+2. Call `cs_model_status(autoStart: true)` to detect whether local MLX **`CustomerVLM-7B`** is active (or will fall back cleanly to the isolated `customer-actor` subagent).
+
+### Phase 1 · Initialize Session, Build `PERSONA_MEMORY.md` & Open One-Way Mirror
+1. Call `cs_init_session(...)` to create `<RUN_DIR>/session.json` and ownership-blind `<RUN_DIR>/PERSONA_MEMORY.md`.
+2. Call `cs_open_dashboard(sessionFile: "<RUN_DIR>/session.json", tab: "mirror")` so the user can watch the live **One-Way Mirror** side pane throughout the simulation!
+
+### Phase 2 · Run the Blindfolded Mission Loop
+For each JTBD mission:
+1. Call `cs_log_observation(command: "start-mission", ...)`.
+2. Capture an **above-the-fold viewport screenshot** (`<RUN_DIR>/screenshots/<nn>-<slug>.png`) via Chrome DevTools MCP or the `browser` subagent (always omitting `Model` or passing `Model: "inherit"`).
+3. Call **`cs_actor_step`** with ONLY `sessionFile`, `screenshotPath`, `missionGoal`, optional plain-English `turnPrompt`, and optional `comprehensionProbe` (at high-stakes pricing/save/send/permission gates). *(If `engine === "isolated-subagent-fallback"`, route that exact payload to `invoke_subagent(TypeName="customer-actor", ...)` with `Model: "inherit"`!)*
+4. Execute the Actor's `nextAction` in the browser, measure response latency (`ms`), silently sweep console/network telemetry, and persist findings via `cs_log_observation(command: "log-note", ...)` + `log-turn` (`seq: 1-7`). Refresh the side pane at key transitions via `cs_open_dashboard`!
+
+### Phase 3 · Deterministic 10-Item SUS, Adversarial Naturalness Audit & Diff
+1. Call `cs_actor_sus_and_critic` (or fallback `customer-actor` + `customer-naturalness-critic`), then record `set-scores`, `render-report`, and `validate` via `cs_log_observation`.
+2. In `panel` or `ab-test` presets, call **`cs_compare_ab`** and open the **A/B Diff** tab (`cs_open_dashboard(tab: "ab")`)!
+
+### Phase 4 · Unblindfold, Mental-Model Diff & `/plan` Handoff
+Unless `audit-only` was requested, follow [modules/plan-handoff.md](./modules/plan-handoff.md) to lift the blindfold, diff every `MODEL-NNN` assumption against real code, write the approval-gated `implementation_plan.md` artifact (with Track 5 wired to `cs_compare_ab`), and wait for user approval before editing code!

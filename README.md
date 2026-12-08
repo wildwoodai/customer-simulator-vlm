@@ -1,0 +1,225 @@
+# Customer Simulator (`CustomerVLM-v2`) & `HumanSim-Bench`
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![Platform: Apple Silicon MLX](https://img.shields.io/badge/Apple%20Silicon-MLX%204--bit-black)](https://github.com/ml-explore/mlx)
+[![Model Download](https://img.shields.io/badge/Download-CustomerVLM--v2%20(4.5%20GB)-green)](https://github.com/wildwoodai/customer-simulator-vlm/releases/tag/v2.0.0)
+
+An open-source **Antigravity plugin**, **local Apple Silicon vision-language model (`CustomerVLM-v2`)**, and **zero-circular-judge evaluation benchmark (`HumanSim-Bench`)** that tests websites and web apps the way everyday, non-technical people actually experience them — before you ship confusing screens to real customers.
+
+---
+
+## Plain-English Guide: Why We Built This
+
+### 1. Why Is Simulating "Humanness" So Hard?
+
+When software engineers test their own apps, they already know how everything works. Everyday people — for example, a busy shop owner, a warehouse worker on a 10-minute phone break, or a retired parent on a home laptop — use websites very differently:
+
+- **They skim instead of reading.** Most people scan big headlines and obvious buttons for 3–5 seconds and skip dense paragraphs or fine print.
+- **They miss tiny corner controls.** Research on everyday adult digital skills (OECD PIAAC) shows many people look straight down the middle of the page and completely miss small gray links tucked off in a side margin.
+- **They blame themselves first — then quit.** When a Save button does nothing or a Submit button stays grayed out with no explanation, real people often wonder *"Wait, did I miss a box?"* before getting frustrated and closing the tab.
+- **They hate tech jargon and surprise charges.** Words like *"Workspace Slug (RFC-1123)"* or *"RBAC Scope Manifest (JSON)"* — or a "$39/month" button that turns into "$468 upfront today" — make normal people feel tricked or lost.
+- **They improvise real-world workarounds.** Instead of fighting a broken website for 10 minutes, real people just close the tab, grab a notepad, text a coworker, or call the business on the phone.
+- **No two people are identical.** A rushed 27-year-old on a phone and a cautious 59-year-old on a laptop react in completely different ways to the exact same screen.
+
+Capturing all of that messy, honest, everyday behavior in software is surprisingly difficult.
+
+---
+
+### 2. Why Normal LLMs Aren't Very Good at Simulating Real Customers
+
+If you simply paste a screenshot into a standard AI assistant and say *"Pretend to be a customer,"* four built-in habits get in the way:
+
+1. **Politeness Training ("Sycophancy"):** Normal AI models are trained to be helpful, agreeable assistants. Even on broken screens, they tend to soften criticism with robotic praise like *"While the layout is generally intuitive and well-organized, it would be helpful to add clearer feedback..."* Real customers never talk like that.
+2. **X-Ray Code Vision:** Standard browser AI agents read the website's hidden HTML code instead of looking only at what is visible on screen. That means they happily click buttons that are covered up by a mobile cookie banner or hidden in tiny low-contrast text.
+3. **Endless Patience:** Real people abandon confusing or high-friction web flows around 70% of the time. Normal AI models are trained to solve tasks no matter what, so they stubbornly push through broken screens that real customers would leave immediately.
+4. **Superhuman Tech Literacy:** Because AI models read millions of programming manuals, they breeze right through dense developer jargon instead of stumbling over it like an everyday non-technical adult.
+
+---
+
+### 3. How Our Model (`CustomerVLM-v2`) & Benchmark (`HumanSim-Bench`) Work
+
+Instead of relying on a polite prompt alone, we combine **architecture**, **custom local training**, **runtime decoding**, and **honest benchmarking**:
+
+1. **The Blindfold ("One-Way Mirror"):** Our simulator splits testing into two separate jobs. Inside Antigravity, the **Observer** drives the browser and watches for code/network errors, while the **Customer Actor (`CustomerVLM-v2`)** is strictly blindfolded — it sees **only the raw pixels of the screenshot**, a short plain-English backstory, and the customer's goal. Zero source code, zero HTML, zero developer hints.
+2. **Private Feeling First, Then Speech & Action:** Before speaking, `CustomerVLM-v2` writes a short private gut reaction (`<latent_state>`), then speaks 1–2 short everyday sentences (`<think_aloud>`), then chooses one visual next move (`<next_action>` — including backing out, calling instead, or closing the tab).
+3. **Trained on Real Human Choices + Clean Everyday Speech + Real UI Screenshots:** Starting from open-weights `Qwen2.5-VL-7B` (running 100% locally on Apple Silicon Macs via Apple MLX — no cloud GPU bill), we fine-tuned `CustomerVLM-v2` in two stages:
+   - **Stage 1 (Multimodal SFT):** Combines empirical human decision-making trials (`Psych-101`), strictly English-cleaned everyday human utterances (`WildChat-1M` — stripped of coding and non-English leaks), and **1,170 screenshot-grounded UI examples** spanning clean pages, dense tech jargon, grayed-out buttons, mobile-clipped buttons, silent saves, and three contrasting everyday personas.
+   - **Stage 2 (Gentle Multimodal DPO):** Teaches the model directly on visual screenshots to prefer candid, first-person human reactions over robotic AI praise, third-person storytelling, and blind task-pushing.
+4. **SITAlign Anti-Robot Decoding:** At inference time, our `SITAlign` decoder applies negative token penalties to suppress classic AI/UX buzzwords (`"intuitive"`, `"streamlined"`, `"CTA"`, `"modal"`, `"viewport"`) *before* words are sampled, and accepts the first realistic everyday reaction ("satisficing") instead of polishing a corporate essay.
+5. **No AI Grading Its Own Homework (`HumanSim-Bench`):** Rather than asking another AI *"Does this sound human?"* (which research proves is biased toward its own writing style), our 4-layer benchmark measures exact mathematical fit to unseen human speech, multi-step visual clickstreams, planted visual UI defects vs. clean controls, plain-language vs. jargon friction drops, order-swapped A/B tests, diversity scores, and includes a statistical human-calibration tool (**PPI++**) ready for anchoring against 15–20 real people.
+
+---
+
+### 4. How to Run It in Antigravity (and Why Using the Best Model Available Matters)
+
+#### Quick Setup (macOS Apple Silicon — 32 GB Unified Memory Recommended)
+
+```bash
+# 1. Clone this repository
+git clone https://github.com/wildwoodai/customer-simulator-vlm.git
+cd customer-simulator-vlm
+
+# 2. Build the Antigravity MCP App & One-Way Mirror Side-Pane UI
+cd mcp-app && npm install && npm run build && cd ..
+
+# 3. Install the local Python / Apple Silicon MLX engine
+cd model && uv sync
+
+# 4. Download pre-trained CustomerVLM-v2 weights (~4.5 GB, SHA-256 verified from GitHub Releases)
+uv run python scripts/download_model.py --version v2
+cd ..
+
+# 5. Link the plugin & isolated subagents into Antigravity
+mkdir -p ~/.gemini/config/plugins ~/.gemini/config/agents
+ln -sfn "$PWD" ~/.gemini/config/plugins/customer-simulator
+cp -f agents/customer-actor.md agents/customer-naturalness-critic.md ~/.gemini/config/agents/
+```
+
+Reload Antigravity, open any web app you are building, and type:
+
+```text
+/customer-simulator
+```
+
+Antigravity will automatically open the **Customer Mirror** side-pane dashboard, spin up local `CustomerVLM-v2` on `127.0.0.1:8787`, run your chosen customer missions blindfolded, score 10-item SUS + post-task effort, and hand you an approval-gated fix plan in Phase 4.
+
+> **No Apple Silicon Mac?** The plugin automatically falls back to Antigravity's physically isolated read-only `customer-actor` subagent (zero code/DOM access) using your active Antigravity model!
+
+#### Why Using the Best Available Model Matters
+
+Inside Antigravity, two models work together as a team:
+- **Your Frontier Antigravity Model (Observer, Browser Driver & Phase 4 Code Planner):** Drives the live browser accurately, enforces the strict code blindfold so zero HTML or developer hints leak to the Actor, catches silent console/network failures behind the scenes, and turns raw customer frustration into clean, accurate code fixes.
+- **Our Specialized Local Model (`CustomerVLM-v2` Actor):** Runs privately on your Mac and reacts purely to screen pixels like a real everyday non-technical human — catching **83% of planted visual UI bugs** (up from **33%** in early prompt-only versions) and cutting unseen human-speech perplexity by more than half (**13.70 → 5.45**).
+
+**The payoff of pairing the best frontier model available in Antigravity with `CustomerVLM-v2`:**
+- **Fewer missed bugs:** Weak prompt-only setups miss subtle visual defects like grayed-out buttons and mobile banners covering a Save button. Stronger multimodal models spot them before real users hit them.
+- **Less wasted engineering time:** A stronger Observer/Planner separates real usability blockers from false alarms and maps every confusion point straight to the exact source file and line of code.
+- **More trustworthy before/after checks:** Running blinded A/B tests with strong models eliminates position bias (`100%` order-consistent accuracy across swapped left/right screens).
+
+---
+
+## Easy-to-Read Benchmark Results (`HumanSim-Bench v1.0`)
+
+We tested **every generation** of `/customer-simulator` — from our very first pure-prompt **V1.0** and **V2.0** skills, to our **V4** prompt on untuned `Qwen2.5-VL-7B`, to our first text-only fine-tune (**`CustomerVLM-v1`**), to our new multimodal screenshot-trained **`CustomerVLM-v2`** — apples-to-apples on the exact same Apple M6 GPU and 36 pixel-rendered UI screens (full raw JSON: [`model/benchmark/results/humansim_bench_all7_results.json`](./model/benchmark/results/humansim_bench_all7_results.json)).
+
+| Simulator Version | Sounds Like a Real Person? *(Unseen Human PPL — lower is better)* | Catches Planted Visual UI Bugs? *(Recall / F1)* | Notices Confusing Tech Jargon? *(Jargon vs. Plain Gap — higher is better)* | Gives Realistic Self-Blame? *(Self vs. System Blame)* | Clean Action Format? *(`100%` = best)* | Zero AI / UX Buzzwords? | Zero Weird Language or 3rd-Person Glitches? | Clickstream Match to Humans *(higher is better)* |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Early `/customer-simulator` V1.0** *(prompt only)* | `13.70` | `33%` *(F1 0.44)* | `+0.09` *(Weak)* | `4%` vs `4%` | `100%` | ❌ `8.3%` leak | ✅ `0` | `0.542` |
+| **Early `/customer-simulator` V2.0** *(prompt only)* | `14.76` | `33%` *(F1 0.50)* | `+0.53` *(Strong)* | `13%` vs `0%` | `100%` | ✅ `0%` | ✅ `0` | `0.625` |
+| **V4 Prompt Baseline** *(untuned `Qwen2.5-VL-7B`)* | `7.22` | `67%` *(F1 0.73)* | `+0.40` *(Good)* | `4%` vs `17%` *(Inverted)* | `100%` | ✅ `0%` | ✅ `0` | `0.555` |
+| **`CustomerVLM-v1` (Raw)** *(text-only train)* | `6.40` | `33%` *(F1 0.36)* | `+0.28` *(Modest)* | `13%` vs `4%` | ❌ `75.5%` | ✅ `0%` | ❌ 3 narrator leaks | `0.569` |
+| **`CustomerVLM-v1` + SITAlign** | `6.40` | `33%` *(F1 0.40)* | `+0.08` *(Weak)* | `8%` vs `4%` | `96.1%` | ✅ `0%` | ❌ Arabic + narrator leaks | `0.597` |
+| **`CustomerVLM-v2` (Raw)** *(multimodal train)* | **`5.45` (#1)** | **`83%` (F1 `0.77` #1)** | `+0.43` *(Good)* | `13%` vs `4%` | `97.9%` | `4.2%` | ✅ `0` | `0.583` |
+| **`CustomerVLM-v2` + SITAlign** *(Recommended)* | **`5.45` (#1)** | **`83%`** *(F1 `0.71`)* | **`+0.54` (#1)** | **`17%` vs `4%` (#1)** | **`100%` (#1)** | **✅ `0%` (#1)** | **✅ `0` (#1)** | **`0.639` (#1)** |
+
+### Plain-English Takeaways (Including Honest Limitations!)
+
+- **What `CustomerVLM-v2` nailed:**
+  - **Best human-voice fit of all 7 versions** (`5.45` perplexity on 15 brand-new unseen everyday adult reactions — more than **2.5× better** than Early V1/V2 prompts, and **24.5% better** than untuned `Qwen2.5-VL-7B`).
+  - **Highest visual bug detection (`83%` recall, `F1 = 0.77` raw / `0.71` SITAlign)** — the *only* model tested that caught **both** an unexplained grayed-out Submit button **and** a mobile promo banner covering the Confirm button.
+  - **Zero AI buzzwords (`0.0%`), zero Arabic/non-English leaks (`0`), zero third-person glitches (`0`), `100%` valid action formatting, `100%` order-consistent A/B accuracy (`0%` position flip bias), and realistic human self-blame (`16.7%` vs `4.2%` system blame).**
+- **What we are honest about (and plan to improve in v3):**
+  - **Slightly over-skeptical on clean screens:** Because `v2` was trained hard to catch subtle traps, it sometimes questions genuinely clean screens (e.g., questioning a far-future test date on a clean booking card — `Clean FPR 50%` raw / `75%` SITAlign) and abandons high-friction multi-step funnels slightly more eagerly than real humans (`90–100%` vs. `~72%` reference).
+  - **Not a replacement for real humans on major launches:** Following our benchmark's Layer 4 operational gate, synthetic testing is a fast, affordable **early-stage friction finder**. Before high-stakes pricing or launch bets, calibrate with `15–20` real people using our built-in **PPI++** tool ([`model/benchmark/ppi_calibration.py`](./model/benchmark/ppi_calibration.py)).
+
+<details>
+<summary><strong>Expand Full Technical 4-Level Construct Validity Scorecard (Wallach et al., ICML 2025)</strong></summary>
+
+| Metric | Early V1 | Early V2 | V4 Base | v1 Raw | v1 + SIT | v2 Raw | v2 + SIT |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Psych-101 Valid NLL *(↓)* | `0.472` | `0.472` | `0.472` | `0.358` | `0.358` | `0.370` | `0.370` |
+| WildChat Valid NLL *(↓)* | `4.290` | `4.290` | `4.290` | `3.205` | `3.205` | `3.222` | `3.221` |
+| OOD Everyday UX PPL *(↓)* | `13.70` | `14.76` | `7.22` | `6.40` | `6.40` | **`5.45`** | **`5.45`** |
+| Human / Generated PPL Ratio *(→1)* | `4.96x` | `4.54x` | `3.35x` | `1.66x` | `1.66x` | `2.11x` | `2.11x` |
+| Held-Out UX DPO Win Rate *(↑)* | `91.7%` | `91.7%` | `91.7%` | `100.0%` | `100.0%` | `100.0%` | `100.0%` |
+| Flesch-Kincaid Grade *(~3–8)* | `3.0` | `4.2` | `3.3` | `2.3` | `2.5` | `2.4` | `2.5` |
+| UX Jargon / Assistant Bleed *(↓)* | `8.3%/0%` | `0%/0%` | `0%/0%` | `0%/0%` | `0%/0%` | `4.2%/0%` | **`0%/0%`** |
+| Defect Recall / Clean FPR | `33%/25%` | `33%/0%` | `67%/25%` | `33%/75%` | `33%/50%` | **`83%/50%`** | `83%/75%` |
+| Defect F1 *(↑)* | `0.44` | `0.50` | `0.73` | `0.36` | `0.40` | **`0.77`** | `0.71` |
+| Jargon − Plain Friction Δ *(↑)* | `+0.092` | `+0.525` | `+0.400` | `+0.283` | `+0.083` | `+0.433` | **`+0.542`** |
+| Valid `<next_action>` Rate *(↑)* | `100.0%` | `100.0%` | `100.0%` | `75.5%` | `96.1%` | `97.9%` | **`100.0%`** |
+| WiserUI Order-Consistent `CA` *(↑)* | `100.0%` | `100.0%` | `100.0%` | `100.0%` | `100.0%` | `100.0%` | `100.0%` |
+| Mean Scenario Vendi Score *(max 12)* | `11.10` | `11.21` | `11.21` | `11.62` | `11.63` | `11.46` | `11.50` |
+| OmniBehavior Inter/Intra *(>1.0)* | `1.01` | `1.01` | `1.03` | `1.00` | `1.01` | `1.01` | `1.02` |
+| SUS Parse Rate / Variance Ratio `VR` | `100%/2.20` | `100%/2.20` | `100%/2.20` | `100%/1.76` | `100%/1.76` | `100%/2.15` | `100%/2.15` |
+| Survey → UI Drift Rate *(↓)* | `25.0%` | `12.5%` | `0.0%` | `20.0%` | `20.0%` | `50.0%` | `50.0%` |
+| High-Friction Abandon *(ref 72%)* | `60.0%` | `50.0%` | `70.0%` | `50.0%` | `30.0%` | `90.0%` | `100.0%` |
+| Macro Action JS Distance *(↓)* | `0.428` | `0.282` | `0.215` | `0.443` | `0.388` | `0.266` | `0.272` |
+| Clickstream Levenshtein Sim *(↑)* | `0.542` | `0.625` | `0.555` | `0.569` | `0.597` | `0.583` | **`0.639`** |
+
+</details>
+
+---
+
+## Downloading the Model & Running `HumanSim-Bench`
+
+### Download Pre-Trained Weights (`CustomerVLM-v2`, 4-bit MLX, ~4.5 GB)
+
+Our fused, quantized 4-bit Apple Silicon MLX weights are hosted as native 3-shard `.safetensors` files (`< 1.65 GB` each) with SHA-256 verification on [**GitHub Releases (`v2.0.0`)**](https://github.com/wildwoodai/customer-simulator-vlm/releases/tag/v2.0.0):
+
+```bash
+cd model
+uv sync
+uv run python scripts/download_model.py --version v2
+```
+
+### Run `HumanSim-Bench` Yourself
+
+```bash
+cd model
+
+# 1. Verify all benchmark math & statistical unit tests (incl. 200-trial PPI++ coverage)
+uv run python -m benchmark.test_benchmark_math
+
+# 2. Fast dry-run check of the entire 4-layer pipeline (no GPU weights required)
+uv run python -m benchmark.runner --dry-run
+
+# 3. Run the live Apple Silicon MLX benchmark on CustomerVLM-v2 + SITAlign
+uv run python -m benchmark.runner --arms customervlm_v2_sitalign
+
+# 4. Run Layer 4 PPI++ calibration once you log 15-20 real human participants
+uv run python -m benchmark.ppi_calibration \
+  --human-anchor benchmark/human_anchor_template.jsonl \
+  --synth-runs benchmark/results/humansim_bench_all7_results.json \
+  --arm customervlm_v2_sitalign
+```
+
+### Retrain `CustomerVLM-v2` From Scratch Locally (Apple Silicon MLX)
+
+```bash
+cd model
+uv run python data/build_multimodal_v2.py --psych 1200 --wildchat 700
+uv run python train/train_sft_mlx.py --data artifacts/datasets_v2/sft --out artifacts/adapters/sft_v2 --iters 360 --grad-accum 8 --lr 1e-5
+uv run python train/train_dpo_mlx.py --data artifacts/datasets_v2/dpo --sft-adapter artifacts/adapters/sft_v2 --out artifacts/adapters/dpo_v2 --iters 48 --grad-accum 4 --beta 0.30 --lr 3e-6 --export --export-path artifacts/customervlm-v2-mlx
+```
+
+---
+
+## Repository Layout
+
+```text
+customer-simulator/
+├── LICENSE                         # MIT Open Source License
+├── CREDITS.md                      # Complete academic, dataset & open-source attributions
+├── plugin.json                     # Antigravity plugin manifest
+├── mcp_config.json                 # MCP server & side-pane registration
+├── agents/                         # Physically isolated customer-actor & critic subagents
+├── mcp-app/                        # TypeScript MCP server + One-Way Mirror dashboard UI
+├── skills/customer-simulator/      # /customer-simulator v4.0 skill, presets & modules
+└── model/
+    ├── customerlm/                 # Local MLX FastAPI server, SITAlign decoder & RoPE patch
+    ├── data/                       # Psych-101, clean WildChat & disjoint multimodal UI builder
+    ├── train/                      # Local MLX 4-bit QLoRA SFT & Multimodal DPO trainers
+    ├── scripts/                    # GitHub Release sharder & SHA-256 model downloader
+    └── benchmark/                  # HumanSim-Bench v1.0 (4 layers, 36 PNGs, PPI++, JSON results)
+```
+
+---
+
+## Research Credits & License
+
+This project builds on foundational work across cognitive science, HCI, LLM user simulation, and statistical calibration — including **Qwen2.5-VL**, **Apple MLX / `mlx-vlm`**, **Psych-101 / *Centaur*** (Binz & Schulz, *Nature* 2025), **WildChat-1M** (Zhao et al., ICLR 2024), **SITAlign** (Chehade et al., ICML 2025), **HumanLM** (Wu et al., 2026), **UserLM / UserLM-2.0** (Naous et al.), **UXAgent / Agent A/B** (Lu & Wang, CHI 2025/2026), **Synthetic Cognitive Walkthrough** (Zhong et al., CHI 2026), **ELEPHANT** (Cheng et al., 2025), **Wallach et al.** (ICML 2025), **OECD PIAAC**, **ShopCART**, **SimGym** (Meta), **UXBench**, **WiserUI-Bench**, **Vendi Score** (Friedman & Dieng, TMLR 2023), **OmniBehavior** (NeurIPS 2026), **Agent PersonaBench**, **Lost in Simulation** (ACL 2026), and **PPI++** (Angelopoulos et al., *Science* 2023; Broska et al., 2025; Krsteski et al., ACL 2026; Tigre & Souto, 2026).
+
+See **[CREDITS.md](./CREDITS.md)** for the full bibliography, paper links, and upstream dataset/model licenses.
+
+Released under the **[MIT License](./LICENSE)**.

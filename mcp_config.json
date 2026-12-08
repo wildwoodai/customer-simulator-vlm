@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "cs": {
+      "command": "bash",
+      "args": [
+        "${PLUGIN_ROOT}/bin/cs-mcp-server",
+        "--data-dir=${PLUGIN_DATA}"
+      ]
+    }
+  }
+}
