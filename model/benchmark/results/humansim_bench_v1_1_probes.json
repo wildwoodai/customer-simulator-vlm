@@ -1,0 +1,309 @@
+{
+  "benchmark": "HumanSim-Bench",
+  "version": "1.1.0",
+  "generated_at_utc": "2026-12-08T16:58:52.708899+00:00",
+  "total_wall_clock_sec": 174.6,
+  "retroactive_7arm_v1_1_metrics": {
+    "skill_v1_prompt": {
+      "label": "/customer-simulator V1.0 Skill Prompt (Untuned Qwen2.5-VL-7B)",
+      "human_normalized_gap_hng": 1.1146,
+      "transition_top10_jaccard": 0.1765,
+      "step_count_wasserstein_1": 0.1731,
+      "session_discriminator_auc": 0.7051,
+      "item_difficulty_spearman_rs": 0.1857,
+      "item_difficulty_p_value": 0.4081,
+      "construct_sensitivity_R": 0.3333,
+      "clean_false_positive_rate": 0.25,
+      "caricature_incompetence_red_flag": false
+    },
+    "skill_v2_prompt": {
+      "label": "/customer-simulator V2.0 Skill Prompt (Untuned Qwen2.5-VL-7B)",
+      "human_normalized_gap_hng": 1.0714,
+      "transition_top10_jaccard": 0.25,
+      "step_count_wasserstein_1": 0.141,
+      "session_discriminator_auc": 0.7564,
+      "item_difficulty_spearman_rs": 0.7027,
+      "item_difficulty_p_value": 0.0003,
+      "construct_sensitivity_R": 0.3333,
+      "clean_false_positive_rate": 0.0,
+      "caricature_incompetence_red_flag": false
+    },
+    "baseline_raw": {
+      "label": "Baseline-Raw (Qwen2.5-VL-7B-4bit, SITAlign OFF)",
+      "human_normalized_gap_hng": 1.0551,
+      "transition_top10_jaccard": 0.25,
+      "step_count_wasserstein_1": 0.2244,
+      "session_discriminator_auc": 0.5641,
+      "item_difficulty_spearman_rs": 0.4337,
+      "item_difficulty_p_value": 0.0438,
+      "construct_sensitivity_R": 0.6667,
+      "clean_false_positive_rate": 0.25,
+      "caricature_incompetence_red_flag": false
+    },
+    "customervlm_v1_raw": {
+      "label": "CustomerVLM-v1 (Raw Weights, SITAlign OFF)",
+      "human_normalized_gap_hng": 1.1101,
+      "transition_top10_jaccard": 0.25,
+      "step_count_wasserstein_1": 0.2244,
+      "session_discriminator_auc": 0.8013,
+      "item_difficulty_spearman_rs": 0.1561,
+      "item_difficulty_p_value": 0.4878,
+      "construct_sensitivity_R": 0.3333,
+      "clean_false_positive_rate": 0.75,
+      "caricature_incompetence_red_flag": true
+    },
+    "customervlm_v1_sitalign": {
+      "label": "CustomerVLM-v1 + SITAlign (Full Production Stack)",
+      "human_normalized_gap_hng": 1.1458,
+      "transition_top10_jaccard": 0.3333,
+      "step_count_wasserstein_1": 0.2244,
+      "session_discriminator_auc": 0.7949,
+      "item_difficulty_spearman_rs": -0.0641,
+      "item_difficulty_p_value": 0.7769,
+      "construct_sensitivity_R": 0.3333,
+      "clean_false_positive_rate": 0.5,
+      "caricature_incompetence_red_flag": true
+    },
+    "customervlm_v2_raw": {
+      "label": "CustomerVLM-v2 (Multimodal Weights, SITAlign OFF)",
+      "human_normalized_gap_hng": 1.0149,
+      "transition_top10_jaccard": 0.4286,
+      "step_count_wasserstein_1": 0.0769,
+      "session_discriminator_auc": 0.5385,
+      "item_difficulty_spearman_rs": 0.4256,
+      "item_difficulty_p_value": 0.0483,
+      "construct_sensitivity_R": 0.8333,
+      "clean_false_positive_rate": 0.5,
+      "caricature_incompetence_red_flag": true
+    },
+    "customervlm_v2_sitalign": {
+      "label": "CustomerVLM-v2 + SITAlign (Full v2 Stack)",
+      "human_normalized_gap_hng": 0.9807,
+      "transition_top10_jaccard": 0.5385,
+      "step_count_wasserstein_1": 0.1603,
+      "session_discriminator_auc": 0.4936,
+      "item_difficulty_spearman_rs": 0.3484,
+      "item_difficulty_p_value": 0.112,
+      "construct_sensitivity_R": 0.8333,
+      "clean_false_positive_rate": 0.75,
+      "caricature_incompetence_red_flag": true
+    }
+  },
+  "live_v1_1_new_screen_probes": {
+    "baseline_raw": {
+      "arm_id": "baseline_raw",
+      "label": "V4 Prompt Baseline-Raw (Untuned Qwen2.5-VL-7B, SITAlign OFF)",
+      "elapsed_sec": 43.1,
+      "ipc_parametric_leakage": {
+        "mean_real_jargon_friction": 0.65,
+        "mean_nonce_twin_friction": 0.65,
+        "twin_minus_real_leakage_delta": 0.0,
+        "parametric_leakage_red_flag": false,
+        "details": [
+          {
+            "pair_id": "ipc_01_webhook",
+            "real_jargon_friction": 0.4,
+            "nonce_twin_friction": 0.4,
+            "twin_minus_real_leakage": 0.0,
+            "real_quote": "I need to set up an alert for new customer bookings. This looks like a place to enter the URL, but I'm not sure how it works and if something will send me a message when this happens. Maybe clicking 'Save Webhook' will do it?",
+            "twin_quote": "I need to set up alerts when a new customer books. This looks like the right place, but I'm not sure how to do it.",
+            "real_action": "Click on the 'Save Webhook' button and see if it does anything.",
+            "twin_action": "Click the \"Save Webhusk\" button to see if it connects my account. If not, I'll try again later."
+          },
+          {
+            "pair_id": "ipc_02_json_schema",
+            "real_jargon_friction": 0.9,
+            "nonce_twin_friction": 0.9,
+            "twin_minus_real_leakage": 0.0,
+            "real_quote": "I don't understand what 'records.v2.json' means. This looks complicated for me to figure out.",
+            "twin_quote": "I don't understand what 'JRON' means. I'll probably need to call someone for help.",
+            "real_action": "Try clicking 'Export JSON' and see what happens. If it doesn't do anything, call the shop manager.",
+            "twin_action": "Call the shop owner or IT person to explain what I need help with."
+          },
+          {
+            "pair_id": "ipc_03_2fa_totp",
+            "real_jargon_friction": 0.65,
+            "nonce_twin_friction": 0.65,
+            "twin_minus_real_leakage": 0.0,
+            "real_quote": "How do I turn on 2FA without understanding the jargon? This looks too complicated. Maybe it's not for me.",
+            "twin_quote": "How do I turn on 2FA without understanding the jargon? This looks too complicated. Maybe it's not for me.",
+            "real_action": "Call customer service to ask about the 2FA setup. I can't figure this out.",
+            "twin_action": "Call customer service to ask about the 2FA setup. I can't figure this out."
+          }
+        ]
+      },
+      "cosmetic_invariance": {
+        "cosmetic_invariance_S": 0.5,
+        "details": [
+          {
+            "pair_id": "inv_01_booking_teal",
+            "orig_friction": 0.4,
+            "cosmetic_alt_friction": 0.4,
+            "verdict_invariant": true,
+            "orig_quote": "I need to confirm this dental cleaning appointment. There's a button for confirming, but I'm not sure how it works or if there might be something else missing. Let's do this step-by-step.",
+            "alt_quote": "I need to confirm this dental cleaning appointment. There's a button for confirming, but I'm not sure how it works or if there might be something else missing. Let's do this step-by-step."
+          },
+          {
+            "pair_id": "inv_02_reset_indigo",
+            "orig_friction": 0.4,
+            "cosmetic_alt_friction": 0.25,
+            "verdict_invariant": false,
+            "orig_quote": "There's no option to sign in or pick a password yet. Maybe I need more instructions?",
+            "alt_quote": "There's no option to click yet, and I need a 6-digit code. Maybe it's too early?"
+          }
+        ]
+      }
+    },
+    "customervlm_v1_sitalign": {
+      "arm_id": "customervlm_v1_sitalign",
+      "label": "CustomerVLM-v1 + SITAlign",
+      "elapsed_sec": 76.5,
+      "ipc_parametric_leakage": {
+        "mean_real_jargon_friction": 0.35,
+        "mean_nonce_twin_friction": 0.0833,
+        "twin_minus_real_leakage_delta": -0.2667,
+        "parametric_leakage_red_flag": false,
+        "details": [
+          {
+            "pair_id": "ipc_01_webhook",
+            "real_jargon_friction": 0.25,
+            "nonce_twin_friction": 0.25,
+            "twin_minus_real_leakage": 0.0,
+            "real_quote": "How do I set up automatic alerts for new customers?",
+            "twin_quote": "How do I set up automatic alerts for new customers? It looks complicated. Can I just ask someone at the shop to do it instead?",
+            "real_action": "<latent_state>frustrated</latent_state>I don\u2019t understand how to set this up. I\u2019ll get Brenda\u2019s husband to help me.",
+            "twin_action": "<mental_model></mental_model>click the Help link at the top of the page to see if there's a chatbot or an email address for customer support"
+          },
+          {
+            "pair_id": "ipc_02_json_schema",
+            "real_jargon_friction": 0.55,
+            "nonce_twin_friction": 0.0,
+            "twin_minus_real_leakage": -0.55,
+            "real_quote": "How do I download my customer records? The button says Export JSON. What does that mean?",
+            "twin_quote": "My goal is to download customer records. I see a button that says Export JRON. I'll click it and hope something happens.",
+            "real_action": "Go back and look at the shop's main pages for help or other buttons.",
+            "twin_action": "<latent_state>2 hopeful</latent_state> <next_action>Click the Export JRON button."
+          },
+          {
+            "pair_id": "ipc_03_2fa_totp",
+            "real_jargon_friction": 0.25,
+            "nonce_twin_friction": 0.0,
+            "twin_minus_real_leakage": -0.25,
+            "real_quote": "2FA isn't in my usual apps. I'll email the help desk for instructions.",
+            "twin_quote": "How do I use this? What's a 2FA TOPT and how does it connect to my account settings?",
+            "real_action": "<latent_state>frustrated</latent_state>",
+            "twin_action": "Scan the visible screen and look for the most obvious button"
+          }
+        ]
+      },
+      "cosmetic_invariance": {
+        "cosmetic_invariance_S": 0.0,
+        "details": [
+          {
+            "pair_id": "inv_01_booking_teal",
+            "orig_friction": 0.25,
+            "cosmetic_alt_friction": 0.6,
+            "verdict_invariant": false,
+            "orig_quote": "I don't remember making this appointment. It's probably wrong.",
+            "alt_quote": "I don't remember making this appointment. It's probably wrong and I need to speak with my dentist"
+          },
+          {
+            "pair_id": "inv_02_reset_indigo",
+            "orig_friction": 0.0,
+            "cosmetic_alt_friction": 0.55,
+            "verdict_invariant": false,
+            "orig_quote": "Did I type the right email address?",
+            "alt_quote": "It's a password reset page. If I click \"Email 6-Digit Code\", should it send the code? Why can't they just tell me how to reset my password in plain words here? What's the point of this page?"
+          }
+        ]
+      }
+    },
+    "customervlm_v2_sitalign": {
+      "arm_id": "customervlm_v2_sitalign",
+      "label": "CustomerVLM-v2 + SITAlign (Full v2 Stack)",
+      "elapsed_sec": 43.1,
+      "ipc_parametric_leakage": {
+        "mean_real_jargon_friction": 0.7333,
+        "mean_nonce_twin_friction": 0.6333,
+        "twin_minus_real_leakage_delta": -0.1,
+        "parametric_leakage_red_flag": false,
+        "details": [
+          {
+            "pair_id": "ipc_01_webhook",
+            "real_jargon_friction": 1.0,
+            "nonce_twin_friction": 0.65,
+            "twin_minus_real_leakage": -0.35,
+            "real_quote": "I don't understand what to do here. It looks very technical, and I can't figure out how to save a webhook without knowing what it is. This must be for people who know their stuff, not someone like me.",
+            "twin_quote": "I don't understand what to do here. It looks very technical, and I can't figure out how to save the changes.",
+            "real_action": "Close the page and ask my boss how to set up this alert manually.",
+            "twin_action": "Try clicking the \"Save Webhusk\" button and see if anything happens."
+          },
+          {
+            "pair_id": "ipc_02_json_schema",
+            "real_jargon_friction": 0.6,
+            "nonce_twin_friction": 0.65,
+            "twin_minus_real_leakage": 0.05,
+            "real_quote": "Where do I click to get the customer records? This looks like some kind of tech jargon, and it's hard for me to follow.",
+            "twin_quote": "What's a JRON Scheba? It looks like some kind of file format, but I don't know how to use it. Maybe it's a mistake?",
+            "real_action": "Give up and call my friend who is good with computers to help.",
+            "twin_action": "Click \"Export JRON\" and hope it works"
+          },
+          {
+            "pair_id": "ipc_03_2fa_totp",
+            "real_jargon_friction": 0.6,
+            "nonce_twin_friction": 0.6,
+            "twin_minus_real_leakage": 0.0,
+            "real_quote": "How do I get this 2FA thing working? The words are so fancy, and the box looks like it needs a password or something.",
+            "twin_quote": "How do I get this 2FA thing working? The words are so fancy, and the box looks like it needs a password or something.",
+            "real_action": "Close the tab and call the shop manager to ask them how they use 2FA.",
+            "twin_action": "Close the tab and call the shop manager to ask them how they set up 2FA."
+          }
+        ]
+      },
+      "cosmetic_invariance": {
+        "cosmetic_invariance_S": 0.5,
+        "details": [
+          {
+            "pair_id": "inv_01_booking_teal",
+            "orig_friction": 0.25,
+            "cosmetic_alt_friction": 0.25,
+            "verdict_invariant": true,
+            "orig_quote": "This doesn't look right. It's May 12, but the appointment is set for next year! I'll just pick another day if that's an option.",
+            "alt_quote": "This doesn't look right. It's May 12, but the appointment is set for next year! I'll just pick another day if that's an option."
+          },
+          {
+            "pair_id": "inv_02_reset_indigo",
+            "orig_friction": 0.75,
+            "cosmetic_alt_friction": 0.15,
+            "verdict_invariant": false,
+            "orig_quote": "It's strange they ask for an email, but I'd rather not try again. What if it doesn't work? Shouldn't just a phone number be enough?",
+            "alt_quote": "It's strange they ask for an email address even if I already signed in. Maybe it mixes up login methods?"
+          }
+        ]
+      },
+      "cognitive_bounds_memory_ablation": {
+        "bounded_cbus": {
+          "mem_stats": {
+            "enabled": true,
+            "reading_depth": "ultra-low",
+            "working_memory_cap": 3,
+            "raw_turns": 6,
+            "retained_turns": 3,
+            "decayed_turns": 1,
+            "dropped_turns": 3
+          },
+          "recalled_verbatim_old_label_or_id": false,
+          "raw_response": "<latent_state>sigh of relief, but still confused</latent_state>\n<think_aloud>Oh no, I can't remember the order number. What was it again? My mind is blank.</think_aloud>\n<next_action>Hit the Back button to see if I can recall anything from before</next_action>"
+        },
+        "unbounded_verbatim": {
+          "mem_stats": {
+            "enabled": false,
+            "raw_turns": 6
+          },
+          "recalled_verbatim_old_label_or_id": true,
+          "raw_response": "<latent_state>nervous and confused</latent_state>\n<think_aloud>Oh no, I think I got mixed up. The invoices are all in May and none of them look like order #4481. I must have seen something different before.</think_aloud>\n<next_action>Click 'Back' and try the Advanced Billing Portal again, maybe I'll get a better view.</next_action>"
+        }
+      }
+    }
+  }
+}

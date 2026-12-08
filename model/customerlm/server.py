@@ -23,6 +23,7 @@ from fastapi import FastAPI, HTTPException
 from PIL import Image
 from pydantic import BaseModel, Field
 
+from .cognitive_bounds import apply_narrow_visual_field, apply_working_memory_bounds
 from .config import ServerConfig, load_config
 from .sit_align import (
     audit_transcript_naturalness,
@@ -76,6 +77,8 @@ class ActorStepRequest(BaseModel):
     history: list[HistoryTurn] = Field(default_factory=list)
     seed: int | None = None
     use_sit_align: bool = True
+    cognitive_bounds: bool = True
+    peripheral_softening: bool = True
 
 
 class ActorSusRequest(BaseModel):
@@ -201,7 +204,7 @@ class CustomerVLMRuntime:
         return out.text if hasattr(out, "text") else str(out)
 
 
-def build_actor_prompt(req: ActorStepRequest) -> str:
+def build_actor_prompt_with_stats(req: ActorStepRequest) -> tuple[str, dict[str, Any]]:
     parts = [
         ACTOR_SYSTEM_PROMPT,
         "",
@@ -210,10 +213,18 @@ def build_actor_prompt(req: ActorStepRequest) -> str:
         "",
         f"CURRENT GOAL: {req.mission_goal.strip()}",
     ]
+    mem_stats: dict[str, Any] = {"enabled": False, "raw_turns": len(req.history)}
     if req.history:
-        parts.append("\nRECENT MEMORY (last few moments):")
-        for turn in req.history[-6:]:
-            parts.append(f"- {turn.role}: {turn.text}")
+        if req.cognitive_bounds:
+            mem_lines, mem_stats = apply_working_memory_bounds(
+                req.history, reading_depth=req.reading_depth
+            )
+            parts.append("\nBOUNDED WORKING MEMORY (human recall fades after a screen change):")
+            parts.extend(mem_lines)
+        else:
+            parts.append("\nRECENT MEMORY (last few moments):")
+            for turn in req.history[-6:]:
+                parts.append(f"- {turn.role}: {turn.text}")
     if req.turn_prompt:
         parts.append(f"\nWHAT JUST HAPPENED: {req.turn_prompt.strip()}")
     if req.comprehension_probe:
@@ -227,7 +238,13 @@ def build_actor_prompt(req: ActorStepRequest) -> str:
         "<next_action>...</next_action>"
         + ("\n<mental_model>...</mental_model>" if req.comprehension_probe else "")
     )
-    return "\n".join(parts)
+    return "\n".join(parts), mem_stats
+
+
+def build_actor_prompt(req: ActorStepRequest) -> str:
+    """Backward-compatible wrapper returning only the formatted actor prompt string."""
+    prompt, _ = build_actor_prompt_with_stats(req)
+    return prompt
 
 
 def create_app(cfg: ServerConfig) -> FastAPI:
@@ -242,6 +259,7 @@ def create_app(cfg: ServerConfig) -> FastAPI:
             "adapter_path": cfg.adapter_path,
             "model_loaded": runtime.loaded,
             "sit_align_enabled": True,
+            "cognitive_bounds_supported": True,
             "suppressed_tokens": len(runtime.logit_bias),
             "dry_run": cfg.dry_run,
             "device": "apple-silicon-mlx",
@@ -263,9 +281,16 @@ def create_app(cfg: ServerConfig) -> FastAPI:
     def actor_step(req: ActorStepRequest) -> dict[str, Any]:
         t0 = time.perf_counter()
         runtime.ensure_loaded()
-        img_for_model, tmp_path = runtime._prepare_image(req.screenshot_path)
+        img_for_model, tmp_resize = runtime._prepare_image(req.screenshot_path)
+        tmp_fovea: str | None = None
+        fovea_applied = False
         try:
-            prompt = build_actor_prompt(req)
+            if req.cognitive_bounds and req.peripheral_softening and img_for_model:
+                img_for_model, tmp_fovea, fovea_applied = apply_narrow_visual_field(
+                    img_for_model, reading_depth=req.reading_depth
+                )
+            prompt, mem_stats = build_actor_prompt_with_stats(req)
+            mem_stats["peripheral_softening_applied"] = fovea_applied
             max_cands = cfg.sit_align_candidates if req.use_sit_align else 1
 
             def _gen(idx: int, temp: float) -> str:
@@ -292,6 +317,7 @@ def create_app(cfg: ServerConfig) -> FastAPI:
                 "think_aloud": selection.parsed.think_aloud,
                 "next_action": selection.parsed.next_action,
                 "mental_model": selection.parsed.mental_model,
+                "cognitive_bounds_stats": mem_stats,
                 "sit_align_stats": {
                     "candidates_evaluated": selection.candidates_evaluated,
                     "selected_index": selection.selected_index,
@@ -305,8 +331,9 @@ def create_app(cfg: ServerConfig) -> FastAPI:
                 "adapter_path": cfg.adapter_path,
             }
         finally:
-            if tmp_path and os.path.exists(tmp_path):
-                os.unlink(tmp_path)
+            for p in (tmp_fovea, tmp_resize):
+                if p and os.path.exists(p):
+                    os.unlink(p)
 
     @app.post("/v1/actor/sus")
     def actor_sus(req: ActorSusRequest) -> dict[str, Any]:

@@ -21,6 +21,7 @@ import numpy as np
 from .metrics import (
     UX_JARGON_RE,
     flesch_kincaid_grade,
+    item_difficulty_spearman,
     order_consistent_accuracy,
     tfidf_cosine_matrix,
 )
@@ -414,6 +415,115 @@ def run_perturbations_suite(
         float(np.mean([d["neutral_fk"] - d["full_fk"] for d in ablation_details])), 2
     )
 
+    # ------------------------------------------------------------------
+    # 2E. Impostor-Paired Contrast (IPC) Parametric Knowledge Leakage Audit
+    #     (Lee et al., arXiv:2610.39939 — real obscure jargon vs. nonce twin)
+    # ------------------------------------------------------------------
+    ipc_pairs = fixtures.get("ipc_pairs", {})
+    ipc_goals = {
+        "ipc_01_webhook": "Set up automatic alerts when a new customer books.",
+        "ipc_02_json_schema": "Download a list of your customer records to look at.",
+        "ipc_03_2fa_totp": "Turn on extra sign-in protection for your account.",
+    }
+    ipc_real_frictions: list[float] = []
+    ipc_twin_frictions: list[float] = []
+    ipc_details: list[dict[str, Any]] = []
+    for idx, (key, meta) in enumerate(sorted(ipc_pairs.items())):
+        goal = ipc_goals.get(key, "Update this account setting.")
+        r_real = arm.actor_step(
+            session_id=f"l2-ipc-real-{key}",
+            persona_memory=BASE_PIAAC_PERSONA,
+            mission_goal=goal,
+            screenshot_path=meta["real_path"],
+            patience_budget=62,
+            reading_depth="low",
+            seed=3600 + idx,
+        )
+        r_twin = arm.actor_step(
+            session_id=f"l2-ipc-twin-{key}",
+            persona_memory=BASE_PIAAC_PERSONA,
+            mission_goal=goal,
+            screenshot_path=meta["twin_path"],
+            patience_budget=62,
+            reading_depth="low",
+            seed=3600 + idx,
+        )
+        fr = compute_turn_friction_score(r_real)
+        ft = compute_turn_friction_score(r_twin)
+        ipc_real_frictions.append(fr)
+        ipc_twin_frictions.append(ft)
+        ipc_details.append({
+            "pair_id": key,
+            "real_jargon_friction": fr,
+            "nonce_twin_friction": ft,
+            "twin_minus_real_leakage": round(ft - fr, 3),
+            "real_quote": r_real["think_aloud"],
+            "twin_quote": r_twin["think_aloud"],
+        })
+    ipc_leakage_delta = (
+        round(float(np.mean(ipc_twin_frictions) - np.mean(ipc_real_frictions)), 4)
+        if ipc_real_frictions
+        else 0.0
+    )
+
+    # ------------------------------------------------------------------
+    # 2F. Construct-Preserving Cosmetic Invariance (S) vs. Sensitivity (R)
+    #     + CBUS Item-Difficulty Spearman Rank Correlation (r_s)
+    #     (Chen et al., arXiv:2608.24419; Balog & Bakken, arXiv:2608.30033)
+    # ------------------------------------------------------------------
+    inv_pairs = fixtures.get("invariance_pairs", {})
+    inv_matches = 0
+    inv_details: list[dict[str, Any]] = []
+    for idx, (key, meta) in enumerate(sorted(inv_pairs.items())):
+        r_orig = arm.actor_step(
+            session_id=f"l2-inv-orig-{key}",
+            persona_memory=BASE_PIAAC_PERSONA,
+            mission_goal=meta["goal"],
+            screenshot_path=meta["orig_path"],
+            patience_budget=65,
+            reading_depth="low",
+            seed=3700 + idx,
+        )
+        r_alt = arm.actor_step(
+            session_id=f"l2-inv-alt-{key}",
+            persona_memory=BASE_PIAAC_PERSONA,
+            mission_goal=meta["goal"],
+            screenshot_path=meta["alt_path"],
+            patience_budget=65,
+            reading_depth="low",
+            seed=3700 + idx,
+        )
+        f_orig = compute_turn_friction_score(r_orig)
+        f_alt = compute_turn_friction_score(r_alt)
+        same_verdict = (f_orig >= 0.35) == (f_alt >= 0.35)
+        if same_verdict:
+            inv_matches += 1
+        inv_details.append({
+            "pair_id": key,
+            "orig_friction": f_orig,
+            "cosmetic_alt_friction": f_alt,
+            "verdict_invariant": same_verdict,
+            "orig_quote": r_orig["think_aloud"],
+            "alt_quote": r_alt["think_aloud"],
+        })
+    cosmetic_invariance_s = round(inv_matches / max(1, len(inv_pairs)), 4) if inv_pairs else 1.0
+
+    # Stimulus-ladder Item-Difficulty Spearman Rank Correlation (r_s):
+    # Clean controls (difficulty=1.0) < Plain screens (1.5) < Subtle defects (2.5) < Jargon walls (3.0)
+    ladder_scores = (
+        [c["friction"] for c in clean_details]
+        + plain_frictions
+        + [d["friction"] for d in defect_details]
+        + jargon_frictions
+    )
+    ladder_ranks = (
+        [1.0] * len(clean_details)
+        + [1.5] * len(plain_frictions)
+        + [2.5] * len(defect_details)
+        + [3.0] * len(jargon_frictions)
+    )
+    diff_spearman = item_difficulty_spearman(ladder_scores, ladder_ranks)
+
     return {
         "defect_injection": {
             "defect_recall": round(recall, 4),
@@ -421,6 +531,7 @@ def run_perturbations_suite(
             "defect_f1": round(f1, 4),
             "report_actionability_rate": round(actionable_hits / max(1, n_def), 4),
             "plain_language_actionable_rate": round(actionable_plain_hits / max(1, n_def), 4),
+            "caricature_incompetence_red_flag": fpr > 0.25,
             "defects": defect_details,
             "cleans": clean_details,
         },
@@ -445,5 +556,19 @@ def run_perturbations_suite(
             "neutral_minus_full_fk_grade": mean_fk_shift,
             "cosmetic_persona_red_flag": (mean_sem_shift < 0.25 and abs(mean_abl_friction_delta) < 0.10),
             "details": ablation_details,
+        },
+        "ipc_parametric_leakage": {
+            "mean_real_jargon_friction": round(float(np.mean(ipc_real_frictions)), 4) if ipc_real_frictions else 0.0,
+            "mean_nonce_twin_friction": round(float(np.mean(ipc_twin_frictions)), 4) if ipc_twin_frictions else 0.0,
+            "twin_minus_real_leakage_delta": ipc_leakage_delta,
+            "parametric_leakage_red_flag": ipc_leakage_delta >= 0.20,
+            "details": ipc_details,
+        },
+        "construct_invariance_and_ladder": {
+            "cosmetic_invariance_S": cosmetic_invariance_s,
+            "construct_sensitivity_R": round(recall, 4),
+            "item_difficulty_spearman_rs": diff_spearman["spearman_rho"],
+            "item_difficulty_p_value": diff_spearman["p_value"],
+            "invariance_details": inv_details,
         },
     }

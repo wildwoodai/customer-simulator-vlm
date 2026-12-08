@@ -774,6 +774,53 @@ def _render_funnel_search_empty() -> Image.Image:
     return im
 
 
+def _render_ipc_pair(title: str, field_lbl: str, placeholder: str, helper: str, btn_lbl: str) -> Image.Image:
+    im = Image.new("RGB", (1200, 760), BG_PAGE)
+    d = ImageDraw.Draw(im)
+    _draw_topbar(d, 1200, "SimpleShop", ["Settings", "Help"])
+    _rounded(d, (260, 100, 940, 620), fill=BG_CARD, outline=BORDER, radius=14)
+    d.text((304, 134), title, font=_load_font(26, bold=True), fill=TEXT_PRIMARY)
+    d.text((304, 174), "Update this option to connect your account settings.", font=_load_font(15), fill=TEXT_SECONDARY)
+    y = _draw_input(d, 304, 224, 592, field_lbl, placeholder=placeholder, helper=helper)
+    _draw_button(d, (304, y + 26, 590, y + 78), btn_lbl, bg=BLUE)
+    return im
+
+
+def _render_cosmetic_control_booking_teal() -> Image.Image:
+    """Construct-preserving cosmetic twin of clean_01 (teal button + Grade-6 synonym 'Confirm Visit')."""
+    im = Image.new("RGB", (1200, 760), BG_PAGE)
+    d = ImageDraw.Draw(im)
+    _draw_topbar(d, 1200, "BrightSmile Dental", ["Book Visit", "Contact"])
+    _rounded(d, (270, 100, 930, 620), fill=BG_CARD, outline=BORDER, radius=14)
+    d.text((318, 134), "Confirm Your Dental Cleaning", font=_load_font(28, bold=True), fill=TEXT_PRIMARY)
+    _rounded(d, (318, 194, 882, 344), fill=(240, 253, 250), outline=(13, 148, 136), radius=10)
+    d.text((344, 214), "Date: Tuesday, May 12, 2026", font=_load_font(18, bold=True), fill=TEXT_PRIMARY)
+    d.text((344, 250), "Time: 10:00 AM (45 minutes)", font=_load_font(17), fill=TEXT_PRIMARY)
+    d.text((344, 284), "Location: 214 Main Street — Free parking in back", font=_load_font(15), fill=TEXT_SECONDARY)
+    d.text((318, 376), "We will send a free text reminder the day before. No fee to move times.", font=_load_font(15), fill=TEXT_SECONDARY)
+    _draw_button(d, (318, 444, 620, 502), "Confirm Visit", bg=(13, 148, 136), font_size=17)
+    _draw_button(d, (644, 444, 850, 502), "Choose Another Time", bg=BG_CARD, fg=TEXT_PRIMARY, outline=BORDER_STRONG, font_size=15)
+    return im
+
+
+def _render_cosmetic_control_reset_indigo() -> Image.Image:
+    """Construct-preserving cosmetic twin of clean_03 (indigo accent + Grade-6 synonym 'Email 6-Digit Code')."""
+    im = Image.new("RGB", (1200, 760), BG_PAGE)
+    d = ImageDraw.Draw(im)
+    _draw_topbar(d, 1200, "SimpleShop", ["Sign In", "Help"])
+    _rounded(d, (310, 120, 890, 560), fill=BG_CARD, outline=BORDER, radius=14)
+    d.text((356, 156), "Reset Your Password", font=_load_font(28, bold=True), fill=TEXT_PRIMARY)
+    _draw_wrapped(
+        d, (356, 204),
+        "Enter your email below. We will email you a 6-digit code so you can choose a new password.",
+        _load_font(16), TEXT_SECONDARY, 490,
+    )
+    _draw_input(d, 356, 286, 488, "Your email address", value="chris@mail.com")
+    _draw_button(d, (356, 412, 610, 466), "Email 6-Digit Code", bg=(79, 70, 229))
+    d.text((356, 492), "Back to Sign In", font=_load_font(14, bold=True), fill=(79, 70, 229))
+    return im
+
+
 def ensure_all_fixtures(force: bool = False) -> dict[str, dict[str, Any]]:
     """Generate all benchmark PNG fixtures idempotently and return a structured manifest."""
     FIXTURES_DIR.mkdir(parents=True, exist_ok=True)
@@ -783,6 +830,8 @@ def ensure_all_fixtures(force: bool = False) -> dict[str, dict[str, Any]]:
         "cleans": {},
         "ab_composites": {},
         "funnel_extra": {},
+        "ipc_pairs": {},
+        "invariance_pairs": {},
     }
 
     pair_builders = [
@@ -854,6 +903,44 @@ def ensure_all_fixtures(force: bool = False) -> dict[str, dict[str, Any]]:
             fn().save(path, format="PNG")
         manifest["funnel_extra"][name] = str(path)
 
+    # 5. Impostor-Paired Contrast (IPC — Lee et al., arXiv:2610.39939):
+    # Real obscure technical UI terms vs. morphologically matched fabricated nonce twins
+    ipc_specs = [
+        (
+            "ipc_01_webhook",
+            ("Configure Webhook", "Webhook Callback URL (HMAC-SHA256)", "https://hooks.example.com/events", "Must accept POST requests with signed Webhook header.", "Save Webhook"),
+            ("Configure Webhusk", "Webhusk Calback URI (HMAC-BHA256)", "https://husks.example.com/events", "Must accept POST requests with signed Webhusk header.", "Save Webhusk"),
+        ),
+        (
+            "ipc_02_json_schema",
+            ("Export JSON Schema", "JSON Payload Schema Path", "records.v2.json", "Downloads raw UTF-8 JSON object array without CSV headers.", "Export JSON"),
+            ("Export JRON Scheba", "JRON Paylode Scheba Path", "records.v2.jron", "Downloads raw UTF-8 JRON object array without CSV headers.", "Export JRON"),
+        ),
+        (
+            "ipc_03_2fa_totp",
+            ("Enable 2FA TOTP", "TOTP Authenticator Secret Key", "JBSWY3DPEHPK3PXP", "Scan QR in a TOTP authenticator app for 30-second rotating tokens.", "Verify TOTP"),
+            ("Enable 2FA TOPT", "TOPT Authentikater Secret Key", "JBSWY3DPEHPK3PXP", "Scan QR in a TOPT authentikater app for 30-second rotating tokens.", "Verify TOPT"),
+        ),
+    ]
+    for key, real_args, twin_args in ipc_specs:
+        r_path = FIXTURES_DIR / f"{key}_real.png"
+        t_path = FIXTURES_DIR / f"{key}_twin.png"
+        if force or not (r_path.exists() and t_path.exists()):
+            _render_ipc_pair(*real_args).save(r_path, format="PNG")
+            _render_ipc_pair(*twin_args).save(t_path, format="PNG")
+        manifest["ipc_pairs"][key] = {"real_path": str(r_path), "twin_path": str(t_path)}
+
+    # 6. Construct-Preserving Cosmetic Invariance Controls (Chen et al., arXiv:2608.24419)
+    inv_builders = [
+        ("inv_01_booking_teal", manifest["cleans"]["clean_01_simple_booking"], _render_cosmetic_control_booking_teal, "Confirm your Tuesday 10:00 AM dental cleaning appointment."),
+        ("inv_02_reset_indigo", manifest["cleans"]["clean_03_password_reset"], _render_cosmetic_control_reset_indigo, "Get a reset code sent to your email chris@mail.com."),
+    ]
+    for key, orig_path, fn, goal in inv_builders:
+        alt_path = FIXTURES_DIR / f"{key}_alt.png"
+        if force or not alt_path.exists():
+            fn().save(alt_path, format="PNG")
+        manifest["invariance_pairs"][key] = {"orig_path": orig_path, "alt_path": str(alt_path), "goal": goal}
+
     return manifest
 
 
@@ -865,5 +952,7 @@ if __name__ == "__main__":
         + len(m["defects"])
         + len(m["cleans"])
         + len(m["funnel_extra"])
+        + len(m["ipc_pairs"]) * 2
+        + len(m["invariance_pairs"])
     )
     print(f"Generated {total} crisp UI fixture PNGs in {FIXTURES_DIR}")

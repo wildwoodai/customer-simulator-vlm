@@ -32,9 +32,13 @@ import numpy as np
 
 from .metrics import (
     distribution_js_distance,
+    human_normalized_gap,
     normalized_levenshtein_similarity,
+    session_discriminator_auc,
+    step_count_wasserstein_1,
     time_weighted_lcs,
     transition_js_distance,
+    transition_top_k_jaccard,
 )
 from .sim_adapter import SimulatorArm
 
@@ -436,6 +440,26 @@ def run_telemetry_suite(
 
     macro_js = distribution_js_distance(sim_macro_dist, ref_macro)
     trans_js = transition_js_distance(sim_trajectories, ref_trajs)
+    top_k_jaccard = transition_top_k_jaccard(sim_trajectories, ref_trajs, k=10)
+    hng = human_normalized_gap(sim_trajectories, ref_trajs)
+    step_w1 = step_count_wasserstein_1(
+        [len(s) for s in sim_trajectories],
+        [len(r) for r in ref_trajs],
+    )
+
+    def _sess_feats(seqs: list[list[str]]) -> list[list[float]]:
+        return [
+            [
+                float(len(s)),
+                float(sum(1 for a in s if a == "back")),
+                float(sum(1 for a in s if a == "retry_edit")),
+                float(1 if ("abandon" in s or "workaround" in s) else 0),
+                float(sum(1 for a in s if a == "click_primary")) / max(1.0, float(len(s))),
+            ]
+            for s in seqs
+        ]
+
+    disc_auc = session_discriminator_auc(_sess_feats(sim_trajectories), _sess_feats(ref_trajs))
     mean_lev = round(float(np.mean(lev_sims)), 4)
     mean_tw_lcs = round(float(np.mean(tw_lcs_scores)), 4)
     frust_recall = round(frust_tp / max(1, hf_total), 4)
@@ -455,6 +479,10 @@ def run_telemetry_suite(
         "reference_macro_distribution": ref_macro,
         "macro_distribution_js_distance": macro_js,
         "transition_js_distance": trans_js,
+        "transition_top10_jaccard": top_k_jaccard,
+        "human_normalized_gap_hng": hng,
+        "step_count_wasserstein_1": step_w1,
+        "session_discriminator_auc": disc_auc,
         "mean_levenshtein_similarity": mean_lev,
         "mean_time_weighted_lcs": mean_tw_lcs,
         "frustration_localization_recall": frust_recall,

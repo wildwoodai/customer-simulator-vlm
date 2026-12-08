@@ -31,8 +31,8 @@ If you simply paste a screenshot into a standard AI assistant and say *"Pretend 
 
 1. **Politeness Training ("Sycophancy"):** Normal AI models are trained to be helpful, agreeable assistants. Even on broken screens, they tend to soften criticism with robotic praise like *"While the layout is generally intuitive and well-organized, it would be helpful to add clearer feedback..."* Real customers never talk like that.
 2. **X-Ray Code Vision:** Standard browser AI agents read the website's hidden HTML code instead of looking only at what is visible on screen. That means they happily click buttons that are covered up by a mobile cookie banner or hidden in tiny low-contrast text.
-3. **Endless Patience:** Real people abandon confusing or high-friction web flows around 70% of the time. Normal AI models are trained to solve tasks no matter what, so they stubbornly push through broken screens that real customers would leave immediately.
-4. **Superhuman Tech Literacy:** Because AI models read millions of programming manuals, they breeze right through dense developer jargon instead of stumbling over it like an everyday non-technical adult.
+3. **Endless Patience & Photographic Memory:** Real people abandon confusing web flows around 70% of the time and forget exact button names or order numbers after 2–3 screen changes. Normal AI models stubbornly push through broken screens and keep a lossless verbatim transcript of every prior screen.
+4. **Superhuman Tech Literacy & The Paradox of Model Scaling:** Because AI models read millions of programming manuals, they breeze right through dense developer jargon. Worse, recent research (*CBUS*, *SimBench*) discovered a **Paradox of Model Scaling**: simply upgrading a raw prompt-only chatbot to a bigger, smarter frontier model (or adding long Chain-of-Thought reasoning) often makes it *worse* at simulating a confused everyday beginner — because it becomes too good at solving puzzles real users stumble on!
 
 ---
 
@@ -45,8 +45,8 @@ Instead of relying on a polite prompt alone, we combine **architecture**, **cust
 3. **Trained on Real Human Choices + Clean Everyday Speech + Real UI Screenshots:** Starting from open-weights `Qwen2.5-VL-7B` (running 100% locally on Apple Silicon Macs via Apple MLX — no cloud GPU bill), we fine-tuned `CustomerVLM-v2` in two stages:
    - **Stage 1 (Multimodal SFT):** Combines empirical human decision-making trials (`Psych-101`), strictly English-cleaned everyday human utterances (`WildChat-1M` — stripped of coding and non-English leaks), and **1,170 screenshot-grounded UI examples** spanning clean pages, dense tech jargon, grayed-out buttons, mobile-clipped buttons, silent saves, and three contrasting everyday personas.
    - **Stage 2 (Gentle Multimodal DPO):** Teaches the model directly on visual screenshots to prefer candid, first-person human reactions over robotic AI praise, third-person storytelling, and blind task-pushing.
-4. **SITAlign Anti-Robot Decoding:** At inference time, our `SITAlign` decoder applies negative token penalties to suppress classic AI/UX buzzwords (`"intuitive"`, `"streamlined"`, `"CTA"`, `"modal"`, `"viewport"`) *before* words are sampled, and accepts the first realistic everyday reaction ("satisficing") instead of polishing a corporate essay.
-5. **No AI Grading Its Own Homework (`HumanSim-Bench`):** Rather than asking another AI *"Does this sound human?"* (which research proves is biased toward its own writing style), our 4-layer benchmark measures exact mathematical fit to unseen human speech, multi-step visual clickstreams, planted visual UI defects vs. clean controls, plain-language vs. jargon friction drops, order-swapped A/B tests, diversity scores, and includes a statistical human-calibration tool (**PPI++**) ready for anchoring against 15–20 real people.
+4. **SITAlign Anti-Robot Decoding + Bounded Working Memory (`cognitive_bounds.py`):** At inference time, our `SITAlign` decoder suppresses classic AI/UX buzzwords (`"intuitive"`, `"streamlined"`, `"CTA"`, `"modal"`, `"viewport"`) *before* words are sampled and accepts the first realistic reaction ("satisficing"). In parallel, our **CBUS/COGENT Cognitive Bounds** module caps cross-screen working memory to 3–4 propositions with realistic label/number decay (so the Actor forgets exact menu names or order IDs from 3 screens ago, just like real people!) and optionally softens extreme left/right desktop margins for rushed skimmers.
+5. **No AI Grading Its Own Homework (`HumanSim-Bench v1.1`):** Rather than asking another AI *"Does this sound human?"* (which research proves is biased toward its own writing style), our 4-layer benchmark tests **44 pixel-rendered screens** with deterministic math: unseen human-speech perplexity, multi-step visual clickstreams (**HNG**, **Top-10 Transition Jaccard**, **Session Discriminator AUC**, **Step-Count $W_1$**), planted UI defects vs. clean controls, plain-vs-jargon friction drops, **Impostor-Paired Contrast (`IPC`)** real-vs-nonce leakage probes, **Cosmetic Invariance (`S`)**, **Item-Difficulty Spearman ($r_s$)**, order-swapped A/B tests, eigenvalue diversity, and a statistical human-calibration tool (**PPI++**) with Arawjo's $\rho_P^2 \ge 0.40$ & $N_{\text{lab}} \ge 15$ floor and uncalibrated sample-size ceiling ($\hat{\kappa}$).
 
 ---
 
@@ -85,22 +85,22 @@ Antigravity will automatically open the **Customer Mirror** side-pane dashboard,
 
 > **No Apple Silicon Mac?** The plugin automatically falls back to Antigravity's physically isolated read-only `customer-actor` subagent (zero code/DOM access) using your active Antigravity model!
 
-#### Why Using the Best Available Model Matters
+#### Why Using the Best Available Model Matters (and the "Paradox of Model Scaling")
 
-Inside Antigravity, two models work together as a team:
-- **Your Frontier Antigravity Model (Observer, Browser Driver & Phase 4 Code Planner):** Drives the live browser accurately, enforces the strict code blindfold so zero HTML or developer hints leak to the Actor, catches silent console/network failures behind the scenes, and turns raw customer frustration into clean, accurate code fixes.
-- **Our Specialized Local Model (`CustomerVLM-v2` Actor):** Runs privately on your Mac and reacts purely to screen pixels like a real everyday non-technical human — catching **83% of planted visual UI bugs** (up from **33%** in early prompt-only versions) and cutting unseen human-speech perplexity by more than half (**13.70 → 5.45**).
+Inside Antigravity, two models divide the work so each does what it is actually best at:
+- **Your Frontier Antigravity Model (Observer, Browser Driver & Phase 4 Code Planner):** Drives the live browser accurately, enforces the strict code blindfold so zero HTML or developer hints leak to the Actor, catches silent console/network failures behind the scenes, and turns raw customer frustration into clean, accurate code fixes. **Here, using the strongest frontier model available is a massive upgrade.**
+- **Our Specialized, Cognitively Bounded Local Model (`CustomerVLM-v2` Actor):** Research (*CBUS*, *SimBench*) shows a **Paradox of Model Scaling** — when you ask a giant frontier model to role-play a beginner directly, its superhuman reasoning and photographic memory actually *hurt* novice realism. Running `CustomerVLM-v2` locally with bounded working memory + `SITAlign` solves that paradox: it stays genuinely non-technical while catching **83% of planted visual UI bugs** (up from **33%** in early prompt-only versions), cutting unseen human-speech perplexity by more than half (**13.70 → 5.45**), and achieving chance-level session-trajectory realism (**Discriminator AUC = `0.494`**).
 
-**The payoff of pairing the best frontier model available in Antigravity with `CustomerVLM-v2`:**
+**The payoff of pairing the best frontier model in Antigravity with `CustomerVLM-v2`:**
 - **Fewer missed bugs:** Weak prompt-only setups miss subtle visual defects like grayed-out buttons and mobile banners covering a Save button. Stronger multimodal models spot them before real users hit them.
-- **Less wasted engineering time:** A stronger Observer/Planner separates real usability blockers from false alarms and maps every confusion point straight to the exact source file and line of code.
+- **Less wasted engineering time:** A stronger frontier Observer/Planner separates real usability blockers from false alarms and maps every confusion point straight to the exact source file and line of code.
 - **More trustworthy before/after checks:** Running blinded A/B tests with strong models eliminates position bias (`100%` order-consistent accuracy across swapped left/right screens).
 
 ---
 
-## Easy-to-Read Benchmark Results (`HumanSim-Bench v1.0`)
+## Easy-to-Read Benchmark Results (`HumanSim-Bench v1.1`)
 
-We tested **every generation** of `/customer-simulator` — from our very first pure-prompt **V1.0** and **V2.0** skills, to our **V4** prompt on untuned `Qwen2.5-VL-7B`, to our first text-only fine-tune (**`CustomerVLM-v1`**), to our new multimodal screenshot-trained **`CustomerVLM-v2`** — apples-to-apples on the exact same Apple M6 GPU and 36 pixel-rendered UI screens (full raw JSON: [`model/benchmark/results/humansim_bench_all7_results.json`](./model/benchmark/results/humansim_bench_all7_results.json)).
+We tested **every generation** of `/customer-simulator` — from our very first pure-prompt **V1.0** and **V2.0** skills, to our **V4** prompt on untuned `Qwen2.5-VL-7B`, to our first text-only fine-tune (**`CustomerVLM-v1`**), to our new multimodal screenshot-trained **`CustomerVLM-v2`** — apples-to-apples on the exact same Apple M6 GPU across **44 pixel-rendered UI screens** (full raw JSON: [`humansim_bench_all7_results.json`](./model/benchmark/results/humansim_bench_all7_results.json) and [`humansim_bench_v1_1_probes.json`](./model/benchmark/results/humansim_bench_v1_1_probes.json)).
 
 | Simulator Version | Sounds Like a Real Person? *(Unseen Human PPL — lower is better)* | Catches Planted Visual UI Bugs? *(Recall / F1)* | Notices Confusing Tech Jargon? *(Jargon vs. Plain Gap — higher is better)* | Gives Realistic Self-Blame? *(Self vs. System Blame)* | Clean Action Format? *(`100%` = best)* | Zero AI / UX Buzzwords? | Zero Weird Language or 3rd-Person Glitches? | Clickstream Match to Humans *(higher is better)* |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -118,9 +118,22 @@ We tested **every generation** of `/customer-simulator` — from our very first 
   - **Best human-voice fit of all 7 versions** (`5.45` perplexity on 15 brand-new unseen everyday adult reactions — more than **2.5× better** than Early V1/V2 prompts, and **24.5% better** than untuned `Qwen2.5-VL-7B`).
   - **Highest visual bug detection (`83%` recall, `F1 = 0.77` raw / `0.71` SITAlign)** — the *only* model tested that caught **both** an unexplained grayed-out Submit button **and** a mobile promo banner covering the Confirm button.
   - **Zero AI buzzwords (`0.0%`), zero Arabic/non-English leaks (`0`), zero third-person glitches (`0`), `100%` valid action formatting, `100%` order-consistent A/B accuracy (`0%` position flip bias), and realistic human self-blame (`16.7%` vs `4.2%` system blame).**
-- **What we are honest about (and plan to improve in v3):**
-  - **Slightly over-skeptical on clean screens:** Because `v2` was trained hard to catch subtle traps, it sometimes questions genuinely clean screens (e.g., questioning a far-future test date on a clean booking card — `Clean FPR 50%` raw / `75%` SITAlign) and abandons high-friction multi-step funnels slightly more eagerly than real humans (`90–100%` vs. `~72%` reference).
-  - **Not a replacement for real humans on major launches:** Following our benchmark's Layer 4 operational gate, synthetic testing is a fast, affordable **early-stage friction finder**. Before high-stakes pricing or launch bets, calibrate with `15–20` real people using our built-in **PPI++** tool ([`model/benchmark/ppi_calibration.py`](./model/benchmark/ppi_calibration.py)).
+- **What we are honest about (and what `HumanSim-Bench v1.1` caught for `v3`):**
+  - **Over-skepticism on clean screens ("Neutrality Gap") & Cosmetic Invariance (`S = 0.50`):** Because `v2` was trained hard to catch traps (and standard DPO sharpens responses), it occasionally doubts genuinely clean screens (`Clean FPR 50%` raw / `75%` SITAlign, flattening item-difficulty Spearman $r_s$ from `+0.703` in Early V2 to `+0.426` raw / `+0.348` SITAlign) and shifted tone on 1 of 2 cosmetic color swaps (`S = 0.50`). For `CustomerVLM-v3`, we plan to train with clean-screen cosmetic twins, contrastive reflection (*PerceptUI*), and bounded-POMDP / Tandem methods that preserve population dispersion ($\sigma_r$).
+  - **Not a replacement for real humans on major launches:** Research (*Huang et al.*, *Arawjo*) shows uncalibrated simulators hit a finite effective sample-size ceiling ($\hat{\kappa}$). Treat synthetic runs as a **Foundation Prior** for early friction discovery, and anchor high-stakes decisions with `15–20` real people via **PPI++** ([`model/benchmark/ppi_calibration.py`](./model/benchmark/ppi_calibration.py)).
+
+### `HumanSim-Bench v1.1` Deep Diagnostic Probes (Trajectories, Parametric Leakage & Working Memory)
+
+| Simulator Version | Journey Gap (`HNG`, `~1.0` = human) | Top-10 Transition Overlap *(↑)* | Session Discriminator AUC *(`0.50` = human-like)* | Difficulty Rank $r_s$ *(↑)* | IPC Real-vs-Nonce Leakage Δ *(`<=0` = no leak)* | Cosmetic Invariance `S` *(`1.0` = best)* |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Early V1.0** *(prompt only)* | `1.11` | `0.176` | `0.705` | `+0.186` | — | — |
+| **Early V2.0** *(prompt only)* | `1.07` | `0.250` | `0.756` | **`+0.703` (#1)** | — | — |
+| **V4 Prompt Baseline** *(untuned)* | `1.06` | `0.250` | `0.564` | `+0.434` | ✅ `+0.000` | `0.50` |
+| **`CustomerVLM-v1` + SITAlign** | `1.15` | `0.333` | ❌ `0.795` *(alien)* | ❌ `-0.064` | `-0.267` *(missed twins)* | ❌ `0.00` |
+| **`CustomerVLM-v2` (Raw)** | `1.01` | `0.429` | `0.538` | `+0.426` | — | — |
+| **`CustomerVLM-v2` + SITAlign** | **`0.98` (#1)** | **`0.538` (#1)** | **`0.494` (#1)** | `+0.348` | **✅ `-0.100`** *(0.73 real)* | `0.50` |
+
+> **Live Working-Memory Bounds Ablation (`CustomerVLM-v2`, `cognitive_bounds.py`):** When asked 3 screens later for an earlier menu name (`'Advanced Billing Portal'`) and order ID (`#4481`), **unbounded** `CustomerVLM-v2` recalled BOTH verbatim (*photographic LLM memory*). With **`cognitive_bounds=True`** enabled (default), it naturally forgot both (*"Oh no, I can't remember the order number. What was it again? My mind is blank." → Hit the Back button to check*).
 
 <details>
 <summary><strong>Expand Full Technical 4-Level Construct Validity Scorecard (Wallach et al., ICML 2025)</strong></summary>
@@ -207,18 +220,18 @@ customer-simulator/
 ├── mcp-app/                        # TypeScript MCP server + One-Way Mirror dashboard UI
 ├── skills/customer-simulator/      # /customer-simulator v4.0 skill, presets & modules
 └── model/
-    ├── customerlm/                 # Local MLX FastAPI server, SITAlign decoder & RoPE patch
+    ├── customerlm/                 # Local MLX FastAPI server, SITAlign, cognitive_bounds.py & RoPE patch
     ├── data/                       # Psych-101, clean WildChat & disjoint multimodal UI builder
     ├── train/                      # Local MLX 4-bit QLoRA SFT & Multimodal DPO trainers
     ├── scripts/                    # GitHub Release sharder & SHA-256 model downloader
-    └── benchmark/                  # HumanSim-Bench v1.0 (4 layers, 36 PNGs, PPI++, JSON results)
+    └── benchmark/                  # HumanSim-Bench v1.1 (4 layers, 44 PNGs, IPC, PPI++, JSON results)
 ```
 
 ---
 
 ## Research Credits & License
 
-This project builds on foundational work across cognitive science, HCI, LLM user simulation, and statistical calibration — including **Qwen2.5-VL**, **Apple MLX / `mlx-vlm`**, **Psych-101 / *Centaur*** (Binz & Schulz, *Nature* 2025), **WildChat-1M** (Zhao et al., ICLR 2024), **SITAlign** (Chehade et al., ICML 2025), **HumanLM** (Wu et al., 2026), **UserLM / UserLM-2.0** (Naous et al.), **UXAgent / Agent A/B** (Lu & Wang, CHI 2025/2026), **Synthetic Cognitive Walkthrough** (Zhong et al., CHI 2026), **ELEPHANT** (Cheng et al., 2025), **Wallach et al.** (ICML 2025), **OECD PIAAC**, **ShopCART**, **SimGym** (Meta), **UXBench**, **WiserUI-Bench**, **Vendi Score** (Friedman & Dieng, TMLR 2023), **OmniBehavior** (NeurIPS 2026), **Agent PersonaBench**, **Lost in Simulation** (ACL 2026), and **PPI++** (Angelopoulos et al., *Science* 2023; Broska et al., 2025; Krsteski et al., ACL 2026; Tigre & Souto, 2026).
+This project builds on foundational work across cognitive science, HCI, LLM user simulation, and statistical calibration — including **Qwen2.5-VL**, **Apple MLX / `mlx-vlm`**, **Psych-101 / *Centaur*** (Binz & Schulz, *Nature* 2025), **WildChat-1M** (Zhao et al., ICLR 2024), **SITAlign** (Chehade et al., ICML 2025), **HumanLM** (Wu et al., 2026), **UserLM / UserLM-2.0** (Naous et al.), **UXAgent / Agent A/B** (Lu & Wang, CHI 2025/2026), **Synthetic Cognitive Walkthrough** (Zhong et al., CHI 2026), **ELEPHANT** (Cheng et al., 2025), **Wallach et al.** (ICML 2025), **OECD PIAAC**, **ShopCART**, **SimGym** (Meta), **UXBench**, **WiserUI-Bench**, **Vendi Score** (Friedman & Dieng, TMLR 2023), **OmniBehavior** (NeurIPS 2026), **Agent PersonaBench**, **Lost in Simulation** (ACL 2026), **CBUS** (Balog & Bakken, 2026), **COGENT** (Microsoft, 2026), **IPC Parametric Leakage** (Lee et al., 2026), **Construct Invariance `S`/`R`** (Chen et al., 2026), **Neutrality Gap** (Ren et al., 2026), **Same Outcomes, Different Journeys** (Movin et al., 2026), **Weighted-Jaccard** (Maiorano, 2026), **Session Discriminator AUC** (Lukauskas & Šarkauskaitė, 2026), **Dispersion Retention** (Ziaei, 2026), and **PPI++ / Calibration Floors** (Angelopoulos et al., *Science* 2023; Broska et al., 2025; Krsteski et al., ACL 2026; Tigre & Souto, 2026; Arawjo, 2026; Huang et al., 2025).
 
 See **[CREDITS.md](./CREDITS.md)** for the full bibliography, paper links, and upstream dataset/model licenses.
 

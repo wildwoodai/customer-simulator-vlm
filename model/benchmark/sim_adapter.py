@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from customerlm.cognitive_bounds import apply_narrow_visual_field
 from customerlm.config import ARTIFACTS_DIR, DEFAULT_MODEL_ID, ServerConfig
 from customerlm.server import ActorStepRequest, CustomerVLMRuntime, HistoryTurn, build_actor_prompt
 from customerlm.sit_align import (
@@ -247,10 +248,15 @@ class SimulatorArm:
         if self.dry_run:
             return self._dry_run_actor_step(req)
 
-        img_for_model, tmp_path = self.runtime._prepare_image(req.screenshot_path)
+        img_for_model, tmp_resize = self.runtime._prepare_image(req.screenshot_path)
+        tmp_fovea: str | None = None
         import os
 
         try:
+            if self.spec.prompt_style == "v4" and req.cognitive_bounds and req.peripheral_softening and img_for_model:
+                img_for_model, tmp_fovea, _ = apply_narrow_visual_field(
+                    img_for_model, reading_depth=req.reading_depth
+                )
             prompt = _build_arm_prompt(req, self.spec.prompt_style)
             max_cands = self.cfg.sit_align_candidates if self.spec.use_sit_align else 1
 
@@ -290,8 +296,9 @@ class SimulatorArm:
                 "latency_ms": round(elapsed_ms, 1),
             }
         finally:
-            if tmp_path and os.path.exists(tmp_path):
-                os.unlink(tmp_path)
+            for p in (tmp_fovea, tmp_resize):
+                if p and os.path.exists(p):
+                    os.unlink(p)
 
     def raw_generate(
         self,
@@ -329,8 +336,9 @@ class SimulatorArm:
             self.total_gen_ms += (time.perf_counter() - t0) * 1000.0
             return text
         finally:
-            if tmp_path and os.path.exists(tmp_path):
-                os.unlink(tmp_path)
+            for p in (tmp_fovea, tmp_resize):
+                if p and os.path.exists(p):
+                    os.unlink(p)
 
     def score_completion_nll(
         self,

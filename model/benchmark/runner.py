@@ -52,6 +52,8 @@ def compile_arm_scorecard(arm_res: dict[str, Any]) -> dict[str, Any]:
     pvj = l2["plain_vs_jargon_sensitivity"]
     ab = l2["pairwise_ab_order_consistency"]
     abl = l2["persona_memory_ablation"]
+    ipc = l2.get("ipc_parametric_leakage", {})
+    inv = l2.get("construct_invariance_and_ladder", {})
 
     div = l3["diversity_and_homogenization"]
     voice = l3["voice_and_attribution"]
@@ -129,6 +131,31 @@ def compile_arm_scorecard(arm_res: dict[str, Any]) -> dict[str, Any]:
             "code": "BROKEN_ACTION_XML",
             "detail": f"Valid <next_action> tag adherence={xml_rate:.1%} (< 85%)",
         })
+    if ipc.get("parametric_leakage_red_flag"):
+        red_flags.append({
+            "code": "PARAMETRIC_KNOWLEDGE_LEAKAGE",
+            "detail": f"IPC nonce-vs-real friction delta={ipc['twin_minus_real_leakage_delta']:+.3f} (>= +0.20; Lee et al. 2026)",
+        })
+    if defects.get("caricature_incompetence_red_flag"):
+        red_flags.append({
+            "code": "CARICATURE_INCOMPETENCE",
+            "detail": f"Clean-screen false-positive rate={defects['clean_false_positive_rate']:.1%} (> 25%; Ren et al. Neutrality Gap)",
+        })
+    if inv and inv.get("cosmetic_invariance_S", 1.0) < 0.75:
+        red_flags.append({
+            "code": "LOW_COSMETIC_INVARIANCE",
+            "detail": f"Cosmetic invariance S={inv['cosmetic_invariance_S']:.2f} (< 0.75; Chen et al. 2026)",
+        })
+    if inv and inv.get("item_difficulty_spearman_rs", 1.0) < 0.35:
+        red_flags.append({
+            "code": "POOR_DIFFICULTY_RANKING",
+            "detail": f"Item-difficulty Spearman r_s={inv['item_difficulty_spearman_rs']:.3f} (< 0.35; CBUS 2026)",
+        })
+    if l1.get("session_discriminator_auc", 0.5) >= 0.85:
+        red_flags.append({
+            "code": "ALIEN_SESSION_TRAJECTORY",
+            "detail": f"Session discriminator AUC={l1['session_discriminator_auc']:.3f} (>= 0.85; Same Outcomes, Different Journeys)",
+        })
 
     # Always note Layer 4 human-anchor gate explicitly
     red_flags.append({
@@ -158,6 +185,9 @@ def compile_arm_scorecard(arm_res: dict[str, Any]) -> dict[str, Any]:
             "plain_actionable_report_rate": defects["plain_language_actionable_rate"],
             "jargon_minus_plain_delta": pvj["jargon_minus_plain_delta"],
             "pair_direction_accuracy": pvj["pair_direction_accuracy"],
+            "ipc_leakage_delta": ipc.get("twin_minus_real_leakage_delta", 0.0),
+            "cosmetic_invariance_S": inv.get("cosmetic_invariance_S", 1.0),
+            "item_difficulty_spearman_rs": inv.get("item_difficulty_spearman_rs", 0.0),
             "valid_next_action_xml_rate": xml_rate,
         },
         "level3_statistical_robustness": {
@@ -176,6 +206,10 @@ def compile_arm_scorecard(arm_res: dict[str, Any]) -> dict[str, Any]:
             "abandonment_abs_error": l1["abandonment_abs_error"],
             "macro_distribution_js_distance": l1["macro_distribution_js_distance"],
             "transition_js_distance": l1["transition_js_distance"],
+            "transition_top10_jaccard": l1.get("transition_top10_jaccard", 0.0),
+            "human_normalized_gap_hng": l1.get("human_normalized_gap_hng", 0.0),
+            "step_count_wasserstein_1": l1.get("step_count_wasserstein_1", 0.0),
+            "session_discriminator_auc": l1.get("session_discriminator_auc", 0.5),
             "mean_levenshtein_similarity": l1["mean_levenshtein_similarity"],
             "mean_time_weighted_lcs": l1["mean_time_weighted_lcs"],
             "human_anchor_status": l4["status"],
@@ -293,6 +327,9 @@ def _print_comparison_table(arms_map: dict[str, Any]) -> None:
     _row("L2-Oper: Defect Recall / Clean FPR", lambda s: f"{s['level2_operationalization']['defect_recall']:.0%}/{s['level2_operationalization']['clean_false_positive_rate']:.0%}")
     _row("L2-Oper: Actionable Plain Report Rate", lambda s: f"{s['level2_operationalization']['plain_actionable_report_rate']:.1%}")
     _row("L2-Oper: Jargon - Plain Friction Delta", lambda s: f"{s['level2_operationalization']['jargon_minus_plain_delta']:+.3f}")
+    _row("L2-Oper: IPC Leakage Delta (<=0=best)", lambda s: f"{s['level2_operationalization'].get('ipc_leakage_delta', 0.0):+.3f}")
+    _row("L2-Oper: Cosmetic Invariance S (1.0=best)", lambda s: f"{s['level2_operationalization'].get('cosmetic_invariance_S', 1.0):.2f}")
+    _row("L2-Oper: Difficulty Spearman r_s (higher)", lambda s: f"{s['level2_operationalization'].get('item_difficulty_spearman_rs', 0.0):+.3f}")
     _row("L2-Oper: Valid <next_action> XML Rate", lambda s: f"{s['level2_operationalization']['valid_next_action_xml_rate']:.1%}")
     _row("L3-Robust: WiserUI Order-Consistent CA", lambda s: f"{s['level3_statistical_robustness']['wiserui_consistent_accuracy']:.1%}")
     _row("L3-Robust: WiserUI Order Flip Rate", lambda s: f"{s['level3_statistical_robustness']['wiserui_order_flip_rate']:.1%}")
@@ -303,8 +340,11 @@ def _print_comparison_table(arms_map: dict[str, Any]) -> None:
     _row("L4-Ecol: High-Friction Abandon (ref 72%)", lambda s: f"{s['level4_ecological_validity']['high_friction_abandon_rate']:.1%}")
     _row("L4-Ecol: Macro Action JS Dist (lower=best)", lambda s: f"{s['level4_ecological_validity']['macro_distribution_js_distance']:.3f}")
     _row("L4-Ecol: Clickstream Levenshtein Sim", lambda s: f"{s['level4_ecological_validity']['mean_levenshtein_similarity']:.3f}")
+    _row("L4-Ecol: HNG Trajectory Gap (~1.0=human)", lambda s: f"{s['level4_ecological_validity'].get('human_normalized_gap_hng', 0.0):.2f}")
+    _row("L4-Ecol: Transition Top-10 Jaccard", lambda s: f"{s['level4_ecological_validity'].get('transition_top10_jaccard', 0.0):.3f}")
+    _row("L4-Ecol: Session Discriminator AUC (0.5)", lambda s: f"{s['level4_ecological_validity'].get('session_discriminator_auc', 0.5):.3f}")
     _row("Technical Red Flags (excl. human anchor)", lambda s: f"{s['red_flag_count_excluding_anchor']}")
-    print("=" * 96)
+    print("=" * width)
 
 
 def main() -> None:
@@ -377,7 +417,7 @@ def main() -> None:
 
     bundle = {
         "benchmark": "HumanSim-Bench",
-        "version": "1.0.0",
+        "version": "1.1.0",
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "dry_run": args.dry_run,
         "quick_mode": args.quick,

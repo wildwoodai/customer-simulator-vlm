@@ -24,7 +24,7 @@ from typing import Any, Sequence
 import numpy as np
 from scipy.linalg import eigvalsh
 from scipy.spatial.distance import jensenshannon
-from scipy.stats import norm, pearsonr, t as student_t
+from scipy.stats import norm, pearsonr, spearmanr, t as student_t, wasserstein_distance
 
 # ---------------------------------------------------------------------------
 # 1. Clickstream & Trajectory Similarity (Layer 1)
@@ -122,6 +122,195 @@ def distribution_js_distance(counts_a: dict[str, float], counts_b: dict[str, flo
     pa = (pa + 1e-9) / (pa.sum() + 1e-9 * len(keys))
     pb = (pb + 1e-9) / (pb.sum() + 1e-9 * len(keys))
     return round(float(jensenshannon(pa, pb, base=2.0)), 4)
+
+
+def human_normalized_gap(
+    sim_trajs: Sequence[Sequence[str]],
+    human_trajs: Sequence[Sequence[str]],
+) -> float:
+    """
+    COGENT (Microsoft, arXiv:2611.31559) Human-Normalized Gap (HNG):
+      HNG = mean_norm_edit_dist(sim, human) / mean_norm_edit_dist(human, human)
+    HNG near 1.0 indicates parity with natural human-to-human journey diversity;
+    HNG >> 1.0 signals mechanically alien trajectories.
+    """
+    if not sim_trajs or len(human_trajs) < 2:
+        return 0.0
+
+    def _norm_dist(a: Sequence[str], b: Sequence[str]) -> float:
+        denom = max(len(a), len(b))
+        return 0.0 if denom == 0 else levenshtein_distance(a, b) / float(denom)
+
+    sh_dists = [_norm_dist(s, h) for s in sim_trajs for h in human_trajs]
+    hh_dists = [
+        _norm_dist(human_trajs[i], human_trajs[j])
+        for i in range(len(human_trajs))
+        for j in range(i + 1, len(human_trajs))
+    ]
+    mean_hh = float(np.mean(hh_dists)) if hh_dists else 0.0
+    if mean_hh <= 1e-9:
+        return round(float(np.mean(sh_dists)), 4)
+    return round(float(np.mean(sh_dists)) / mean_hh, 4)
+
+
+def transition_top_k_jaccard(
+    trajs_a: Sequence[Sequence[str]],
+    trajs_b: Sequence[Sequence[str]],
+    k: int = 10,
+) -> float:
+    """
+    Same Outcomes, Different Journeys (Movin et al., arXiv:2604.07929):
+    Jaccard overlap between the top-k most frequent directed action transitions.
+    """
+    ca: Counter[tuple[str, str]] = Counter()
+    cb: Counter[tuple[str, str]] = Counter()
+    for seq in trajs_a:
+        p = ["<START>", *seq, "<END>"]
+        ca.update(zip(p[:-1], p[1:]))
+    for seq in trajs_b:
+        p = ["<START>", *seq, "<END>"]
+        cb.update(zip(p[:-1], p[1:]))
+    top_a = {edge for edge, _ in ca.most_common(k)}
+    top_b = {edge for edge, _ in cb.most_common(k)}
+    union = top_a | top_b
+    if not union:
+        return 1.0
+    return round(len(top_a & top_b) / float(len(union)), 4)
+
+
+def step_count_wasserstein_1(
+    sim_lengths: Sequence[float],
+    human_lengths: Sequence[float],
+) -> float:
+    """Wasserstein-1 (Earth Mover's) distance between simulated and human session step counts."""
+    if not sim_lengths or not human_lengths:
+        return 0.0
+    return round(float(wasserstein_distance(sim_lengths, human_lengths)), 4)
+
+
+def weighted_jaccard_with_ci(
+    counts_a: dict[str, float],
+    counts_b: dict[str, float],
+    *,
+    n_bootstrap: int = 300,
+    seed: int = 42,
+) -> dict[str, Any]:
+    """
+    Proxy-Validated UX Micro-Simulations (Maiorano, arXiv:2608.13563):
+    Weighted-Jaccard W = sum_c min(p_c, q_c) / sum_c max(p_c, q_c) over normalized
+    friction-category distributions with bootstrap 95% CI (unlike unweighted top-k
+    Jaccard, catches severe distributional mismatch).
+    """
+    keys = sorted(set(counts_a.keys()) | set(counts_b.keys()))
+    if not keys:
+        return {"weighted_jaccard": 0.0, "ci_95": [0.0, 0.0]}
+    va = np.array([max(0.0, float(counts_a.get(k, 0.0))) for k in keys], dtype=np.float64)
+    vb = np.array([max(0.0, float(counts_b.get(k, 0.0))) for k in keys], dtype=np.float64)
+    if va.sum() <= 0 or vb.sum() <= 0:
+        return {"weighted_jaccard": 0.0, "ci_95": [0.0, 0.0]}
+    pa = va / va.sum()
+    pb = vb / vb.sum()
+
+    def _wj(p: np.ndarray, q: np.ndarray) -> float:
+        denom = float(np.sum(np.maximum(p, q)))
+        return float(np.sum(np.minimum(p, q)) / denom) if denom > 0 else 0.0
+
+    point = _wj(pa, pb)
+    rng = np.random.default_rng(seed)
+    na = max(10, int(round(va.sum()))) if va.sum() >= 2.0 else 50
+    nb = max(10, int(round(vb.sum()))) if vb.sum() >= 2.0 else 50
+    boots = [
+        _wj(rng.multinomial(na, pa) / float(na), rng.multinomial(nb, pb) / float(nb))
+        for _ in range(n_bootstrap)
+    ]
+    lo, hi = np.percentile(boots, [2.5, 97.5])
+    return {"weighted_jaccard": round(point, 4), "ci_95": [round(float(lo), 4), round(float(hi), 4)]}
+
+
+def session_discriminator_auc(
+    sim_features: Sequence[Sequence[float]],
+    human_features: Sequence[Sequence[float]],
+) -> float:
+    """
+    Lightweight Leave-One-Out linear Fisher/ridge discriminator AUC separating
+    simulated sessions from real/reference human sessions (Lukauskas & Sarkauskaite 2026;
+    Same Outcomes, Different Journeys 2026).
+    AUC ~ 0.50 = indistinguishable; AUC -> 1.0 = mechanically alien behavior.
+    """
+    xs = np.asarray(sim_features, dtype=np.float64)
+    xh = np.asarray(human_features, dtype=np.float64)
+    if xs.ndim != 2 or xh.ndim != 2 or len(xs) < 2 or len(xh) < 2:
+        return 0.5
+    X = np.vstack([xs, xh])
+    y = np.array([1] * len(xs) + [0] * len(xh), dtype=np.int32)
+    n, d = X.shape
+    # Standardize features cleanly
+    mu = X.mean(axis=0, keepdims=True)
+    sd = X.std(axis=0, keepdims=True)
+    sd = np.where(sd > 1e-8, sd, 1.0)
+    Xz = (X - mu) / sd
+
+    scores = np.zeros(n, dtype=np.float64)
+    eye = np.eye(d, dtype=np.float64)
+    for i in range(n):
+        mask = np.ones(n, dtype=bool)
+        mask[i] = False
+        Xtr, ytr = Xz[mask], y[mask]
+        m1 = Xtr[ytr == 1].mean(axis=0)
+        m0 = Xtr[ytr == 0].mean(axis=0)
+        cov = np.cov(Xtr, rowvar=False)
+        if cov.ndim == 0:
+            cov = np.array([[float(cov)]])
+        w = np.linalg.solve(cov + 0.5 * eye, (m1 - m0))
+        scores[i] = float(Xz[i] @ w)
+
+    # Exact Mann-Whitney U ROC-AUC
+    pos = scores[y == 1]
+    neg = scores[y == 0]
+    wins = 0.0
+    for p in pos:
+        wins += float(np.sum(p > neg)) + 0.5 * float(np.sum(p == neg))
+    return round(wins / float(len(pos) * len(neg)), 4)
+
+
+def item_difficulty_spearman(
+    sim_scores: Sequence[float],
+    expected_difficulty_ranks: Sequence[float],
+) -> dict[str, float]:
+    """
+    CBUS (Balog & Bakken, arXiv:2608.30033) Item-Difficulty Spearman Rank Correlation:
+    Verifies the simulator reproduces WHICH screens/items are genuinely harder for
+    non-technical adults rather than injecting uniform random errors (r_s ~ 0.07).
+    """
+    if len(sim_scores) < 3 or len(sim_scores) != len(expected_difficulty_ranks):
+        return {"spearman_rho": 0.0, "p_value": 1.0}
+    if float(np.std(sim_scores)) <= 1e-12 or float(np.std(expected_difficulty_ranks)) <= 1e-12:
+        return {"spearman_rho": 0.0, "p_value": 1.0}
+    res = spearmanr(sim_scores, expected_difficulty_ranks)
+    rho = 0.0 if math.isnan(float(res.statistic)) else float(res.statistic)
+    pval = 1.0 if math.isnan(float(res.pvalue)) else float(res.pvalue)
+    return {"spearman_rho": round(rho, 4), "p_value": round(pval, 4)}
+
+
+def effective_human_sample_size_kappa(
+    y_human: Sequence[float],
+    f_human: Sequence[float],
+) -> float:
+    """
+    Huang, Wu & Wang (arXiv:2502.17773) Effective Human Sample Size ceiling (kappa-hat):
+      kappa_hat = Var(Y_human) / MSE(f_human, Y_human)
+    Quantifies the asymptotic maximum number of real human respondents the uncalibrated
+    simulator alone is worth before systematic bias dominates Monte Carlo variance.
+    """
+    yh = np.asarray(y_human, dtype=np.float64)
+    fh = np.asarray(f_human, dtype=np.float64)
+    if len(yh) < 3 or len(yh) != len(fh):
+        return 0.0
+    var_y = float(np.var(yh, ddof=1))
+    mse = float(np.mean((fh - yh) ** 2))
+    if mse <= 1e-12:
+        return 999.0
+    return round(var_y / mse, 2)
 
 
 # ---------------------------------------------------------------------------
@@ -495,34 +684,42 @@ def ppi_plus_plus_estimate(
     denom_theo = max(1e-6, 1.0 - (N / float(N + n)) * (rho ** 2))
     ess_theoretical = n / denom_theo
 
-    # Operational Trust / Correct / Walk Away Gate (Tigre & Souto 2026; Broska et al. 2025)
+    # Operational Trust / Correct / Walk Away Gate (Arawjo 2026 rho^2 >= 0.40 & N_lab >= 15; Tigre & Souto 2026)
+    r_sq = rho ** 2
+    kappa_hat = effective_human_sample_size_kappa(yh, fh)
+    dispersion_retention = round(
+        float(np.std(fs, ddof=1)) / max(1e-9, float(np.std(yh, ddof=1))), 4
+    ) if (N > 1 and float(np.std(yh, ddof=1)) > 1e-12) else 0.0
+
     gate_reasons: list[str] = []
     if unlogged_dropouts > 0:
         gate = "WALK_AWAY"
         gate_reasons.append(
             f"MNAR risk: {unlogged_dropouts} human dropout(s) were excluded instead of scored as non-completions."
         )
-    elif rho < 0.50:
+    elif r_sq < 0.25 or rho < 0.50:
         gate = "WALK_AWAY"
         gate_reasons.append(
-            f"Paired correlation rho={rho:.3f} < 0.50 (weak/unreliable synthetic signal; ESS gain minimal)."
+            f"Weak alignment rho={rho:.3f} (rho^2={r_sq:.3f} < 0.25; Arawjo surrogate floor is 0.40). Do not rely on simulator."
         )
-    elif rho < 0.70:
+    elif r_sq < 0.40 or rho < 0.70:
         gate = "CORRECT_VIA_PPI++"
         gate_reasons.append(
-            f"Moderate correlation rho={rho:.3f} (0.50-0.69): never use raw synthetic averages; report PPI++ debiased CI only."
+            f"Moderate alignment rho={rho:.3f} (rho^2={r_sq:.3f}): never use raw synthetic averages; report PPI++ debiased CI only."
         )
     else:
         gate = "TRUST_WITH_PPI++"
         gate_reasons.append(
-            f"Strong paired correlation rho={rho:.3f} >= 0.70: PPI++ boosts effective sample size from n={n} to ESS={ess_empirical:.1f}."
+            f"Strong alignment rho={rho:.3f} (rho^2={r_sq:.3f} >= 0.40): PPI++ lifts effective sample size from n={n} to ESS={ess_empirical:.1f} (uncalibrated ceiling kappa_hat={kappa_hat})."
         )
+    if n < 15:
+        gate_reasons.append(f"Note: n={n} is below Arawjo (2026) recommended statistical floor N_lab >= 15.")
 
     return {
         "n_human": n,
         "N_synth": N,
         "paired_rho": round(rho, 4),
-        "r_squared": round(rho ** 2, 4),
+        "r_squared": round(r_sq, 4),
         "lambda_hat": round(lam, 4),
         "classical_mean": round(classical_mean, 4),
         "classical_ci": [round(classical_mean - classical_z * classical_se, 4), round(classical_mean + classical_z * classical_se, 4)],
@@ -533,6 +730,8 @@ def ppi_plus_plus_estimate(
         "ci_width_reduction_pct": round((1.0 - (se_ppi / classical_se)) * 100.0, 1) if classical_se > 1e-12 else 0.0,
         "ess_empirical": round(ess_empirical, 1),
         "ess_theoretical": round(ess_theoretical, 1),
+        "uncalibrated_kappa_hat": kappa_hat,
+        "dispersion_retention_sigma_r": dispersion_retention,
         "operational_gate": gate,
         "gate_reasons": gate_reasons,
     }

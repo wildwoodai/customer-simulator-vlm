@@ -6,18 +6,25 @@ import numpy as np
 
 from benchmark.metrics import (
     distribution_js_distance,
+    effective_human_sample_size_kappa,
     flesch_kincaid_grade,
     human_llm_ece,
+    human_normalized_gap,
     inter_vs_intra_user_ratio,
+    item_difficulty_spearman,
     levenshtein_distance,
     linguistic_audit,
     normalized_levenshtein_similarity,
     order_consistent_accuracy,
     ppi_plus_plus_estimate,
+    session_discriminator_auc,
+    step_count_wasserstein_1,
     time_weighted_lcs,
     transition_js_distance,
+    transition_top_k_jaccard,
     variance_ratio,
     vendi_score,
+    weighted_jaccard_with_ci,
 )
 
 
@@ -159,8 +166,49 @@ def run_all() -> None:
     _, bad_ok = _parse_sus_score("SUS_ITEMS: 1,5,3,4,2,6,7,8,9,10")
     assert not bad_ok, "Out-of-range 1..10 SUS output must not parse as valid!"
 
+    # 10. HumanSim-Bench v1.1 Wave 1-5 Metrics
+    # HNG (COGENT): matching trajectories -> ~1.0; alien trajectories -> >> 1.0
+    h_trajs = [["click_primary", "abandon"], ["click_primary", "back", "abandon"], ["retry_edit", "abandon"]]
+    hng_same = human_normalized_gap(h_trajs, h_trajs)
+    hng_alien = human_normalized_gap([["filter", "filter", "filter", "filter"]] * 3, h_trajs)
+    assert hng_alien > hng_same and hng_same < 1.2, f"Unexpected HNG: same={hng_same}, alien={hng_alien}"
+
+    # Transition Top-k Jaccard (Same Outcomes, Different Journeys)
+    assert transition_top_k_jaccard(h_trajs, h_trajs, k=10) == 1.0
+    assert transition_top_k_jaccard([["filter", "search"]], h_trajs, k=10) < 0.2
+
+    # Step-count Wasserstein-1
+    assert step_count_wasserstein_1([2, 3, 2], [2, 3, 2]) == 0.0
+    assert abs(step_count_wasserstein_1([1, 1, 1], [4, 4, 4]) - 3.0) < 1e-6
+
+    # Weighted-Jaccard with bootstrap CI (Maiorano 2026)
+    wj_same = weighted_jaccard_with_ci({"jargon": 10, "hidden": 10}, {"jargon": 10, "hidden": 10})
+    wj_skew = weighted_jaccard_with_ci({"jargon": 99, "hidden": 1}, {"jargon": 1, "hidden": 99})
+    assert wj_same["weighted_jaccard"] == 1.0
+    assert wj_skew["weighted_jaccard"] < 0.05 and wj_skew["ci_95"][0] <= wj_skew["weighted_jaccard"] <= wj_skew["ci_95"][1]
+
+    # Session Discriminator AUC (Lukauskas & Sarkauskaite 2026)
+    auc_sep = session_discriminator_auc(
+        [[1.0, 0.0], [1.1, 0.1], [0.9, 0.0], [1.0, 0.2]],
+        [[8.0, 5.0], [7.5, 4.8], [8.2, 5.1], [7.9, 4.9]],
+    )
+    assert auc_sep > 0.90, f"Expected separable AUC > 0.90, got {auc_sep}"
+
+    # Item-Difficulty Spearman r_s (CBUS 2026)
+    rs_good = item_difficulty_spearman([0.0, 0.2, 0.6, 0.9], [1.0, 2.0, 3.0, 4.0])
+    rs_bad = item_difficulty_spearman([0.9, 0.6, 0.2, 0.0], [1.0, 2.0, 3.0, 4.0])
+    assert rs_good["spearman_rho"] == 1.0 and rs_bad["spearman_rho"] == -1.0
+
+    # Effective Human Sample Size kappa-hat (Huang, Wu & Wang 2025) & PPI++ v1.1 diagnostics
+    kappa_hi = effective_human_sample_size_kappa([0.2, 0.5, 0.8, 0.4, 0.7], [0.22, 0.49, 0.79, 0.41, 0.68])
+    kappa_lo = effective_human_sample_size_kappa([0.2, 0.5, 0.8, 0.4, 0.7], [0.9, 0.9, 0.9, 0.9, 0.9])
+    assert kappa_hi > 100.0 and kappa_lo < 1.0, f"Unexpected kappa: hi={kappa_hi}, lo={kappa_lo}"
+    assert "r_squared" in last_ppi and "uncalibrated_kappa_hat" in last_ppi and "dispersion_retention_sigma_r" in last_ppi
+    ppi_small_n = ppi_plus_plus_estimate(y_h[:10], f_h[:10], f_s)
+    assert any("N_lab >= 15" in r for r in ppi_small_n["gate_reasons"])
+
     print(
-        f"ALL HUMANSIM-BENCH MATH UNIT TESTS PASSED! "
+        f"ALL HUMANSIM-BENCH v1.1 MATH UNIT TESTS PASSED! "
         f"(PPI++ 200-trial coverage={coverage:.1%}, mean_est={mean_est:.4f}, mean_ESS={np.mean(ess_vals):.1f})"
     )
 
