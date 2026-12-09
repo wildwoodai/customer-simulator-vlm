@@ -461,6 +461,15 @@ def get_default_arms() -> dict[str, ArmSpec]:
             sit_align_candidates=3,
             prompt_style="v4",
         ),
+        "customervlm_v4_2_champion": ArmSpec(
+            arm_id="customervlm_v4_2_champion",
+            label="CustomerVLM-v4.2 Promoted Exact QR-SVD LoRA Soup + SITAlign (Lossless 154MB Rank-32)",
+            model_id=DEFAULT_MODEL_ID,
+            adapter_path=str(ARTIFACTS_DIR / "adapters" / "customervlm-v3-lora"),
+            use_sit_align=True,
+            sit_align_candidates=3,
+            prompt_style="v4",
+        ),
     }
 
 

@@ -1,12 +1,12 @@
 {
   "name": "customer-simulator",
   "displayName": "Customer Simulator",
-  "version": "4.3.0",
-  "description": "High-realism human customer simulator for web apps and Xcode iOS/iPadOS Simulator touch apps with fail-closed safety guardrails: Gemini acts as Silent Observer & Driver (browser or zero-code-mod XCUITest multi-touch bridge) while a blindfolded local Apple MLX CustomerVLM-v4.2 (lossless 154 MB Exact QR-SVD LoRA soup on Qwen2.5-VL-7B with SITAlign & cognitive bounds — 0 benchmark red flags, 4.88 OOD PPL) or an isolated read-only subagent tests your app live in the One-Way Mirror side pane. Outputs structured 4-category feedback (UI & Navigation, Copywriting, Missing/Unfound Features, Workflow X→Y→Z) while hard-blocking unauthorized emails (allowlist-only), payments/StoreKit/Apple Pay, deletions, code edits, and out-of-scope URLs/bundles.",
+  "version": "4.4.0",
+  "description": "High-realism human customer simulator for web apps and Xcode iOS/iPadOS Simulator touch apps (including a dedicated Kids iPad mode with 60pt touch-target checks, child motor jitter, rapid-taps, and grade-1/2 copy & Parental Gate audits): Gemini acts as Silent Observer & Driver (browser or zero-code-mod XCUITest multi-touch bridge) while a blindfolded local Apple MLX CustomerVLM-v4.2 (lossless 154 MB Exact QR-SVD LoRA soup — 0 benchmark red flags, 4.88 OOD PPL) or an isolated read-only subagent tests your app live in the One-Way Mirror side pane. Outputs structured 4-category feedback (UI & Navigation, Copywriting, Missing/Unfound Features, Workflow X→Y→Z) with fail-closed safety guardrails.",
   "suggestedPrompts": [
     "Run /customer-simulator feedback-audit on my app for structured UI, copywriting, missing-feature, and workflow (X→Y→Z) feedback",
     "Run /customer-simulator ios-app on my Xcode iOS Simulator app with real touch gestures and a 4-category feedback report",
-    "Run /customer-simulator feedback-audit panel on my app with 3 contrasting everyday customers in the One-Way Mirror dashboard",
+    "Run /customer-simulator kids-ipad simulating a 7-year-old on my iPad Simulator app (60pt touch targets, motor jitter, reading level & Parental Gate check)",
     "Run /customer-simulator ab-test comparing my current build against the redesign"
   ],
   "author": {

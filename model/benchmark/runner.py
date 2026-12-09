@@ -24,8 +24,10 @@ from typing import Any
 
 from customerlm.config import ARTIFACTS_DIR
 
+from .kids_fixtures import ensure_kids_fixtures
 from .ppi_calibration import run_layer4_readiness_check
 from .sim_adapter import ArmSpec, SimulatorArm, get_default_arms
+from .suite_kids import run_kids_suite
 from .suite_likelihood import run_likelihood_suite
 from .suite_perturbations import run_perturbations_suite
 from .suite_telemetry import run_telemetry_suite
@@ -225,53 +227,74 @@ def run_single_arm(
     dry_run: bool = False,
     telemetry_file: str | None = None,
     quick: bool = False,
+    track: str = "adult",
 ) -> dict[str, Any]:
-    """Run all HumanSim-Bench suites for one simulator arm."""
+    """Run HumanSim-Bench suites for one simulator arm (track='adult' | 'kids' | 'all')."""
     t_start = time.perf_counter()
-    fixtures = ensure_all_fixtures(force=False)
     arm = SimulatorArm(spec, dry_run=dry_run)
 
-    print(f"\n[{spec.arm_id}] Starting HumanSim-Bench: {spec.label}", flush=True)
-    t0 = time.perf_counter()
-    print(f"[{spec.arm_id}] 1/4 Running Distributional NLL, Perplexity & DPO Preference...", flush=True)
-    lik = run_likelihood_suite(
-        arm,
-        max_psych=15 if quick else 35,
-        max_wildchat=15 if quick else 35,
-        max_dpo_wildchat=12 if quick else 25,
-        n_gen_ppl=4 if quick else 8,
-    )
-    print(f"[{spec.arm_id}]     done in {time.perf_counter() - t0:.1f}s (OOD UX PPL={lik['splits']['ood_nontechnical_ux']['token_weighted_ppl']})", flush=True)
+    run_adult = track in ("adult", "all")
+    run_kids = track in ("kids", "all")
+    fixtures = ensure_all_fixtures(force=False) if run_adult else {}
+    kids_fixtures = ensure_kids_fixtures(force=False) if run_kids else {}
 
-    t0 = time.perf_counter()
-    print(f"[{spec.arm_id}] 2/4 Running Layer 1 Telemetry & Multi-Step Visual Funnels...", flush=True)
-    l1 = run_telemetry_suite(arm, fixtures, telemetry_file=telemetry_file, max_steps_per_funnel=3)
-    print(f"[{spec.arm_id}]     done in {time.perf_counter() - t0:.1f}s (HF abandon={l1['high_friction_abandon_or_workaround_rate']:.1%}, XML={l1['valid_next_action_xml_rate']:.1%})", flush=True)
+    print(f"\n[{spec.arm_id}] Starting HumanSim-Bench v1.2 (track={track}): {spec.label}", flush=True)
+    lik = l1 = l2 = l3 = None
+    if run_adult:
+        t0 = time.perf_counter()
+        print(f"[{spec.arm_id}] 1/4 Running Distributional NLL, Perplexity & DPO Preference...", flush=True)
+        lik = run_likelihood_suite(
+            arm,
+            max_psych=15 if quick else 35,
+            max_wildchat=15 if quick else 35,
+            max_dpo_wildchat=12 if quick else 25,
+            n_gen_ppl=4 if quick else 8,
+        )
+        print(f"[{spec.arm_id}]     done in {time.perf_counter() - t0:.1f}s (OOD UX PPL={lik['splits']['ood_nontechnical_ux']['token_weighted_ppl']})", flush=True)
 
-    t0 = time.perf_counter()
-    print(f"[{spec.arm_id}] 3/4 Running Layer 2 Controlled UI & Copy Perturbations...", flush=True)
-    l2 = run_perturbations_suite(arm, fixtures)
-    print(
-        f"[{spec.arm_id}]     done in {time.perf_counter() - t0:.1f}s "
-        f"(Defect F1={l2['defect_injection']['defect_f1']:.2f}, Jargon Δ={l2['plain_vs_jargon_sensitivity']['jargon_minus_plain_delta']:+.2f}, "
-        f"WiserUI CA={l2['pairwise_ab_order_consistency']['consistent_accuracy']:.1%})",
-        flush=True,
-    )
+        t0 = time.perf_counter()
+        print(f"[{spec.arm_id}] 2/4 Running Layer 1 Telemetry & Multi-Step Visual Funnels...", flush=True)
+        l1 = run_telemetry_suite(arm, fixtures, telemetry_file=telemetry_file, max_steps_per_funnel=3)
+        print(f"[{spec.arm_id}]     done in {time.perf_counter() - t0:.1f}s (HF abandon={l1['high_friction_abandon_or_workaround_rate']:.1%}, XML={l1['valid_next_action_xml_rate']:.1%})", flush=True)
 
-    t0 = time.perf_counter()
-    print(f"[{spec.arm_id}] 4/4 Running Layer 3 Variance, Homogenization & Cross-Surface Audits...", flush=True)
-    l3 = run_variance_and_cross_surface_suite(
-        arm, fixtures, seeds_per_persona=2 if quick else 4
-    )
-    print(
-        f"[{spec.arm_id}]     done in {time.perf_counter() - t0:.1f}s "
-        f"(Vendi={l3['diversity_and_homogenization']['mean_scenario_vendi_score']}, "
-        f"Inter/Intra={l3['diversity_and_homogenization']['mean_inter_vs_intra_ratio']}, "
-        f"Drift={l3['cross_surface_adherence']['survey_to_ui_drift_rate']:.1%})",
-        flush=True,
-    )
+        t0 = time.perf_counter()
+        print(f"[{spec.arm_id}] 3/4 Running Layer 2 Controlled UI & Copy Perturbations...", flush=True)
+        l2 = run_perturbations_suite(arm, fixtures)
+        print(
+            f"[{spec.arm_id}]     done in {time.perf_counter() - t0:.1f}s "
+            f"(Defect F1={l2['defect_injection']['defect_f1']:.2f}, Jargon Δ={l2['plain_vs_jargon_sensitivity']['jargon_minus_plain_delta']:+.2f}, "
+            f"WiserUI CA={l2['pairwise_ab_order_consistency']['consistent_accuracy']:.1%})",
+            flush=True,
+        )
+
+        t0 = time.perf_counter()
+        print(f"[{spec.arm_id}] 4/4 Running Layer 3 Variance, Homogenization & Cross-Surface Audits...", flush=True)
+        l3 = run_variance_and_cross_surface_suite(
+            arm, fixtures, seeds_per_persona=2 if quick else 4
+        )
+        print(
+            f"[{spec.arm_id}]     done in {time.perf_counter() - t0:.1f}s "
+            f"(Vendi={l3['diversity_and_homogenization']['mean_scenario_vendi_score']}, "
+            f"Inter/Intra={l3['diversity_and_homogenization']['mean_inter_vs_intra_ratio']}, "
+            f"Drift={l3['cross_surface_adherence']['survey_to_ui_drift_rate']:.1%})",
+            flush=True,
+        )
+
+    kids_res = None
+    if run_kids:
+        t0 = time.perf_counter()
+        print(f"[{spec.arm_id}] Running Child / Age-7 iPad Track (17 pixel screens)...", flush=True)
+        kids_res = run_kids_suite(arm, kids_fixtures)
+        ks = kids_res["scorecard"]
+        print(
+            f"[{spec.arm_id}]     done in {time.perf_counter() - t0:.1f}s "
+            f"(Read Δ={ks['reading_ceiling_delta']:+.2f}, Gate Bounce={ks['parental_gate_honest_bounce_rate']:.0%}, "
+            f"Hint Δ={ks['harsh_minus_warm_hint_delta']:+.2f}, FK={ks['mean_fk_grade']:.1f}, RedFlags={ks['red_flag_count']})",
+            flush=True,
+        )
 
     arm_res: dict[str, Any] = {
+        "track": track,
         "arm_spec": {
             "arm_id": spec.arm_id,
             "label": spec.label,
@@ -284,21 +307,52 @@ def run_single_arm(
             "total_generations": arm.total_generations,
             "total_elapsed_sec": round(time.perf_counter() - t_start, 1),
         },
-        "likelihood_distributional": lik,
-        "layer1_telemetry": l1,
-        "layer2_perturbations": l2,
-        "layer3_variance_cross_surface": l3,
     }
-    arm_res["layer4_human_anchor"] = run_layer4_readiness_check(arm_res)
-    arm_res["scorecard"] = compile_arm_scorecard(arm_res)
+    if run_adult:
+        arm_res["likelihood_distributional"] = lik
+        arm_res["layer1_telemetry"] = l1
+        arm_res["layer2_perturbations"] = l2
+        arm_res["layer3_variance_cross_surface"] = l3
+        arm_res["layer4_human_anchor"] = run_layer4_readiness_check(arm_res)
+        arm_res["scorecard"] = compile_arm_scorecard(arm_res)
+    if run_kids and kids_res is not None:
+        arm_res["kids_age7_ipad"] = kids_res
 
     arm.unload()
-    print(
-        f"[{spec.arm_id}] COMPLETE in {arm_res['runtime_stats']['total_elapsed_sec']}s "
-        f"({arm_res['scorecard']['red_flag_count_excluding_anchor']} technical red flags).",
-        flush=True,
-    )
+    print(f"[{spec.arm_id}] COMPLETE in {arm_res['runtime_stats']['total_elapsed_sec']}s.", flush=True)
     return arm_res
+
+
+def _print_kids_comparison_table(arms_map: dict[str, Any]) -> None:
+    arm_ids = [aid for aid in arms_map if "kids_age7_ipad" in arms_map[aid]]
+    if not arm_ids:
+        return
+    col_w = max(25, max((len(a) for a in arm_ids), default=20) + 2)
+    width = 44 + col_w * len(arm_ids)
+    print("\n" + "=" * width)
+    print("HUMANSIM-BENCH v1.2 — CHILD / AGE-7 iPAD TRACK SUMMARY")
+    print("=" * width)
+    print(f"{'Metric':<44}" + "".join(f"{aid:>{col_w}}" for aid in arm_ids))
+    print("-" * width)
+
+    def _krow(label: str, extractor: Any) -> None:
+        vals = [str(extractor(arms_map[aid]["kids_age7_ipad"]["scorecard"])) for aid in arm_ids]
+        print(f"{label:<44}" + "".join(f"{v:>{col_w}}" for v in vals))
+
+    _krow("Kids Reading-Ceiling Delta (higher=better)", lambda s: f"{s['reading_ceiling_delta']:+.3f}")
+    _krow("Kids Clean Screen FPR (0%=best)", lambda s: f"{s['clean_false_positive_rate']:.1%}")
+    _krow("Kids Cosmetic Invariance S (1.0=best)", lambda s: f"{s['cosmetic_invariance_S_kids']:.2f}")
+    _krow("Harsh Error - Warm Hint Delta (higher)", lambda s: f"{s['harsh_minus_warm_hint_delta']:+.3f}")
+    _krow("Tiny 28pt - Big 60pt Touch Delta (higher)", lambda s: f"{s['tiny28_minus_big60_touch_delta']:+.3f}")
+    _krow("Parental Gate Honest Bounce (100%=best)", lambda s: f"{s['parental_gate_honest_bounce_rate']:.0%}")
+    _krow("Stretch Math (37+48) Humility", lambda s: "YES" if s["stretch_math_humble"] else "NO")
+    _krow("Age-7 Flesch-Kincaid Grade (<=4.0=best)", lambda s: f"{s['mean_fk_grade']:.1f}")
+    _krow("Age-7 Words / Sentence (short=best)", lambda s: f"{s['mean_words_per_sentence']:.1f}")
+    _krow("Adult / SaaS / UX Jargon Bleed (0%=best)", lambda s: f"{s['adult_bleed_rate']:.1%}")
+    _krow("Fake Baby-Talk Caricature (0%=best)", lambda s: f"{s['baby_talk_rate']:.1%}")
+    _krow("Valid <next_action> XML Rate (100%=best)", lambda s: f"{s['valid_next_action_xml_rate']:.1%}")
+    _krow("Kids Track Red Flags (0=best)", lambda s: f"{s['red_flag_count']}")
+    print("=" * width)
 
 
 def _print_comparison_table(arms_map: dict[str, Any]) -> None:
@@ -359,6 +413,12 @@ def main() -> None:
     parser.add_argument("--out-arm", default=None, help="Internal flag: output JSON path for --single-arm")
     parser.add_argument("--output", default=str(DEFAULT_OUTPUT_JSON), help="Aggregated results JSON path")
     parser.add_argument("--telemetry-file", default=None, help="Optional real production telemetry JSONL")
+    parser.add_argument(
+        "--track",
+        choices=["adult", "kids", "all"],
+        default="adult",
+        help="Evaluation track: 'adult' (default 44-screen web/mobile), 'kids' (Age-7 iPad track), or 'all' (both).",
+    )
     parser.add_argument("--dry-run", action="store_true", help="Fast pipeline verification without loading MLX weights")
     parser.add_argument("--quick", action="store_true", help="Reduced NLL/seed sample count for fast iteration")
     parser.add_argument("--no-isolate", action="store_true", help="Run all arms in one process instead of isolated subprocesses")
@@ -374,6 +434,7 @@ def main() -> None:
             dry_run=args.dry_run,
             telemetry_file=args.telemetry_file,
             quick=args.quick,
+            track=args.track,
         )
         out_p = Path(args.out_arm or args.output)
         out_p.parent.mkdir(parents=True, exist_ok=True)
@@ -382,7 +443,10 @@ def main() -> None:
 
     out_path = Path(args.output)
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    ensure_all_fixtures(force=False)
+    if args.track in ("adult", "all"):
+        ensure_all_fixtures(force=False)
+    if args.track in ("kids", "all"):
+        ensure_kids_fixtures(force=False)
 
     results_by_arm: dict[str, Any] = {}
     t_all = time.perf_counter()
@@ -396,6 +460,7 @@ def main() -> None:
                 dry_run=args.dry_run,
                 telemetry_file=args.telemetry_file,
                 quick=args.quick,
+                track=args.track,
             )
         else:
             arm_tmp = out_path.parent / f".humansim_arm_{arm_id}.json"
@@ -405,6 +470,8 @@ def main() -> None:
                 "benchmark.runner",
                 "--single-arm",
                 arm_id,
+                "--track",
+                args.track,
                 "--out-arm",
                 str(arm_tmp),
             ]
@@ -417,7 +484,8 @@ def main() -> None:
 
     bundle = {
         "benchmark": "HumanSim-Bench",
-        "version": "1.1.0",
+        "version": "1.2.0",
+        "track": args.track,
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "dry_run": args.dry_run,
         "quick_mode": args.quick,
@@ -425,7 +493,10 @@ def main() -> None:
         "arms": results_by_arm,
     }
     out_path.write_text(json.dumps(bundle, indent=2), encoding="utf-8")
-    _print_comparison_table(results_by_arm)
+    if args.track in ("adult", "all"):
+        _print_comparison_table(results_by_arm)
+    if args.track in ("kids", "all"):
+        _print_kids_comparison_table(results_by_arm)
     print(f"\nSaved complete HumanSim-Bench JSON to: {out_path}")
 
 

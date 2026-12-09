@@ -9,19 +9,22 @@ description: >-
   with Psych-101, WildChat, HumanLM latent states, cognitive bounds & SITAlign
   — 0 benchmark red flags, 4.88 OOD PPL) or an isolated read-only subagent
   tests any web app or Xcode iOS/iPadOS Simulator app live in the One-Way
-  Mirror side pane. Supports 9 presets (feedback-audit, ios-app, signup,
-  full-suite, panel, ab-test, single-feature, mobile-customer, return-visit),
-  real iOS multi-touch (tap, swipe/drag, pinch, rotate, iOS keyboard, 44pt/AX5
-  checks via cs_ios_devices / cs_ios_session_start / cs_ios_action with zero
-  target code edits), structured 4-category reports (FEEDBACK_BY_CATEGORY.md:
-  UI & Navigation, Copywriting, Missing/Unfound Features, Workflow X→Y→Z),
-  10-item SUS + SEQ, blinded A/B diffing, and double-layer fail-closed safety
-  locks (allowlist-only email, no payments/StoreKit/Apple Pay, no deletions,
-  zero code edits, host/bundle lock). Use whenever the user invokes
-  /customer-simulator or asks to test a web or iOS app like a real customer.
+  mirror side pane. Supports 10 presets (feedback-audit, ios-app, kids-ipad,
+  signup, full-suite, panel, ab-test, single-feature, mobile-customer,
+  return-visit), real iOS multi-touch (tap, rapid_tap, swipe/drag with
+  dropEarlyRatio, pinch, rotate, iOS keyboard, 44pt/60pt child targets, child
+  motor jitter & grade-1/2 readability/Parental Gate audit via cs_ios_devices /
+  cs_ios_session_start / cs_ios_action with zero target code edits), structured
+  4-category reports (FEEDBACK_BY_CATEGORY.md: UI & Navigation, Copywriting,
+  Missing/Unfound Features, Workflow X→Y→Z), 10-item SUS + Kid Playability
+  Scorecard, blinded A/B diffing, and double-layer fail-closed safety locks
+  (allowlist-only email, no payments/StoreKit/Apple Pay, no deletions, zero
+  code edits, host/bundle lock). Use whenever the user invokes
+  /customer-simulator or asks to test a web, iOS, or kids iPad app like a real
+  customer.
 ---
 
-# Customer Simulator (v4.3 — Local MLX `CustomerVLM-v4.2` + Web & Xcode iOS Touch Simulator + 4-Category Feedback + Fail-Closed Safety)
+# Customer Simulator (v4.4 — Local MLX `CustomerVLM-v4.2` + Web, Xcode iOS & Kids iPad Touch Simulator + 4-Category Feedback + Fail-Closed Safety)
 
 You (**Gemini**) act as the **Silent Observer, Browser / Xcode iOS Touch Operator, and Read-Only Phase 4 Planner (zero code edits)**, while our **Customer Simulator MCP Server (`customer-simulator_cs`)** runs the **blindfolded Customer Actor** inside a local Apple Silicon MLX **`CustomerVLM-v4.2`** model (lossless `154 MB` Exact QR-SVD LoRA soup on `Qwen2.5-VL-7B-Instruct-4bit`, **`SITAlign`** satisficing decoding, and bounded working memory — seamlessly falling back to the physically isolated **`customer-actor`** read-only subagent if local MLX is not installed), drives either **web browsers** OR **native Xcode iOS/iPadOS Simulators** via our zero-target-code-mod multi-touch XCUITest bridge, enforces **fail-closed runtime safety guardrails** (`cs_check_action_safety` + pre-tap glass inspection), generates structured **4-category feedback** (`FEEDBACK_BY_CATEGORY.md`), and streams the live session into Antigravity's **"Customer Mirror" Side-Pane Dashboard**!
 
@@ -51,7 +54,7 @@ Always prefer the plugin's MCP tools when `customer-simulator_cs` is attached (t
 
 ## Presets, Modules & Profiles
 
-- **Presets (`presets/`):** [`feedback-audit`](./presets/feedback-audit.md) _(4-category UI / Copywriting / Features / Workflow X→Y→Z report)_ · [`ios-app`](./presets/ios-app.md) _(Xcode iOS/iPadOS Simulator real touch audit)_ · [`signup`](./presets/signup.md) · [`full-suite`](./presets/full-suite.md) · [`panel`](./presets/panel.md) · [`ab-test`](./presets/ab-test.md) · [`single-feature`](./presets/single-feature.md) · [`mobile-customer`](./presets/mobile-customer.md) · [`return-visit`](./presets/return-visit.md)
+- **Presets (`presets/`):** [`feedback-audit`](./presets/feedback-audit.md) _(4-category UI / Copywriting / Features / Workflow X→Y→Z report)_ · [`ios-app`](./presets/ios-app.md) _(Xcode iOS/iPadOS Simulator real touch audit)_ · [`kids-ipad`](./presets/kids-ipad.md) _(ages 5–9 child touch physics: 60pt targets, motor jitter, rapid-taps, grade-1/2 copy & Parental Gate check)_ · [`signup`](./presets/signup.md) · [`full-suite`](./presets/full-suite.md) · [`panel`](./presets/panel.md) · [`ab-test`](./presets/ab-test.md) · [`single-feature`](./presets/single-feature.md) · [`mobile-customer`](./presets/mobile-customer.md) · [`return-visit`](./presets/return-visit.md)
 - **Modules (`modules/`):** [persona-engine.md](./modules/persona-engine.md) · [ux-clarity-audit.md](./modules/ux-clarity-audit.md) · [bug-hunter.md](./modules/bug-hunter.md) · [feature-gap-radar.md](./modules/feature-gap-radar.md) · [session-recorder.md](./modules/session-recorder.md) · [browser-drivers.md](./modules/browser-drivers.md) · [ios-simulator-driver.md](./modules/ios-simulator-driver.md) · [plan-handoff.md](./modules/plan-handoff.md)
 - **App Profiles (`profiles/` — Observer-Only Post-Discovery!):** [generic-auto-discover.md](./profiles/generic-auto-discover.md) *(or add your own app-specific profile here)*
 

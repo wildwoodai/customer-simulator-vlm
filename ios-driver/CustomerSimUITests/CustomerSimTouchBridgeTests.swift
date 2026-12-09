@@ -248,7 +248,8 @@ final class CustomerSimTouchBridgeTests: XCTestCase {
 
         case "snapshot_ax":
             let maxNodes = (params["maxNodes"] as? Int) ?? 180
-            return buildSnapshotSummary(for: app, maxNodes: maxNodes)
+            let minTargetPt = numberParam(params, "minTouchTargetPt") ?? minTouchTargetPt
+            return buildSnapshotSummary(for: app, maxNodes: maxNodes, minTargetPt: minTargetPt)
 
         case "inspect_target":
             return inspectTarget(app: app, params: params)
@@ -261,6 +262,9 @@ final class CustomerSimTouchBridgeTests: XCTestCase {
 
         case "long_press":
             return try performTap(app: app, params: params, mode: "long_press")
+
+        case "rapid_tap":
+            return try performRapidTap(app: app, params: params)
 
         case "swipe":
             return try performSwipe(app: app, params: params)
@@ -365,7 +369,9 @@ final class CustomerSimTouchBridgeTests: XCTestCase {
         }
 
         let f = target.frame
-        let under44 = (f.width > 0 && f.width < minTouchTargetPt) || (f.height > 0 && f.height < minTouchTargetPt)
+        let minTargetPt = numberParam(params, "minTouchTargetPt") ?? minTouchTargetPt
+        let under44 = (f.width > 0 && f.width < 44.0) || (f.height > 0 && f.height < 44.0)
+        let underMin = (f.width > 0 && f.width < minTargetPt) || (f.height > 0 && f.height < minTargetPt)
         if target.isHittable {
             switch mode {
             case "double_tap": target.doubleTap()
@@ -390,7 +396,49 @@ final class CustomerSimTouchBridgeTests: XCTestCase {
             "matchedIdentifier": target.identifier,
             "wasHittable": target.isHittable,
             "under44pt": under44,
+            "underMinTarget": underMin,
+            "minTouchTargetPt": minTargetPt,
             "frame": frameDict(f),
+            "keyboardVisible": keyboardInfo(for: app).visible,
+        ]
+    }
+
+    private func performRapidTap(app: XCUIApplication, params: [String: Any]) throws -> [String: Any] {
+        let count = max(2, min(6, (params["count"] as? Int) ?? 3))
+        let intervalMs = max(30.0, min(400.0, numberParam(params, "intervalMs") ?? 90.0))
+        let origin = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))
+        var pt = resolvePoint(params: params, app: app)
+        var matchedLabel = ""
+
+        if pt == nil {
+            let label = (params["label"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let identifier = (params["identifier"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let index = (params["index"] as? Int) ?? 0
+            if let el = findElement(in: app, label: label, identifier: identifier, index: index), el.exists {
+                let f = el.frame
+                pt = CGPoint(x: f.midX, y: f.midY)
+                matchedLabel = el.label
+            }
+        }
+
+        guard let tapPt = pt else {
+            return ["status": "not_found", "mode": "rapid_tap", "count": count]
+        }
+
+        let coord = origin.withOffset(CGVector(dx: tapPt.x, dy: tapPt.y))
+        for i in 0..<count {
+            coord.tap()
+            if i + 1 < count {
+                Thread.sleep(forTimeInterval: intervalMs / 1000.0)
+            }
+        }
+
+        return [
+            "status": "rapid_tap",
+            "count": count,
+            "intervalMs": intervalMs,
+            "matchedLabel": matchedLabel,
+            "point": ["x": round1(tapPt.x), "y": round1(tapPt.y)],
             "keyboardVisible": keyboardInfo(for: app).visible,
         ]
     }
@@ -399,6 +447,7 @@ final class CustomerSimTouchBridgeTests: XCTestCase {
         let frame = screenFrame(for: app)
         let origin = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))
         let holdDuration = numberParam(params, "holdDuration") ?? 0.05
+        let dropEarlyRatio = max(0.25, min(1.0, numberParam(params, "dropEarlyRatio") ?? 1.0))
 
         var startPt: CGPoint
         var endPt: CGPoint
@@ -433,6 +482,13 @@ final class CustomerSimTouchBridgeTests: XCTestCase {
             }
         }
 
+        if dropEarlyRatio < 0.999 {
+            endPt = CGPoint(
+                x: startPt.x + (endPt.x - startPt.x) * CGFloat(dropEarlyRatio),
+                y: startPt.y + (endPt.y - startPt.y) * CGFloat(dropEarlyRatio)
+            )
+        }
+
         let startCoord = origin.withOffset(CGVector(dx: startPt.x, dy: startPt.y))
         let endCoord = origin.withOffset(CGVector(dx: endPt.x, dy: endPt.y))
         startCoord.press(forDuration: holdDuration, thenDragTo: endCoord)
@@ -442,6 +498,7 @@ final class CustomerSimTouchBridgeTests: XCTestCase {
             "from": ["x": round1(startPt.x), "y": round1(startPt.y)],
             "to": ["x": round1(endPt.x), "y": round1(endPt.y)],
             "holdDuration": holdDuration,
+            "dropEarlyRatio": dropEarlyRatio,
         ]
     }
 
@@ -553,7 +610,7 @@ final class CustomerSimTouchBridgeTests: XCTestCase {
         return (false, .zero, nil)
     }
 
-    private func buildSnapshotSummary(for app: XCUIApplication, maxNodes: Int) -> [String: Any] {
+    private func buildSnapshotSummary(for app: XCUIApplication, maxNodes: Int, minTargetPt: Double = 44.0) -> [String: Any] {
         let frame = screenFrame(for: app)
         let kb = keyboardInfo(for: app)
         var elements: [[String: Any]] = []
@@ -567,6 +624,7 @@ final class CustomerSimTouchBridgeTests: XCTestCase {
                 screenBounds: frame,
                 keyboardFrame: kb.visible ? kb.frame : nil,
                 maxNodes: maxNodes,
+                minTargetPt: minTargetPt,
                 elements: &elements,
                 smallTargets: &smallTargets,
                 keyboardOccluded: &keyboardOccluded,
@@ -588,11 +646,13 @@ final class CustomerSimTouchBridgeTests: XCTestCase {
                 "heightPt": round1(frame.height),
                 "scale": round1(UIScreen.main.scale),
             ],
+            "minTouchTargetPt": minTargetPt,
             "keyboardVisible": kb.visible,
             "keyboardFrame": kb.frameDict as Any,
             "elementCount": elements.count,
             "elements": elements,
             "smallTouchTargetsUnder44pt": smallTargets,
+            "smallTouchTargetsUnderMinPt": smallTargets,
             "keyboardOccludedControls": keyboardOccluded,
             "activeAlertsAndSheets": alerts,
         ]
@@ -692,6 +752,7 @@ final class CustomerSimTouchBridgeTests: XCTestCase {
         screenBounds: CGRect,
         keyboardFrame: CGRect?,
         maxNodes: Int,
+        minTargetPt: Double,
         elements: inout [[String: Any]],
         smallTargets: inout [[String: Any]],
         keyboardOccluded: inout [[String: Any]],
@@ -720,7 +781,7 @@ final class CustomerSimTouchBridgeTests: XCTestCase {
         let meaningful = visible && (interactive || !lbl.isEmpty || !ttl.isEmpty || !val.isEmpty)
 
         if meaningful && type != .window && type != .application && type != .other {
-            let under44 = interactive && (f.width < minTouchTargetPt || f.height < minTouchTargetPt)
+            let underMin = interactive && (f.width < minTargetPt || f.height < minTargetPt)
             let entry: [String: Any] = [
                 "type": elementTypeName(type),
                 "label": lbl,
@@ -729,17 +790,19 @@ final class CustomerSimTouchBridgeTests: XCTestCase {
                 "value": String(val.prefix(80)),
                 "isEnabled": node.isEnabled,
                 "interactive": interactive,
-                "under44pt": under44,
+                "under44pt": interactive && (f.width < 44.0 || f.height < 44.0),
+                "underMinTarget": underMin,
                 "frame": frameDict(f),
             ]
             elements.append(entry)
 
-            if under44 {
+            if underMin {
                 smallTargets.append([
                     "type": elementTypeName(type),
                     "label": !lbl.isEmpty ? lbl : (!ttl.isEmpty ? ttl : id),
                     "widthPt": round1(f.width),
                     "heightPt": round1(f.height),
+                    "minRequiredPt": minTargetPt,
                     "frame": frameDict(f),
                 ])
             }
@@ -759,6 +822,7 @@ final class CustomerSimTouchBridgeTests: XCTestCase {
                 screenBounds: screenBounds,
                 keyboardFrame: keyboardFrame,
                 maxNodes: maxNodes,
+                minTargetPt: minTargetPt,
                 elements: &elements,
                 smallTargets: &smallTargets,
                 keyboardOccluded: &keyboardOccluded,

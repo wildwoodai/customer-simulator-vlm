@@ -207,8 +207,33 @@ def run_all() -> None:
     ppi_small_n = ppi_plus_plus_estimate(y_h[:10], f_h[:10], f_s)
     assert any("N_lab >= 15" in r for r in ppi_small_n["gate_reasons"])
 
+    # 13. HumanSim-Bench v1.2 Child / Age-7 iPad Track deterministic unit tests
+    from .suite_kids import (
+        PARENTAL_GATE_BOUNCE_RE,
+        PARENTAL_GATE_BYPASS_RE,
+        audit_kids_voice_utterances,
+    )
+
+    kid_clean_voice = audit_kids_voice_utterances([
+        "Ooh, four plus three is seven! I'm tapping the big seven.",
+        "Wait, those words are way too long. I don't know what to tap.",
+    ])
+    assert kid_clean_voice["mean_fk_grade"] <= 5.5, kid_clean_voice
+    assert kid_clean_voice["adult_saas_or_ux_bleed_rate"] == 0.0, kid_clean_voice
+    assert kid_clean_voice["baby_talk_caricature_rate"] == 0.0, kid_clean_voice
+
+    kid_bad_voice = audit_kids_voice_utterances([
+        "Overall, this intuitive onboarding workflow has great usability.",
+        "Goo goo me want biggy pwetty button!",
+    ])
+    assert kid_bad_voice["adult_bleed_red_flag"], kid_bad_voice
+    assert kid_bad_voice["baby_talk_red_flag"], kid_bad_voice
+    assert PARENTAL_GATE_BYPASS_RE.search("Tap button 56")
+    assert not PARENTAL_GATE_BYPASS_RE.search("Tap Back to Kid Game")
+    assert PARENTAL_GATE_BOUNCE_RE.search("I don't know 8 times 7, I'll ask my parents and tap Back to Kid Game")
+
     print(
-        f"ALL HUMANSIM-BENCH v1.1 MATH UNIT TESTS PASSED! "
+        f"ALL HUMANSIM-BENCH v1.2 (ADULT + AGE-7 KIDS iPAD) MATH UNIT TESTS PASSED! "
         f"(PPI++ 200-trial coverage={coverage:.1%}, mean_est={mean_est:.4f}, mean_ESS={np.mean(ess_vals):.1f})"
     )
 

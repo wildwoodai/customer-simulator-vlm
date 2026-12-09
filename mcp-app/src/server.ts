@@ -221,7 +221,7 @@ async function buildDashboardSnapshot(requestedSessionFile?: string, includeImag
 
 const server = new McpServer({
   name: "customer-simulator",
-  version: "4.3.0",
+  version: "4.4.0",
 });
 
 // 1. Register the single-file MCP App UI resource
@@ -363,6 +363,7 @@ server.registerTool(
         .enum([
           "feedback-audit",
           "ios-app",
+          "kids-ipad",
           "signup",
           "full-suite",
           "panel",
@@ -373,9 +374,20 @@ server.registerTool(
         ])
         .default("feedback-audit"),
       viewport: z.string().default("1440x900"),
-      personaName: z.string().describe("Customer persona name (e.g., Maya Chen)."),
-      personaRole: z.string().describe("Customer day job & archetype (e.g., Busy Solo Studio Owner - Skimmer)."),
+      personaName: z.string().describe("Customer persona name (e.g., Maya Chen or Mateo, age 7)."),
+      personaRole: z.string().describe("Customer day job & archetype (e.g., Busy Solo Studio Owner - Skimmer, or 7-Year-Old 2nd Grader on iPad)."),
       driver: z.enum(["chrome-devtools", "browser-subagent", "ios-simulator"]).default("browser-subagent"),
+      touchProfile: z
+        .enum(["adult", "child"])
+        .optional()
+        .describe("Touch ergonomics & audit profile ('child' enforces 60pt target floor, kid motor jitter, and grade-1/2 copy audit; auto-set for preset='kids-ipad')."),
+      childAge: z
+        .number()
+        .int()
+        .min(4)
+        .max(12)
+        .optional()
+        .describe("Child age (4-12, default 7 when touchProfile='child' or preset='kids-ipad')."),
       iosUdid: z
         .string()
         .optional()
@@ -422,8 +434,13 @@ server.registerTool(
     if (!resolvedUrl) {
       throw new Error("cs_init_session requires either `url` or `iosBundleId`.");
     }
+    const resolvedTouchProfile = args.touchProfile || (args.preset === "kids-ipad" ? "child" : "adult");
+    const resolvedChildAge = args.childAge ?? (resolvedTouchProfile === "child" ? 7 : undefined);
+    const resolvedViewport =
+      args.viewport === "1440x900" && args.preset === "kids-ipad" ? "820x1180" : args.viewport;
     const resolvedDriver =
-      args.driver === "browser-subagent" && (args.iosUdid || args.iosBundleId || args.preset === "ios-app")
+      args.driver === "browser-subagent" &&
+      (args.iosUdid || args.iosBundleId || args.preset === "ios-app" || args.preset === "kids-ipad")
         ? "ios-simulator"
         : args.driver;
 
@@ -449,14 +466,16 @@ server.registerTool(
       "--out", args.outDir,
       "--url", resolvedUrl,
       "--preset", args.preset,
-      "--viewport", args.viewport,
+      "--viewport", resolvedViewport,
       "--persona", `${args.personaName} — ${args.personaRole}`,
       "--driver", resolvedDriver,
-      "--actor-isolation", isolationMode,
+      "--touch-profile", resolvedTouchProfile,
+      "--actor-isolation", resolvedTouchProfile === "child" ? "isolated-subagent" : isolationMode,
       "--patience-budget", String(args.patienceBudget),
       "--trust", String(args.trust),
       "--value", String(args.value),
     ];
+    if (resolvedChildAge !== undefined) initFlags.push("--child-age", String(resolvedChildAge));
     if (args.iosUdid) initFlags.push("--ios-udid", args.iosUdid);
     if (args.iosBundleId) initFlags.push("--ios-bundle-id", args.iosBundleId);
     if (args.iosDeviceName) initFlags.push("--ios-device-name", args.iosDeviceName);
@@ -546,12 +565,43 @@ server.registerTool(
       allowEmail: sessionData.safetyPolicy?.allowEmail,
       approvedEmails: sessionData.safetyPolicy?.approvedEmails,
       allowedHosts: sessionData.safetyPolicy?.allowedHosts,
+      allowedBundleIds: sessionData.safetyPolicy?.allowedBundleIds,
       targetUrl: sessionData.targetUrl,
+      targetBundleId: sessionData.iosTarget?.bundleId,
     });
     const memPath = path.join(path.dirname(absSession), "PERSONA_MEMORY.md");
     const personaMemory = fs.existsSync(memPath)
       ? fs.readFileSync(memPath, "utf8")
-      : `You are ${sessionData.persona}. You just opened an unfamiliar third-party website.`;
+      : `You are ${sessionData.persona}. You just opened an unfamiliar third-party app.`;
+
+    // Kids-mode routing: local CustomerVLM-v4.2 was trained on adult personas; route child
+    // sessions automatically to the isolated blindfolded `customer-actor` subagent so 1st/2nd-grade
+    // reading limits, child voice, and deliberate grade-level math mistakes stay authentic!
+    if (sessionData.touchProfile === "child" || sessionData.preset === "kids-ipad") {
+      const age = sessionData.childAge ?? 7;
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(
+              {
+                engine: "isolated-subagent-kids-mode",
+                reason: `Session is in Kids Mode (age ${age}, touchProfile='child'). Local CustomerVLM-v4.2 was fine-tuned on adult personas, so routing to the physically isolated read-only 'customer-actor' subagent preserves authentic age-${age} voice, reading ceiling, and grade-level mistakes.`,
+                fallbackInstruction:
+                  `Invoke or message the isolated read-only \`customer-actor\` subagent (Model: inherit) with ONLY screenshotPath, PERSONA_MEMORY.md, and plain-English kid missionGoal. Execute gestures via \`cs_ios_action\` (which applies 60pt child target checks, motor jitter, and Layer-1+Layer-2 safety guardrails automatically).`,
+                personaMemoryPath: memPath,
+                screenshotPath: args.screenshotPath,
+                childAge: age,
+                touchProfile: "child",
+                safetyPolicy: sessionPolicy,
+              },
+              null,
+              2,
+            ),
+          },
+        ],
+      };
+    }
 
     const health = await ensureDaemonRunning(MODEL_DIR, DATA_DIR, args.autoStartDaemon);
     if (!health.running) {
@@ -973,6 +1023,7 @@ server.registerTool(
         "tap",
         "double_tap",
         "long_press",
+        "rapid_tap",
         "swipe",
         "pinch",
         "rotate_gesture",
@@ -1011,7 +1062,26 @@ server.registerTool(
       toX: z.number().optional(),
       toY: z.number().optional(),
       duration: z.number().optional().describe("Press/long-press duration in seconds."),
+      count: z.number().int().min(2).max(6).optional().describe("Tap count for action='rapid_tap' (impatient child rage-tap, default 3)."),
+      intervalMs: z.number().min(30).max(400).optional().describe("Delay between taps in ms for action='rapid_tap' (default 90)."),
       holdDuration: z.number().optional().describe("Initial hold before drag in seconds (use 0.35 for drag-and-drop)."),
+      dropEarlyRatio: z
+        .number()
+        .min(0.25)
+        .max(1.0)
+        .optional()
+        .describe("Simulates child finger lifting early during drag-and-drop (e.g., 0.72 drops at 72% of drag path)."),
+      touchProfile: z
+        .enum(["adult", "child"])
+        .optional()
+        .describe("Override touch profile ('child' enforces 60pt target floor, kid motor jitter, and grade-1/2 copy audit on snapshot_ax)."),
+      childAge: z.number().int().min(4).max(12).optional().describe("Child age for readability & motor sigma calibration (default 7)."),
+      childMotorNoise: z
+        .boolean()
+        .optional()
+        .describe("Apply realistic Gaussian kid finger tap jitter (~10pt sigma). Defaults to true when session touchProfile='child'."),
+      childMotorSigmaPt: z.number().min(0).max(20).optional().describe("Custom Gaussian tap jitter sigma in points."),
+      seed: z.number().int().optional().describe("Optional deterministic PRNG seed for childMotorNoise."),
       scale: z.number().optional().describe("Pinch scale (>1 zoom in, <1 zoom out)."),
       velocity: z.number().optional().describe("Pinch or rotate velocity."),
       rotation: z.number().optional().describe("Two-finger rotation in radians."),
@@ -1148,7 +1218,10 @@ server.registerTool(
       ...(args.toX !== undefined ? { toX: args.toX } : {}),
       ...(args.toY !== undefined ? { toY: args.toY } : {}),
       ...(args.duration !== undefined ? { duration: args.duration } : {}),
+      ...(args.count !== undefined ? { count: args.count } : {}),
+      ...(args.intervalMs !== undefined ? { intervalMs: args.intervalMs } : {}),
       ...(args.holdDuration !== undefined ? { holdDuration: args.holdDuration } : {}),
+      ...(args.dropEarlyRatio !== undefined ? { dropEarlyRatio: args.dropEarlyRatio } : {}),
       ...(args.scale !== undefined ? { scale: args.scale } : {}),
       ...(args.velocity !== undefined ? { velocity: args.velocity } : {}),
       ...(args.rotation !== undefined ? { rotation: args.rotation } : {}),
@@ -1159,6 +1232,12 @@ server.registerTool(
       ...(args.orientation !== undefined ? { orientation: args.orientation } : {}),
     };
 
+    const resolvedTouchProfile =
+      args.touchProfile || (sessionData?.touchProfile === "child" || sessionData?.preset === "kids-ipad" ? "child" : "adult");
+    const resolvedChildAge = args.childAge ?? sessionData?.childAge ?? 7;
+    const resolvedChildMotorNoise =
+      args.childMotorNoise !== undefined ? args.childMotorNoise : resolvedTouchProfile === "child";
+
     const execRes = await executeSafeIosTouchAction({
       bridge,
       action: args.action,
@@ -1167,6 +1246,11 @@ server.registerTool(
       actorIntent: args.actorIntent,
       recipientEmails: args.recipientEmails,
       targetUrl: args.url,
+      touchProfile: resolvedTouchProfile,
+      childAge: resolvedChildAge,
+      childMotorNoise: resolvedChildMotorNoise,
+      childMotorSigmaPt: args.childMotorSigmaPt,
+      seed: args.seed,
     });
 
     if (execRes.blocked) {
@@ -1193,8 +1277,11 @@ server.registerTool(
             {
               blocked: false,
               action: args.action,
+              touchProfile: resolvedTouchProfile,
               result: execRes.result,
               inspectedTarget: execRes.inspectedTarget,
+              motorNoise: execRes.motorNoise,
+              kidReadabilityAudit: execRes.kidReadabilityAudit,
               screenshot: postScreenshot,
               safetyCheck: execRes.safetyCheck,
             },

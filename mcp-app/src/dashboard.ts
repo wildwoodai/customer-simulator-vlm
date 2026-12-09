@@ -33,7 +33,7 @@ interface DashboardState {
   latestScreenshot: { path: string; dataUri: string } | null;
 }
 
-const app = new App({ name: "Customer Simulator Mirror", version: "4.3.0" }, {});
+const app = new App({ name: "Customer Simulator Mirror", version: "4.4.0" }, {});
 
 let currentTab: TabId = "mirror";
 let currentCategoryFilter: CategoryFilter = "all";
@@ -463,6 +463,10 @@ function render() {
     currentState.session?.driver === "ios-simulator" || ios?.bundleId
       ? `<span class="pill info">iOS Touch · ${esc(ios?.deviceName || "Xcode Simulator")}${ios?.bundleId ? ` · ${esc(ios.bundleId)}` : ""}</span>`
       : "";
+  const kidsPill =
+    currentState.session?.touchProfile === "child" || currentState.session?.preset === "kids-ipad"
+      ? `<span class="pill warn">Kids Mode · Age ${esc(currentState.session?.childAge ?? 7)} · 60pt Floor</span>`
+      : "";
 
   const sp = currentState.session?.safetyPolicy;
   const safetyBlocks: any[] = Array.isArray(currentState.session?.safetyEvents) ? currentState.session.safetyEvents : [];
@@ -506,6 +510,7 @@ function render() {
         <span>Customer Simulator · One-Way Mirror</span>
         ${enginePill}
         ${iosPill}
+        ${kidsPill}
         ${safetyPill}
       </div>
       <div class="controls">

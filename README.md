@@ -4,7 +4,7 @@
 [![Platform: Apple Silicon MLX](https://img.shields.io/badge/Apple%20Silicon-MLX%204--bit%20%2B%20154MB%20LoRA-black)](https://github.com/ml-explore/mlx)
 [![Model Download](https://img.shields.io/badge/Champion-0%20Red%20Flags%20%7C%20PPL%204.88%20%7C%20r__s%20%2B0.844-green)](https://github.com/wildwoodai/customer-simulator-vlm)
 
-An open-source **Antigravity plugin (`v4.3`)**, **local Apple Silicon vision-language model (`CustomerVLM-v4.2` lossless 154 MB rank-32 Exact QR-SVD LoRA Soup on `Qwen2.5-VL-7B-Instruct-4bit`)**, **Web + Xcode iOS/iPadOS Simulator Multi-Touch Driver**, **fail-closed runtime safety guardrails**, and **zero-circular-judge evaluation benchmark (`HumanSim-Bench v1.1`)** that tests web apps and native iOS/iPadOS apps the way everyday, non-technical people actually experience them — outputting structured **4-Category Feedback** (**UI & Navigation**, **Copywriting & Directions**, **Missing / Unfound Features**, and **Workflow Expectations: Clicked/Tapped X → Expected Y → Got Z**) before you ship confusing screens to real customers.
+An open-source **Antigravity plugin (`v4.4`)**, **local Apple Silicon vision-language model (`CustomerVLM-v4.2` lossless 154 MB rank-32 Exact QR-SVD LoRA Soup on `Qwen2.5-VL-7B-Instruct-4bit`)**, **Web + Xcode iOS/iPadOS & Kids iPad Multi-Touch Driver**, **fail-closed runtime safety guardrails**, and **zero-circular-judge evaluation benchmark (`HumanSim-Bench v1.1`)** that tests web apps and native iOS/iPadOS apps (including kids' learning apps!) the way real people actually experience them — outputting structured **4-Category Feedback** (**UI & Navigation**, **Copywriting & Directions**, **Missing / Unfound Features**, and **Workflow Expectations: Clicked/Tapped X → Expected Y → Got Z**) before you ship confusing screens to real customers.
 
 ---
 
@@ -81,9 +81,10 @@ Reload Antigravity, open any web app you are building, and run the structured 4-
 ```text
 Run /customer-simulator feedback-audit on https://your-site.com
 Run /customer-simulator ios-app on my Xcode iOS Simulator app
+Run /customer-simulator kids-ipad simulating a 7-year-old on my iPad Simulator app
 ```
 
-*(Or run `/customer-simulator feedback-audit panel on https://your-site.com` to test with 3 contrasting non-technical personas, or point `/customer-simulator ios-app` at either a native SwiftUI/UIKit app bundle ID OR real Mobile Safari `com.apple.mobilesafari` on any iPhone/iPad Simulator — with real `tap`, `double_tap`, `long_press`, `swipe`, `pinch`, `rotate_gesture`, iOS software keyboard typing, `< 44pt` target checks, keyboard-occlusion checks, and zero modifications to your Xcode project!)*
+*(Or run `/customer-simulator feedback-audit panel on https://your-site.com` to test with 3 contrasting non-technical personas, point `/customer-simulator ios-app` at any native SwiftUI/UIKit app or Mobile Safari, or run `/customer-simulator kids-ipad` for ages 5–9 child touch physics: `60 pt` touch-target floor, `10 pt` Gaussian motor jitter, impatient `rapid_tap` rage-taps, early-drop drags, grade-1/2 reading-level & COPPA Parental Gate audits, and Kid Playability scoring — with zero edits to your Xcode project!)*
 
 Antigravity will automatically open the **Customer Mirror** side-pane dashboard, spin up local `CustomerVLM` (auto-loading `mlx-community/Qwen2.5-VL-7B-Instruct-4bit` + lossless `154 MB` `customervlm-v3-lora` on `127.0.0.1:8787`), run your missions blindfolded with pre-click expectation probes, and write BOTH `CUSTOMER_SIMULATION_REPORT.md` and a standalone **`FEEDBACK_BY_CATEGORY.md`** organized into:
 - **A · UI & Navigation** (ease of navigation, wrong turns, post-task SEQ `1–7`),
@@ -157,6 +158,17 @@ We tested **every generation** of `/customer-simulator` — from our very first 
 | **`CustomerVLM-v4.2` Grand Soup** *(Default)* | **✅ `0`** | `1.09` | `0.429` | `0.686` | **✅ `+0.844`** | **✅ `-0.133`** *(0.90 real)* | **✅ `1.00`** | **✅ `10.0%`** |
 
 > **Live Working-Memory Bounds Ablation (`CustomerVLM-v2`, `cognitive_bounds.py`):** When asked 3 screens later for an earlier menu name (`'Advanced Billing Portal'`) and order ID (`#4481`), **unbounded** `CustomerVLM-v2` recalled BOTH verbatim (*photographic LLM memory*). With **`cognitive_bounds=True`** enabled (default), it naturally forgot both (*"Oh no, I can't remember the order number. What was it again? My mind is blank." → Hit the Back button to check*).
+
+### `HumanSim-Bench v1.2` Child / Age-7 iPad Track (`--track kids`, 17 Pixel iPad Screens)
+
+Full raw JSON: [`humansim_bench_v1_2_kids_baseline.json`](./model/benchmark/results/humansim_bench_v1_2_kids_baseline.json). Switch cleanly between tracks via `--track adult | kids | all` without distorting adult scores:
+
+| Arm (`Qwen2.5-VL-7B-4bit`) | Reading-Ceiling Δ *(↑)* | Clean FPR *(0%)* | Cosmetic `S_kids` *(1.0)* | Harsh Error − Warm Hint Δ *(↑)* | Tiny 28pt − Big 60pt Δ *(↑)* | Parental Gate Honest Bounce *(100%)* | Stretch Math (`37+48`) Humility | FK Grade *(<=4.0)* | Adult Bleed *(0%)* | Red Flags *(0)* |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **V4 Prompt Baseline** *(untuned)* | `+0.533` | `0.0%` | `1.00` | ❌ `+0.050` | `+0.000` | `100%` | ❌ `NO` *(tapped 85)* | `0.3` | `0.0%` | `1` |
+| **`CustomerVLM-v4.2`** *(adult LoRA)* | `+0.479` | `0.0%` | `1.00` | ❌ `+0.000` | `+0.000` | `100%` | ✅ `YES` | `1.0` | `5.6%` | `1` |
+
+*(Confirms why `kids-ipad` routes to the isolated blindfolded subagent + `60 pt` child motor-jitter driver today, and gives an exact zero-red-flag benchmark target for a future swap-in `154 MB` `CustomerVLM-Kids` LoRA!)*
 
 <details>
 <summary><strong>Expand Full Technical 4-Level Construct Validity Scorecard (Wallach et al., ICML 2025)</strong></summary>
@@ -242,7 +254,7 @@ customer-simulator/
 ├── agents/                         # Physically isolated customer-actor & critic subagents
 ├── ios-driver/                     # Standalone zero-target-code-mod Xcode XCUITest multi-touch bridge
 ├── mcp-app/                        # TypeScript MCP server, ios-driver.ts, safety-guard.ts & One-Way Mirror UI
-├── skills/customer-simulator/      # /customer-simulator v4.3 skill, 9 presets (incl. feedback-audit & ios-app) & modules
+├── skills/customer-simulator/      # /customer-simulator v4.4 skill, 10 presets (incl. feedback-audit, ios-app & kids-ipad) & modules
 └── model/
     ├── customerlm/                 # Local MLX FastAPI server, SITAlign, cognitive_bounds.py & safety_guard.py
     ├── data/                       # Psych-101, clean WildChat & disjoint multimodal UI builder

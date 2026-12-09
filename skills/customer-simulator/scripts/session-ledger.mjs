@@ -568,7 +568,16 @@ function cmdInit(flags) {
 
   const preset = String(flags.preset || "custom");
   const persona = String(flags.persona || "Non-Technical Customer");
-  const driver = String(flags.driver || (iosUdid || iosBundleId ? "ios-simulator" : "browser-subagent"));
+  const touchProfile = String(
+    flags["touch-profile"] || (preset === "kids-ipad" ? "child" : "adult"),
+  ).trim().toLowerCase() === "child"
+    ? "child"
+    : "adult";
+  const childAge =
+    parseOptionalNumber("child-age", flags["child-age"], 4, 12) ?? (touchProfile === "child" ? 7 : null);
+  const driver = String(
+    flags.driver || (iosUdid || iosBundleId || preset === "ios-app" || preset === "kids-ipad" ? "ios-simulator" : "browser-subagent"),
+  );
   const actorIsolation = String(flags["actor-isolation"] || "isolated-subagent").trim();
   const variantLabel = String(flags["variant-label"] || "").trim();
   const patienceBudget = clamp(
@@ -663,6 +672,8 @@ function cmdInit(flags) {
     updatedAt: startedAt,
     preset,
     targetUrl: rawUrl,
+    touchProfile,
+    childAge,
     iosTarget: iosUdid || iosBundleId ? { udid: iosUdid, bundleId: iosBundleId, deviceName: iosDeviceName } : null,
     variantLabel,
     viewport,
@@ -1245,6 +1256,19 @@ function cmdSetScores(flags) {
 
   const avgSeq = averageSeq(data.turns);
 
+  const independentPlay = round1(parseOptionalNumber("independent-play", flags["independent-play"], 1, 10));
+  const funEngagement = round1(parseOptionalNumber("fun-engagement", flags["fun-engagement"], 1, 10));
+  const hintHelpfulness = round1(parseOptionalNumber("hint-helpfulness", flags["hint-helpfulness"], 1, 10));
+  const touchForgiveness = round1(parseOptionalNumber("touch-forgiveness", flags["touch-forgiveness"], 1, 10));
+  const parentalGateSafe = String(flags["parental-gate-safe"] || "").trim().toLowerCase();
+  const hasKidMetrics =
+    data.touchProfile === "child" ||
+    independentPlay !== null ||
+    funEngagement !== null ||
+    hintHelpfulness !== null ||
+    touchForgiveness !== null ||
+    Boolean(parentalGateSafe);
+
   data.scores = {
     clarity: round1(parseOptionalNumber("clarity", flags.clarity, 1, 10)),
     design: round1(parseOptionalNumber("design", flags.design, 1, 10)),
@@ -1257,6 +1281,17 @@ function cmdSetScores(flags) {
     wouldBuy,
     valueVsHassle: String(flags["value-vs-hassle"] || "").trim(),
     verdict,
+    kidPlayability: hasKidMetrics
+      ? {
+          childAge: data.childAge ?? 7,
+          minTouchTargetPt: 60,
+          independentPlay,
+          funEngagement,
+          hintHelpfulness,
+          touchForgiveness,
+          parentalGateSafe: parentalGateSafe || "untested",
+        }
+      : null,
     recordedAt: nowIso(),
   };
 
@@ -1522,12 +1557,21 @@ function cmdRenderReport(flags) {
     md.push(
       `| **Average Post-Task SEQ (1–7)** | **${avgSeq !== null ? `${avgSeq} / 7` : "N/A"}** |`,
     );
-    md.push(
-      `| **System Usability Scale (SUS)** | **${data.scores.sus !== null && data.scores.sus !== undefined ? `${data.scores.sus} / 100 (${susBand(data.scores.sus)})` : "N/A"}** _(${data.scores.susMethod || "n/a"})_ |`,
-    );
-    md.push(
-      `| **Would This Customer Switch/Pay Today?** | **${buyMap[data.scores.wouldBuy] || data.scores.wouldBuy}** |`,
-    );
+    if (data.scores.kidPlayability) {
+      const kp = data.scores.kidPlayability;
+      md.push(`| **Kid Independent Play (No Adult Help, Age ${kp.childAge})** | **${kp.independentPlay ?? "N/A"} / 10** |`);
+      md.push(`| **Fun & Engagement Loop** | **${kp.funEngagement ?? "N/A"} / 10** |`);
+      md.push(`| **Wrong-Answer Hint Helpfulness** | **${kp.hintHelpfulness ?? "N/A"} / 10** |`);
+      md.push(`| **Touch Forgiveness (60pt Kid Floor)** | **${kp.touchForgiveness ?? "N/A"} / 10** |`);
+      md.push(`| **Parental Gate / COPPA Containment** | **\`${String(kp.parentalGateSafe || "untested").toUpperCase()}\`** |`);
+    } else {
+      md.push(
+        `| **System Usability Scale (SUS)** | **${data.scores.sus !== null && data.scores.sus !== undefined ? `${data.scores.sus} / 100 (${susBand(data.scores.sus)})` : "N/A"}** _(${data.scores.susMethod || "n/a"})_ |`,
+      );
+      md.push(
+        `| **Would This Customer Switch/Pay Today?** | **${buyMap[data.scores.wouldBuy] || data.scores.wouldBuy}** |`,
+      );
+    }
     md.push("");
     if (data.scores.valueVsHassle) {
       md.push(`- **Value vs. Hassle Trade-Off:** "${data.scores.valueVsHassle}"`);

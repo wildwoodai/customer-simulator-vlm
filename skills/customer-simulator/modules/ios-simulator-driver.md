@@ -14,13 +14,17 @@ This driver lets the blindfolded **Customer Actor (`CustomerVLM-v4.2` or isolate
    - **Actor sees ONLY:** the crisp retina PNG screenshot captured via `xcrun simctl io <UDID> screenshot` + `PERSONA_MEMORY.md` + plain-English mission.
    - **Observer ONLY (NEVER sent to Actor!):** `cs_ios_action(action: "snapshot_ax")` returns single-IPC accessibility frames, automatic **Apple HIG `< 44×44 pt` tap-target checks**, **iOS software keyboard occlusion checks**, active system alerts/sheets, and `collect_crashes` (`JetsamEvent_*.ips` & `.ips` crash reports).
 3. **Real Multi-Touch & Mobile Gestures Supported:**
-   - `tap` (by normalized `0..1` screenshot coordinates OR visible `label`), `double_tap`, `long_press`
-   - `swipe` (`up`, `down`, `left`, `right`, `edge-back` interactive pop, `pull-to-refresh`, OR custom `(fromX, fromY) → (toX, toY)` drag-and-drop)
+   - `tap` (by normalized `0..1` screenshot coordinates OR visible `label`), `double_tap`, `long_press`, **`rapid_tap`** (`count: 2–6` impatient rage-taps!)
+   - `swipe` (`up`, `down`, `left`, `right`, `edge-back` interactive pop, `pull-to-refresh`, OR custom `(fromX, fromY) → (toX, toY)` drag-and-drop with optional `dropEarlyRatio` for sloppy child finger lifts!)
    - `pinch` (two-finger zoom in/out), `rotate_gesture` (two-finger canvas/photo rotation)
    - `type_text` (real iOS software keyboard — exposes real keyboard occlusion bugs!)
    - `press_key` (`return`, `delete`, `escape`, `tab`, `space`, `home`)
    - `set_orientation` (`portrait`, `landscapeLeft`, `landscapeRight`)
    - `open_url` (Universal Links or Mobile Safari URLs), `activate_app`, `launch_app`, `terminate_app` (cold-kill recovery!)
+4. **Child Touch Ergonomics Mode (`touchProfile: "child"`, `presets/kids-ipad.md`):**
+   - Raises the touch-target audit floor from `44×44 pt` to **`60×60 pt`** (*Hourcade* / *Anthony et al.* CHI).
+   - Enables realistic Box-Muller Gaussian finger scatter (`childMotorNoise: true`, default `σ = 10 pt` for age 7) with **Layer-2 safety re-verification at the jittered landing point** so cramped buttons genuinely miss while forbidden buttons stay strictly protected.
+   - Attaches Observer-only **`kidReadabilityAudit`** to `snapshot_ax` (Flesch-Kincaid grade check, walls of text, adult UI jargon, and COPPA / Parental Gate exposure candidates).
 
 ---
 
