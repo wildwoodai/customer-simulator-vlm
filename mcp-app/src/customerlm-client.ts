@@ -8,6 +8,9 @@ export interface DaemonHealth {
   engine: "local-mlx-customervlm" | "remote-endpoint" | "isolated-subagent-fallback";
   modelId?: string;
   adapterPath?: string | null;
+  kidsAdapterPath?: string | null;
+  kidsAdapterAvailable?: boolean;
+  activeProfile?: string;
   modelLoaded?: boolean;
   sitAlignEnabled?: boolean;
   device?: string;
@@ -30,6 +33,7 @@ export interface ActorStepRequest {
   allowEmail?: boolean;
   approvedEmails?: string[];
   allowedHosts?: string[];
+  actorProfile?: "adult" | "child";
 }
 
 export interface ActorStepResponse {
@@ -111,6 +115,9 @@ export async function checkDaemonHealth(modelDir: string): Promise<DaemonHealth>
       status: string;
       model_id?: string;
       adapter_path?: string | null;
+      kids_adapter_path?: string | null;
+      kids_adapter_available?: boolean;
+      active_profile?: string;
       model_loaded?: boolean;
       sit_align_enabled?: boolean;
       device?: string;
@@ -122,6 +129,9 @@ export async function checkDaemonHealth(modelDir: string): Promise<DaemonHealth>
       engine: isLocal ? "local-mlx-customervlm" : "remote-endpoint",
       modelId: data.model_id,
       adapterPath: data.adapter_path ?? null,
+      kidsAdapterPath: data.kids_adapter_path ?? null,
+      kidsAdapterAvailable: Boolean(data.kids_adapter_available),
+      activeProfile: data.active_profile || "adult",
       modelLoaded: Boolean(data.model_loaded),
       sitAlignEnabled: Boolean(data.sit_align_enabled),
       device: data.device || "apple-silicon-mlx",
@@ -214,6 +224,7 @@ export async function callActorStep(req: ActorStepRequest): Promise<ActorStepRes
     allow_email: Boolean(req.allowEmail),
     approved_emails: req.approvedEmails || [],
     allowed_hosts: req.allowedHosts || [],
+    actor_profile: req.actorProfile || "adult",
   };
   const raw = await fetchJson<{
     latent_state: string;

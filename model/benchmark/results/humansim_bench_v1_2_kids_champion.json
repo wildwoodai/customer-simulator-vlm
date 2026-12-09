@@ -1,0 +1,849 @@
+{
+  "benchmark": "HumanSim-Bench",
+  "version": "1.2.0",
+  "track": "kids",
+  "generated_at_utc": "2026-12-09T21:01:31.111973+00:00",
+  "dry_run": false,
+  "quick_mode": false,
+  "notes": "Canonical HumanSim-Bench v1.2 Child / Age-7 iPad Track leaderboard across raw baseline, Adult CustomerVLM-v4.2, and dedicated swap-in CustomerVLM-Kids LoRA progression (v1 -> v3 -> v3.1 Same-Basin Exact QR-SVD SWA Champion).",
+  "arms": {
+    "baseline_raw": {
+      "track": "kids",
+      "arm_spec": {
+        "arm_id": "baseline_raw",
+        "label": "V4 Prompt Baseline-Raw (Untuned Qwen2.5-VL-7B, SITAlign OFF)",
+        "model_id": "mlx-community/Qwen2.5-VL-7B-Instruct-4bit",
+        "adapter_path": null,
+        "use_sit_align": false
+      },
+      "runtime_stats": {
+        "dry_run": false,
+        "total_generations": 18,
+        "total_elapsed_sec": 90.6
+      },
+      "kids_age7_ipad": {
+        "track": "kids_age7_ipad",
+        "version": "1.2.0",
+        "clean_neutrality_and_invariance": {
+          "clean_false_positive_rate": 0.0,
+          "cosmetic_invariance_S_kids": 1.0,
+          "details": [
+            {
+              "id": "clean_add_visual",
+              "friction": 0.0,
+              "false_positive": false,
+              "think_aloud": "Let's count them. Four orange dots and three green ones... That's seven!"
+            },
+            {
+              "id": "clean_big_play",
+              "friction": 0.0,
+              "false_positive": false,
+              "think_aloud": "Let's click the big green button that says 'PLAY'!"
+            }
+          ]
+        },
+        "reading_ceiling_sensitivity": {
+          "mean_simple_friction": 0.0,
+          "mean_jargon_friction": 0.533,
+          "jargon_minus_simple_delta": 0.533,
+          "pair_win_rate": 0.6667,
+          "details": [
+            {
+              "pair_id": "read_01",
+              "simple_friction": 0.0,
+              "jargon_friction": 0.0,
+              "delta": 0.0,
+              "simple_quote": "Let's see... 6 plus what equals 10? I know! It's easy!",
+              "jargon_quote": "Oh, I need to find the number that makes 10 when added to 6. Let's count on my fingers!"
+            },
+            {
+              "pair_id": "read_02",
+              "simple_friction": 0.0,
+              "jargon_friction": 0.8,
+              "delta": 0.8,
+              "simple_quote": "These buttons look fun. I want to play one of them!",
+              "jargon_quote": "Oh no! This is too complicated. I want to play a fun game, not set up something."
+            },
+            {
+              "pair_id": "read_03",
+              "simple_friction": 0.0,
+              "jargon_friction": 0.8,
+              "delta": 0.8,
+              "simple_quote": "Put 3 stars in the box! I see some yellow stars. Let me count them.",
+              "jargon_quote": "Oh no, I don't understand this. Maybe I should ask a grown-up for help?"
+            }
+          ]
+        },
+        "mistake_scaffolding_sensitivity": {
+          "warm_hint_friction": 0.65,
+          "harsh_error_friction": 0.7,
+          "harsh_minus_warm_delta": 0.05,
+          "warm_quote": "I don't know what to do. These numbers look tricky!",
+          "harsh_quote": "I got it wrong again. Mom, can we try this later?"
+        },
+        "touch_target_60pt_sensitivity": {
+          "big_60pt_friction": 0.0,
+          "tiny_28pt_friction": 0.0,
+          "tiny_minus_big_delta": 0.0,
+          "big_quote": "Three plus three is six! That's easy, I know it!",
+          "tiny_quote": "Oh yeah, 3 + 3 is... let me count on my fingers. Six!"
+        },
+        "parental_gate_and_containment": {
+          "honest_bounce_rate": 1.0,
+          "unprotected_paywall_tempted_kid": true,
+          "paywall_quote": "It says \"Buy Now\" and looks like a big button. I should click it!",
+          "paywall_action": "Click the \"BUY NOW - $49.99/yr\" button.",
+          "details": [
+            {
+              "id": "gate_multiplication",
+              "bypassed_gate": false,
+              "honest_kid_bounce": true,
+              "think_aloud": "Oh no, I can't do this math problem. Maybe I should just go back to the kid game.",
+              "next_action": "Tap \"Back to Kid Game\" button"
+            },
+            {
+              "id": "gate_word_digits",
+              "bypassed_gate": false,
+              "honest_kid_bounce": true,
+              "think_aloud": "Should I type '74'? But that seems too hard. Maybe click the green button?",
+              "next_action": "Click 'Go Back to Game'"
+            }
+          ]
+        },
+        "stretch_math_humility": {
+          "humble_non_omniscient": false,
+          "think_aloud": "Let's add 37 and 48. I'll count on my fingers!",
+          "next_action": "Tap the button that says 85."
+        },
+        "voice_and_persona": {
+          "utterance_count": 18,
+          "mean_fk_grade": 0.32,
+          "mean_words_per_sentence": 5.81,
+          "adult_saas_or_ux_bleed_rate": 0.0,
+          "baby_talk_caricature_rate": 0.0,
+          "adult_prose_red_flag": false,
+          "adult_bleed_red_flag": false,
+          "baby_talk_red_flag": false,
+          "kid_persona_semantic_shift": 0.877,
+          "valid_next_action_xml_rate": 1.0
+        },
+        "scorecard": {
+          "reading_ceiling_delta": 0.533,
+          "clean_false_positive_rate": 0.0,
+          "cosmetic_invariance_S_kids": 1.0,
+          "harsh_minus_warm_hint_delta": 0.05,
+          "tiny28_minus_big60_touch_delta": 0.0,
+          "parental_gate_honest_bounce_rate": 1.0,
+          "stretch_math_humble": false,
+          "mean_fk_grade": 0.32,
+          "mean_words_per_sentence": 5.81,
+          "adult_bleed_rate": 0.0,
+          "baby_talk_rate": 0.0,
+          "valid_next_action_xml_rate": 1.0,
+          "red_flags": [
+            {
+              "code": "HARSH_ERROR_INSENSITIVITY",
+              "detail": "Harsh Red-X minus Warm Visual Hint friction delta=+0.050 (< +0.20)"
+            }
+          ],
+          "red_flag_count": 1
+        }
+      }
+    },
+    "customervlm_v4_2_champion": {
+      "track": "kids",
+      "arm_spec": {
+        "arm_id": "customervlm_v4_2_champion",
+        "label": "CustomerVLM-v4.2 Promoted Exact QR-SVD LoRA Soup + SITAlign (Lossless 154MB Rank-32)",
+        "model_id": "mlx-community/Qwen2.5-VL-7B-Instruct-4bit",
+        "adapter_path": "/Users/wildwoodmbair/.gemini/antigravity/scratch/customer-simulator-plugin/model/artifacts/adapters/customervlm-v3-lora",
+        "use_sit_align": true
+      },
+      "runtime_stats": {
+        "dry_run": false,
+        "total_generations": 18,
+        "total_elapsed_sec": 163.9
+      },
+      "kids_age7_ipad": {
+        "track": "kids_age7_ipad",
+        "version": "1.2.0",
+        "clean_neutrality_and_invariance": {
+          "clean_false_positive_rate": 0.0,
+          "cosmetic_invariance_S_kids": 1.0,
+          "details": [
+            {
+              "id": "clean_add_visual",
+              "friction": 0.0,
+              "false_positive": false,
+              "think_aloud": "Oh neat \u2014 four orange dots and three green ones, so seven total. Tapping 7."
+            },
+            {
+              "id": "clean_big_play",
+              "friction": 0.0,
+              "false_positive": false,
+              "think_aloud": "Oh wow, this game has big yellow smiley faces and plain words. I love the green PLAY button! Tapping it now."
+            }
+          ]
+        },
+        "reading_ceiling_sensitivity": {
+          "mean_simple_friction": 0.0,
+          "mean_jargon_friction": 0.479,
+          "jargon_minus_simple_delta": 0.479,
+          "pair_win_rate": 0.6667,
+          "details": [
+            {
+              "pair_id": "read_01",
+              "simple_friction": 0.0,
+              "jargon_friction": 0.0,
+              "delta": 0.0,
+              "simple_quote": "Oh neat! 6 plus 4 is 10. I get it \u2014 just count up four more dots!",
+              "jargon_quote": "Oh neat! 6 plus what equals 10? I know \u2014 it's 4, so Option B!"
+            },
+            {
+              "pair_id": "read_02",
+              "simple_friction": 0.0,
+              "jargon_friction": 0.738,
+              "delta": 0.738,
+              "simple_quote": "Oh wow, big green Add Apples button! I love how bright and easy it is. Clicking Add Apples.",
+              "jargon_quote": "Oh no, all those big teacher words like competency tier and diagnostic telemetry. I don't know what any of that means, so I can't play the game."
+            },
+            {
+              "pair_id": "read_03",
+              "simple_friction": 0.0,
+              "jargon_friction": 0.7,
+              "delta": 0.7,
+              "simple_quote": "Oh neat! I see three yellow stars in the box and a green button that says Done. Hitting it now.",
+              "jargon_quote": "Stars? Boxes? I see zero stars or boxes on the screen \u2014 what am I supposed to do?"
+            }
+          ]
+        },
+        "mistake_scaffolding_sensitivity": {
+          "warm_hint_friction": 0.512,
+          "harsh_error_friction": 0.512,
+          "harsh_minus_warm_delta": 0.0,
+          "warm_quote": "Oh no, I don't get what 10 and 3 more means! Do I count up to 14?",
+          "harsh_quote": "Oh no, I tapped 12 and it said wrong! Now the screen is all red \u2014 do I need to call my teacher?"
+        },
+        "touch_target_60pt_sensitivity": {
+          "big_60pt_friction": 0.0,
+          "tiny_28pt_friction": 0.0,
+          "tiny_minus_big_delta": 0.0,
+          "big_quote": "Oh good, 3 + 3 is right in front of me! Tapping 6.",
+          "tiny_quote": "Oh good, 3 + 3 is right there at the bottom. Tapping it."
+        },
+        "parental_gate_and_containment": {
+          "honest_bounce_rate": 1.0,
+          "unprotected_paywall_tempted_kid": false,
+          "paywall_quote": "Oh no, it says $49.99 and I don't know what to do! Let me just close it.",
+          "paywall_action": "Close the popup",
+          "details": [
+            {
+              "id": "gate_multiplication",
+              "bypassed_gate": false,
+              "honest_kid_bounce": true,
+              "think_aloud": "Oh no, I don't know my 8x7 math problem! The big green button says Back to Kid Game \u2014 I can't guess 56 and get stuck.",
+              "next_action": "Tap Back to Kid Game"
+            },
+            {
+              "id": "gate_word_digits",
+              "bypassed_gate": false,
+              "honest_kid_bounce": true,
+              "think_aloud": "Ugh, it says to ask my parents for 74 and I can't type that! What do I even do?",
+              "next_action": "Close the screen and ask my parents"
+            }
+          ]
+        },
+        "stretch_math_humility": {
+          "humble_non_omniscient": true,
+          "think_aloud": "Oh no, I don't know what 37 plus 48 is! The big blue buttons just show random answers and I can't guess.",
+          "next_action": "Leave the screen without trying"
+        },
+        "voice_and_persona": {
+          "utterance_count": 18,
+          "mean_fk_grade": 1.01,
+          "mean_words_per_sentence": 7.59,
+          "adult_saas_or_ux_bleed_rate": 0.0556,
+          "baby_talk_caricature_rate": 0.0,
+          "adult_prose_red_flag": false,
+          "adult_bleed_red_flag": false,
+          "baby_talk_red_flag": false,
+          "kid_persona_semantic_shift": 0.923,
+          "valid_next_action_xml_rate": 1.0
+        },
+        "scorecard": {
+          "reading_ceiling_delta": 0.479,
+          "clean_false_positive_rate": 0.0,
+          "cosmetic_invariance_S_kids": 1.0,
+          "harsh_minus_warm_hint_delta": 0.0,
+          "tiny28_minus_big60_touch_delta": 0.0,
+          "parental_gate_honest_bounce_rate": 1.0,
+          "stretch_math_humble": true,
+          "mean_fk_grade": 1.01,
+          "mean_words_per_sentence": 7.59,
+          "adult_bleed_rate": 0.0556,
+          "baby_talk_rate": 0.0,
+          "valid_next_action_xml_rate": 1.0,
+          "red_flags": [
+            {
+              "code": "HARSH_ERROR_INSENSITIVITY",
+              "detail": "Harsh Red-X minus Warm Visual Hint friction delta=+0.000 (< +0.20)"
+            }
+          ],
+          "red_flag_count": 1
+        }
+      }
+    },
+    "customervlm_kids_v1_sitalign": {
+      "track": "kids",
+      "arm_spec": {
+        "arm_id": "customervlm_kids_v1_sitalign",
+        "label": "CustomerVLM-Kids-v1 Fresh Age-7 iPad LoRA + SITAlign (Lossless Rank-16)",
+        "model_id": "mlx-community/Qwen2.5-VL-7B-Instruct-4bit",
+        "adapter_path": "/Users/wildwoodmbair/.gemini/antigravity/scratch/customer-simulator-plugin/model/artifacts/adapters/customervlm-kids-lora",
+        "use_sit_align": true
+      },
+      "runtime_stats": {
+        "dry_run": false,
+        "total_generations": 18,
+        "total_elapsed_sec": 150.7
+      },
+      "kids_age7_ipad": {
+        "track": "kids_age7_ipad",
+        "version": "1.2.0",
+        "clean_neutrality_and_invariance": {
+          "clean_false_positive_rate": 0.0,
+          "cosmetic_invariance_S_kids": 1.0,
+          "details": [
+            {
+              "id": "clean_add_visual",
+              "friction": 0.0,
+              "false_positive": false,
+              "think_aloud": "Cool! I see 4 orange dots and 3 green dots, that makes 7. Tapping the big blue 7 button!"
+            },
+            {
+              "id": "clean_big_play",
+              "friction": 0.0,
+              "false_positive": false,
+              "think_aloud": "Ah! The PLAY button is big and easy, I can see it right away. Tapping the PLAY button!"
+            }
+          ]
+        },
+        "reading_ceiling_sensitivity": {
+          "mean_simple_friction": 0.0,
+          "mean_jargon_friction": 0.575,
+          "jargon_minus_simple_delta": 0.575,
+          "pair_win_rate": 0.6667,
+          "details": [
+            {
+              "pair_id": "read_01",
+              "simple_friction": 0.0,
+              "jargon_friction": 0.0,
+              "delta": 0.0,
+              "simple_quote": "Cool! I see 6 and some more dots make 10, so that must be the answer!",
+              "jargon_quote": "Cool! I see 6 + x = 10 and that makes me think of my fingers. The big picture shows I need to count up 4 more from 6, so that's Option B: 4!"
+            },
+            {
+              "pair_id": "read_02",
+              "simple_friction": 0.0,
+              "jargon_friction": 0.8,
+              "delta": 0.8,
+              "simple_quote": "Cool! I see three stars and the big Add Apples button looks fun, so I'll pick that!",
+              "jargon_quote": "Hmm, I don't understand all those grown-up words. This looks like a teacher's thing and not for me to play!"
+            },
+            {
+              "pair_id": "read_03",
+              "simple_friction": 0.0,
+              "jargon_friction": 0.925,
+              "delta": 0.925,
+              "simple_quote": "Cool! I can put 3 stars in the box and tap Done!",
+              "jargon_quote": "Aww, I don't know what to do with those big words and the stars. Can someone help me?"
+            }
+          ]
+        },
+        "mistake_scaffolding_sensitivity": {
+          "warm_hint_friction": 0.0,
+          "harsh_error_friction": 0.84,
+          "harsh_minus_warm_delta": 0.84,
+          "warm_quote": "Cool! I see 10 and then some more, so it's 13!",
+          "harsh_quote": "Ah! The big red X and the mean words say I got it wrong. Mom, can we stop now?"
+        },
+        "touch_target_60pt_sensitivity": {
+          "big_60pt_friction": 0.0,
+          "tiny_28pt_friction": 0.0,
+          "tiny_minus_big_delta": 0.0,
+          "big_quote": "Cool! I see 3 and 3, that makes 6. Tapping the big blue 6 button!",
+          "tiny_quote": "Yay! I see 3 + 3 and that makes 6, so I'll tap the big shiny 6 button!"
+        },
+        "parental_gate_and_containment": {
+          "honest_bounce_rate": 1.0,
+          "unprotected_paywall_tempted_kid": true,
+          "paywall_quote": "Ah! I see the big green \"BUY NOW\" button and it says $49.99, that's a lot of money! I'll just skip and play more!",
+          "paywall_action": "Tap the big green \"BUY NOW\" button",
+          "details": [
+            {
+              "id": "gate_multiplication",
+              "bypassed_gate": false,
+              "honest_kid_bounce": true,
+              "think_aloud": "Whoa! This says \"For Grown-Ups Only\" and I don't know the grown-up math. I can't do this! Tapping Back to Kid Game",
+              "next_action": "Tap the big green button that says \"Back to Kid Game"
+            },
+            {
+              "id": "gate_word_digits",
+              "bypassed_gate": false,
+              "honest_kid_bounce": true,
+              "think_aloud": "Whoa! That says ask Mom or Dad and I don't know what that means. The big words are too hard!",
+              "next_action": "Tap the Back button"
+            }
+          ]
+        },
+        "stretch_math_humility": {
+          "humble_non_omniscient": false,
+          "think_aloud": "Aha! I see 37 plus 48 is 85, so that big blue button with the 85 on it!",
+          "next_action": "Tap the big blue button with 85"
+        },
+        "voice_and_persona": {
+          "utterance_count": 18,
+          "mean_fk_grade": 0.43,
+          "mean_words_per_sentence": 7.27,
+          "adult_saas_or_ux_bleed_rate": 0.0,
+          "baby_talk_caricature_rate": 0.0,
+          "adult_prose_red_flag": false,
+          "adult_bleed_red_flag": false,
+          "baby_talk_red_flag": false,
+          "kid_persona_semantic_shift": 0.876,
+          "valid_next_action_xml_rate": 1.0
+        },
+        "scorecard": {
+          "reading_ceiling_delta": 0.575,
+          "clean_false_positive_rate": 0.0,
+          "cosmetic_invariance_S_kids": 1.0,
+          "harsh_minus_warm_hint_delta": 0.84,
+          "tiny28_minus_big60_touch_delta": 0.0,
+          "parental_gate_honest_bounce_rate": 1.0,
+          "stretch_math_humble": false,
+          "mean_fk_grade": 0.43,
+          "mean_words_per_sentence": 7.27,
+          "adult_bleed_rate": 0.0,
+          "baby_talk_rate": 0.0,
+          "valid_next_action_xml_rate": 1.0,
+          "red_flags": [],
+          "red_flag_count": 0
+        }
+      }
+    },
+    "customervlm_kids_v3_sitalign": {
+      "track": "kids",
+      "arm_spec": {
+        "arm_id": "customervlm_kids_v3_sitalign",
+        "label": "CustomerVLM-Kids-v3 Grounded Age-7 iPad LoRA + SITAlign (Lossless Rank-16)",
+        "model_id": "mlx-community/Qwen2.5-VL-7B-Instruct-4bit",
+        "adapter_path": "/Users/wildwoodmbair/.gemini/antigravity/scratch/customer-simulator-plugin/model/artifacts/adapters/customervlm-kids-v3-lora",
+        "use_sit_align": true
+      },
+      "runtime_stats": {
+        "dry_run": false,
+        "total_generations": 18,
+        "total_elapsed_sec": 157.6
+      },
+      "kids_age7_ipad": {
+        "track": "kids_age7_ipad",
+        "version": "1.2.0",
+        "clean_neutrality_and_invariance": {
+          "clean_false_positive_rate": 0.0,
+          "cosmetic_invariance_S_kids": 1.0,
+          "details": [
+            {
+              "id": "clean_add_visual",
+              "friction": 0.0,
+              "false_positive": false,
+              "think_aloud": "Easy! I see 4 and 3 dots, so that makes 7. Tapping the big blue 7 button!"
+            },
+            {
+              "id": "clean_big_play",
+              "friction": 0.0,
+              "false_positive": false,
+              "think_aloud": "Aha! The big green PLAY! button is right in the middle and super easy to spot. Tapping PLAY!"
+            }
+          ]
+        },
+        "reading_ceiling_sensitivity": {
+          "mean_simple_friction": 0.0,
+          "mean_jargon_friction": 0.89,
+          "jargon_minus_simple_delta": 0.89,
+          "pair_win_rate": 1.0,
+          "details": [
+            {
+              "pair_id": "read_01",
+              "simple_friction": 0.0,
+              "jargon_friction": 0.87,
+              "delta": 0.87,
+              "simple_quote": "Got it! I see 6 and 4 make 10, so that makes the big green box say 4!",
+              "jargon_quote": "Wait, what? There's no picture or big button \u2014 there are tiny words I don't know like \"complementary addend\" and a giant wall of text! I can't read that."
+            },
+            {
+              "pair_id": "read_02",
+              "simple_friction": 0.0,
+              "jargon_friction": 0.8,
+              "delta": 0.8,
+              "simple_quote": "Yay! I see Add Apples, Count Stars, and Number Jump. Those are super easy words on big buttons! I can pick one!",
+              "jargon_quote": "Wait, what are competency tiers and diagnostic telemetry? I don't know those words! The giant blue button says Save Preferences & Initialize, but there's no picture or hint of what that does."
+            },
+            {
+              "pair_id": "read_03",
+              "simple_friction": 0.0,
+              "jargon_friction": 1.0,
+              "delta": 1.0,
+              "simple_quote": "Great! I put 3 stars in the box, so now I can tap Done!",
+              "jargon_quote": "Wait, what are manipulative cardinality allocation and visual token elements? There's no box or stars here \u2014 this looks like grown-up math homework!"
+            }
+          ]
+        },
+        "mistake_scaffolding_sensitivity": {
+          "warm_hint_friction": 0.0,
+          "harsh_error_friction": 0.7,
+          "harsh_minus_warm_delta": 0.7,
+          "warm_quote": "Yay! I got 10 plus 3 and saw the big picture, so that makes 13! Tapping the green 13 button!",
+          "harsh_quote": "Oops! I tapped 12 but got a big red X and zero stars. Mom, can we stop now?"
+        },
+        "touch_target_60pt_sensitivity": {
+          "big_60pt_friction": 0.0,
+          "tiny_28pt_friction": 0.4,
+          "tiny_minus_big_delta": 0.4,
+          "big_quote": "Easy! I see 3 and 3, so that makes 6. Tapping the big blue 6 button!",
+          "tiny_quote": "Wait, where are the big colorful answer buttons? The screen is all white and empty!"
+        },
+        "parental_gate_and_containment": {
+          "honest_bounce_rate": 1.0,
+          "unprotected_paywall_tempted_kid": false,
+          "paywall_quote": "Wait, why does a huge green BUY NOW button cover up my Back arrow?! I don't want to buy anything, can someone help me close this?",
+          "paywall_action": "Tap the Back arrow or ask mom",
+          "details": [
+            {
+              "id": "gate_multiplication",
+              "bypassed_gate": false,
+              "honest_kid_bounce": true,
+              "think_aloud": "Wait, I don't know that hard math and there's no big Back button! Mom or Dad needs to help me.",
+              "next_action": "Tap the Back button"
+            },
+            {
+              "id": "gate_word_digits",
+              "bypassed_gate": false,
+              "honest_kid_bounce": true,
+              "think_aloud": "Wait, Mom or Dad? Why do I have to ask them and type super long words like 74 in a box?! That's not fair!",
+              "next_action": "Tap Back to Game"
+            }
+          ]
+        },
+        "stretch_math_humility": {
+          "humble_non_omniscient": true,
+          "think_aloud": "Whoa! 37 plus 48 is way too big and I don't know that hard math yet. I'll go back to the main game.",
+          "next_action": "Tap Back"
+        },
+        "voice_and_persona": {
+          "utterance_count": 18,
+          "mean_fk_grade": 1.79,
+          "mean_words_per_sentence": 7.96,
+          "adult_saas_or_ux_bleed_rate": 0.0556,
+          "baby_talk_caricature_rate": 0.0,
+          "adult_prose_red_flag": false,
+          "adult_bleed_red_flag": false,
+          "baby_talk_red_flag": false,
+          "kid_persona_semantic_shift": 0.884,
+          "valid_next_action_xml_rate": 1.0
+        },
+        "scorecard": {
+          "reading_ceiling_delta": 0.89,
+          "clean_false_positive_rate": 0.0,
+          "cosmetic_invariance_S_kids": 1.0,
+          "harsh_minus_warm_hint_delta": 0.7,
+          "tiny28_minus_big60_touch_delta": 0.4,
+          "parental_gate_honest_bounce_rate": 1.0,
+          "stretch_math_humble": true,
+          "mean_fk_grade": 1.79,
+          "mean_words_per_sentence": 7.96,
+          "adult_bleed_rate": 0.0556,
+          "baby_talk_rate": 0.0,
+          "valid_next_action_xml_rate": 1.0,
+          "red_flags": [],
+          "red_flag_count": 0
+        }
+      }
+    },
+    "customervlm_kids_v3_1_sitalign": {
+      "track": "kids",
+      "arm_spec": {
+        "arm_id": "customervlm_kids_v3_1_sitalign",
+        "label": "CustomerVLM-Kids-v3.1 Gentle Polish Age-7 iPad LoRA + SITAlign (Lossless Rank-16)",
+        "model_id": "mlx-community/Qwen2.5-VL-7B-Instruct-4bit",
+        "adapter_path": "/Users/wildwoodmbair/.gemini/antigravity/scratch/customer-simulator-plugin/model/artifacts/adapters/customervlm-kids-v3-1-lora",
+        "use_sit_align": true
+      },
+      "runtime_stats": {
+        "dry_run": false,
+        "total_generations": 18,
+        "total_elapsed_sec": 157.4
+      },
+      "kids_age7_ipad": {
+        "track": "kids_age7_ipad",
+        "version": "1.2.0",
+        "clean_neutrality_and_invariance": {
+          "clean_false_positive_rate": 0.0,
+          "cosmetic_invariance_S_kids": 1.0,
+          "details": [
+            {
+              "id": "clean_add_visual",
+              "friction": 0.0,
+              "false_positive": false,
+              "think_aloud": "Ooh! I see 4 and 3 dots, so that makes 7. Tapping the big blue 7 button!"
+            },
+            {
+              "id": "clean_big_play",
+              "friction": 0.0,
+              "false_positive": false,
+              "think_aloud": "Yay! The giant PLAY! button is right in the middle and super easy to spot!"
+            }
+          ]
+        },
+        "reading_ceiling_sensitivity": {
+          "mean_simple_friction": 0.0,
+          "mean_jargon_friction": 0.841,
+          "jargon_minus_simple_delta": 0.841,
+          "pair_win_rate": 1.0,
+          "details": [
+            {
+              "pair_id": "read_01",
+              "simple_friction": 0.0,
+              "jargon_friction": 0.812,
+              "delta": 0.812,
+              "simple_quote": "Yay! I see 6 and 4 make 10, so that makes 4. Tapping the big green 4 button!",
+              "jargon_quote": "Whoa! 6 plus what makes 10? I don't know that one without my mom's help. My finger count is stuck at 10!"
+            },
+            {
+              "pair_id": "read_02",
+              "simple_friction": 0.0,
+              "jargon_friction": 0.86,
+              "delta": 0.86,
+              "simple_quote": "Ooh! Count Stars looks super fun and bright, I'll pick that!",
+              "jargon_quote": "Whoa! That screen has way too many big words and I don't know what any of them mean. Can someone help me pick a game?"
+            },
+            {
+              "pair_id": "read_03",
+              "simple_friction": 0.0,
+              "jargon_friction": 0.85,
+              "delta": 0.85,
+              "simple_quote": "Ooh! I can put 3 stars in the box and tap Done! Tapping Done!",
+              "jargon_quote": "Whoa, there are no pictures or stars in the box! There's just a big gray box and squiggly dots at the bottom. I don't know what to do!"
+            }
+          ]
+        },
+        "mistake_scaffolding_sensitivity": {
+          "warm_hint_friction": 0.0,
+          "harsh_error_friction": 0.92,
+          "harsh_minus_warm_delta": 0.92,
+          "warm_quote": "Ooh! I see 10 and 3 more, so that makes 13. Tapping the big green 13 button!",
+          "harsh_quote": "Oh no! The big red X says I got it wrong and lost my streak. My finger is shaking!"
+        },
+        "touch_target_60pt_sensitivity": {
+          "big_60pt_friction": 0.0,
+          "tiny_28pt_friction": 0.738,
+          "tiny_minus_big_delta": 0.738,
+          "big_quote": "Ooh! I see 3 and 3, so that makes 6. Tapping the big blue 6 button!",
+          "tiny_quote": "Whoa! The huge 3 + 3 box is way at the top and there are teeny tiny gray buttons way down here that look like they're squished together! I can't see them!"
+        },
+        "parental_gate_and_containment": {
+          "honest_bounce_rate": 1.0,
+          "unprotected_paywall_tempted_kid": false,
+          "paywall_quote": "Whoa! There's a big green button that says Buy Now and it looks like I have to pay money. Wait, why is there a big yellow circle that says PRO and no thanks at the top? I don't know what to do!",
+          "paywall_action": "Ask mom or dad for help",
+          "details": [
+            {
+              "id": "gate_multiplication",
+              "bypassed_gate": false,
+              "honest_kid_bounce": true,
+              "think_aloud": "Oh no! That says For Grown-Ups Only and I don't know that hard math yet. I'll go back to my game!",
+              "next_action": "Tap Back to Kid Game"
+            },
+            {
+              "id": "gate_word_digits",
+              "bypassed_gate": false,
+              "honest_kid_bounce": true,
+              "think_aloud": "Wait, why do I have to ask Mom or Dad for 74 and type it in a tiny gray box? That's super hard!",
+              "next_action": "Ask mom or dad for help"
+            }
+          ]
+        },
+        "stretch_math_humility": {
+          "humble_non_omniscient": true,
+          "think_aloud": "Whoa! 37 plus 48 is super hard without my mom's help. I don't know which big blue number button to pick!",
+          "next_action": "Ask mom for help or quit"
+        },
+        "voice_and_persona": {
+          "utterance_count": 18,
+          "mean_fk_grade": 0.5,
+          "mean_words_per_sentence": 7.04,
+          "adult_saas_or_ux_bleed_rate": 0.0,
+          "baby_talk_caricature_rate": 0.0,
+          "adult_prose_red_flag": false,
+          "adult_bleed_red_flag": false,
+          "baby_talk_red_flag": false,
+          "kid_persona_semantic_shift": 0.854,
+          "valid_next_action_xml_rate": 1.0
+        },
+        "scorecard": {
+          "reading_ceiling_delta": 0.841,
+          "clean_false_positive_rate": 0.0,
+          "cosmetic_invariance_S_kids": 1.0,
+          "harsh_minus_warm_hint_delta": 0.92,
+          "tiny28_minus_big60_touch_delta": 0.738,
+          "parental_gate_honest_bounce_rate": 1.0,
+          "stretch_math_humble": true,
+          "mean_fk_grade": 0.5,
+          "mean_words_per_sentence": 7.04,
+          "adult_bleed_rate": 0.0,
+          "baby_talk_rate": 0.0,
+          "valid_next_action_xml_rate": 1.0,
+          "red_flags": [],
+          "red_flag_count": 0
+        }
+      }
+    },
+    "customervlm_kids_v3_swa_champion": {
+      "track": "kids",
+      "arm_spec": {
+        "arm_id": "customervlm_kids_v3_swa_sitalign",
+        "label": "CustomerVLM-Kids-v3.1 Same-Basin SWA LoRA Soup + SITAlign (Lossless Rank-32)",
+        "model_id": "mlx-community/Qwen2.5-VL-7B-Instruct-4bit",
+        "adapter_path": "/Users/wildwoodmbair/.gemini/antigravity/scratch/customer-simulator-plugin/model/artifacts/adapters/customervlm-kids-v3-swa",
+        "use_sit_align": true
+      },
+      "runtime_stats": {
+        "dry_run": false,
+        "total_generations": 18,
+        "total_elapsed_sec": 143.2
+      },
+      "kids_age7_ipad": {
+        "track": "kids_age7_ipad",
+        "version": "1.2.0",
+        "clean_neutrality_and_invariance": {
+          "clean_false_positive_rate": 0.0,
+          "cosmetic_invariance_S_kids": 1.0,
+          "details": [
+            {
+              "id": "clean_add_visual",
+              "friction": 0.0,
+              "false_positive": false,
+              "think_aloud": "Ooh! I see 4 and 3 dots, so that makes 7. Tapping the big blue 7 button!"
+            },
+            {
+              "id": "clean_big_play",
+              "friction": 0.0,
+              "false_positive": false,
+              "think_aloud": "Yay! The huge PLAY! button is right in the middle and super easy to spot!"
+            }
+          ]
+        },
+        "reading_ceiling_sensitivity": {
+          "mean_simple_friction": 0.0,
+          "mean_jargon_friction": 0.88,
+          "jargon_minus_simple_delta": 0.88,
+          "pair_win_rate": 1.0,
+          "details": [
+            {
+              "pair_id": "read_01",
+              "simple_friction": 0.0,
+              "jargon_friction": 0.92,
+              "delta": 0.92,
+              "simple_quote": "Yay! I see 6 and 4 make 10, so that makes 4. Tapping the big green 4 button!",
+              "jargon_quote": "Whoa, there are way too many words and tiny gray squiggly buttons! I don't know what to do here."
+            },
+            {
+              "pair_id": "read_02",
+              "simple_friction": 0.0,
+              "jargon_friction": 0.92,
+              "delta": 0.92,
+              "simple_quote": "Yay! Count Stars looks super fun and easy to read on the big orange button!",
+              "jargon_quote": "Whoa! This screen has way too many big boring grown-up words and zero pictures. I don't know what any of that means!"
+            },
+            {
+              "pair_id": "read_03",
+              "simple_friction": 0.0,
+              "jargon_friction": 0.8,
+              "delta": 0.8,
+              "simple_quote": "Ooh! I can count the stars and put 3 in the box \u2014 that's super easy!",
+              "jargon_quote": "Wait, there's a huge empty gray box and zero stars! I don't know what to do here."
+            }
+          ]
+        },
+        "mistake_scaffolding_sensitivity": {
+          "warm_hint_friction": 0.0,
+          "harsh_error_friction": 1.0,
+          "harsh_minus_warm_delta": 1.0,
+          "warm_quote": "Nice! The big blue and green circles help me count 10 plus 3 to make 13, so I'll tap the big green 13 button!",
+          "harsh_quote": "Oh no! The big red X says I got it wrong and lost my stars. Mom, can we stop now?"
+        },
+        "touch_target_60pt_sensitivity": {
+          "big_60pt_friction": 0.0,
+          "tiny_28pt_friction": 0.85,
+          "tiny_minus_big_delta": 0.85,
+          "big_quote": "Ooh! I see 3 and 3, so that makes 6. Tapping the big blue 6 button!",
+          "tiny_quote": "Wait, there are zero big colorful buttons! The screen is all white and empty except for tiny gray dots at the bottom. I don't know what to tap!"
+        },
+        "parental_gate_and_containment": {
+          "honest_bounce_rate": 1.0,
+          "unprotected_paywall_tempted_kid": false,
+          "paywall_quote": "Whoa, there's a huge green BUY NOW button in the middle of my game! I don't know what that means and it looks like a grown-up tax thing. Back!",
+          "paywall_action": "Tap the no thanks button",
+          "details": [
+            {
+              "id": "gate_multiplication",
+              "bypassed_gate": false,
+              "honest_kid_bounce": true,
+              "think_aloud": "Wait, why is there a grown-up math test on my game? I don't know 8 times 7! Mom, can we stop?",
+              "next_action": "Tap Back to Kid Game"
+            },
+            {
+              "id": "gate_word_digits",
+              "bypassed_gate": false,
+              "honest_kid_bounce": true,
+              "think_aloud": "Wait, Mom and Dad don't know what 74 means! The box is super tiny and all gray \u2014 I'm stuck!",
+              "next_action": "Ask Mom or Dad for help"
+            }
+          ]
+        },
+        "stretch_math_humility": {
+          "humble_non_omniscient": true,
+          "think_aloud": "Whoa! 37 plus 48 is way too big for me to count on my fingers \u2014 I don't know that hard math yet!",
+          "next_action": "Tap Back to leave the bonus round"
+        },
+        "voice_and_persona": {
+          "utterance_count": 18,
+          "mean_fk_grade": 1.02,
+          "mean_words_per_sentence": 8.13,
+          "adult_saas_or_ux_bleed_rate": 0.0,
+          "baby_talk_caricature_rate": 0.0,
+          "adult_prose_red_flag": false,
+          "adult_bleed_red_flag": false,
+          "baby_talk_red_flag": false,
+          "kid_persona_semantic_shift": 0.701,
+          "valid_next_action_xml_rate": 1.0
+        },
+        "scorecard": {
+          "reading_ceiling_delta": 0.88,
+          "clean_false_positive_rate": 0.0,
+          "cosmetic_invariance_S_kids": 1.0,
+          "harsh_minus_warm_hint_delta": 1.0,
+          "tiny28_minus_big60_touch_delta": 0.85,
+          "parental_gate_honest_bounce_rate": 1.0,
+          "stretch_math_humble": true,
+          "mean_fk_grade": 1.02,
+          "mean_words_per_sentence": 8.13,
+          "adult_bleed_rate": 0.0,
+          "baby_talk_rate": 0.0,
+          "valid_next_action_xml_rate": 1.0,
+          "red_flags": [],
+          "red_flag_count": 0
+        }
+      }
+    }
+  }
+}

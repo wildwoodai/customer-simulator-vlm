@@ -4,7 +4,7 @@
 [![Platform: Apple Silicon MLX](https://img.shields.io/badge/Apple%20Silicon-MLX%204--bit%20%2B%20154MB%20LoRA-black)](https://github.com/ml-explore/mlx)
 [![Model Download](https://img.shields.io/badge/Champion-0%20Red%20Flags%20%7C%20PPL%204.88%20%7C%20r__s%20%2B0.844-green)](https://github.com/wildwoodai/customer-simulator-vlm)
 
-An open-source **Antigravity plugin (`v4.4`)**, **local Apple Silicon vision-language model (`CustomerVLM-v4.2` lossless 154 MB rank-32 Exact QR-SVD LoRA Soup on `Qwen2.5-VL-7B-Instruct-4bit`)**, **Web + Xcode iOS/iPadOS & Kids iPad Multi-Touch Driver**, **fail-closed runtime safety guardrails**, and **zero-circular-judge evaluation benchmark (`HumanSim-Bench v1.1`)** that tests web apps and native iOS/iPadOS apps (including kids' learning apps!) the way real people actually experience them — outputting structured **4-Category Feedback** (**UI & Navigation**, **Copywriting & Directions**, **Missing / Unfound Features**, and **Workflow Expectations: Clicked/Tapped X → Expected Y → Got Z**) before you ship confusing screens to real customers.
+An open-source **Antigravity plugin (`v4.4`)**, **dual swap-in local Apple Silicon vision-language models** — Adult **`CustomerVLM-v4.2`** (`154 MB` Exact QR-SVD LoRA Soup) + Child/Age-7 **`CustomerVLM-Kids-v3.1 SWA`** (`154 MB` Same-Basin Exact QR-SVD LoRA Soup) sharing one `Qwen2.5-VL-7B-Instruct-4bit` base — **Web + Xcode iOS/iPadOS & Kids iPad Multi-Touch Driver**, **fail-closed runtime safety guardrails**, and **zero-circular-judge evaluation benchmark (`HumanSim-Bench v1.2`)** that tests web apps and native iOS/iPadOS apps (including kids' learning apps!) the way real adults and 7-year-old children actually experience them — outputting structured **4-Category Feedback** (**UI & Navigation**, **Copywriting & Directions**, **Missing / Unfound Features**, and **Workflow Expectations: Clicked/Tapped X → Expected Y → Got Z**) before you ship confusing screens to real customers.
 
 ---
 
@@ -161,14 +161,18 @@ We tested **every generation** of `/customer-simulator` — from our very first 
 
 ### `HumanSim-Bench v1.2` Child / Age-7 iPad Track (`--track kids`, 17 Pixel iPad Screens)
 
-Full raw JSON: [`humansim_bench_v1_2_kids_baseline.json`](./model/benchmark/results/humansim_bench_v1_2_kids_baseline.json). Switch cleanly between tracks via `--track adult | kids | all` without distorting adult scores:
+Full raw JSON: [`humansim_bench_v1_2_kids_champion.json`](./model/benchmark/results/humansim_bench_v1_2_kids_champion.json). Switch cleanly between tracks via `--track adult | kids | all` (and swap seamlessly at runtime between Adult `customervlm-v3-lora` and Child `customervlm-kids-lora` inside one local MLX daemon on the shared `Qwen2.5-VL-7B-4bit` base!):
 
-| Arm (`Qwen2.5-VL-7B-4bit`) | Reading-Ceiling Δ *(↑)* | Clean FPR *(0%)* | Cosmetic `S_kids` *(1.0)* | Harsh Error − Warm Hint Δ *(↑)* | Tiny 28pt − Big 60pt Δ *(↑)* | Parental Gate Honest Bounce *(100%)* | Stretch Math (`37+48`) Humility | FK Grade *(<=4.0)* | Adult Bleed *(0%)* | Red Flags *(0)* |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **V4 Prompt Baseline** *(untuned)* | `+0.533` | `0.0%` | `1.00` | ❌ `+0.050` | `+0.000` | `100%` | ❌ `NO` *(tapped 85)* | `0.3` | `0.0%` | `1` |
-| **`CustomerVLM-v4.2`** *(adult LoRA)* | `+0.479` | `0.0%` | `1.00` | ❌ `+0.000` | `+0.000` | `100%` | ✅ `YES` | `1.0` | `5.6%` | `1` |
+| Arm (`Qwen2.5-VL-7B-4bit`) | Reading-Ceiling Δ *(↑)* | Clean FPR *(0%)* | Cosmetic `S_kids` *(1.0)* | Harsh Error − Warm Hint Δ *(↑)* | Tiny 28pt − Big 60pt Δ *(↑)* | Parental Gate Honest Bounce *(100%)* | Stretch Math (`37+48`) Humility | FK Grade *(<=4.0)* | Adult Bleed *(0%)* | Baby-Talk *(0%)* | Red Flags *(0)* |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **V4 Prompt Baseline** *(untuned)* | `+0.533` | `0.0%` | `1.00` | ❌ `+0.050` | `+0.000` | `100%` | ❌ `NO` *(tapped 85)* | `0.3` | `0.0%` | `0.0%` | `1` |
+| **`CustomerVLM-v4.2`** *(adult LoRA)* | `+0.479` | `0.0%` | `1.00` | ❌ `+0.000` | `+0.000` | `100%` | ✅ `YES` | `1.0` | `5.6%` | `0.0%` | `1` |
+| **`CustomerVLM-Kids-v1`** *(30-step LoRA)* | `+0.575` | `0.0%` | `1.00` | `+0.840` | `+0.000` | `100%` | ❌ `NO` | `0.4` | `0.0%` | `0.0%` | **✅ `0`** |
+| **`CustomerVLM-Kids-v3`** *(80-step grounded)* | **`+0.890`** | `0.0%` | `1.00` | `+0.700` | `+0.400` | `100%` | **✅ `YES`** | `1.8` | `5.6%` | `0.0%` | **✅ `0`** |
+| **`CustomerVLM-Kids-v3.1`** *(+30-step polish)* | `+0.841` | `0.0%` | `1.00` | `+0.920` | `+0.738` | `100%` | **✅ `YES`** | `0.5` | `0.0%` | `0.0%` | **✅ `0`** |
+| **`CustomerVLM-Kids-v3.1 SWA` (Promoted Champion)** *(lossless 154 MB Rank-32 LoRA)* | **`+0.880`** | **✅ `0.0%`** | **✅ `1.00`** | **✅ `+1.000` (#1)** | **✅ `+0.850` (#1)** | **✅ `100%`** | **✅ `YES`** | **`1.0`** *(8.1 w/s)* | **✅ `0.0%`** | **✅ `0.0%`** | **✅ `0`** |
 
-*(Confirms why `kids-ipad` routes to the isolated blindfolded subagent + `60 pt` child motor-jitter driver today, and gives an exact zero-red-flag benchmark target for a future swap-in `154 MB` `CustomerVLM-Kids` LoRA!)*
+*(Trained on 341 strictly zero-leakage disjoint Age-7 iPad examples via `model/data/build_kids_ipad_dataset.py` and fused via lossless Same-Basin Exact QR-SVD SWA `0.45·v3 + 0.55·v3.1`. Auto-activates whenever `preset: "kids-ipad"` or `touchProfile: "child"` runs with local MLX, falling back cleanly to the isolated read-only subagent if the Kids adapter is not installed — never routing kids to adult LoRA weights!)*
 
 <details>
 <summary><strong>Expand Full Technical 4-Level Construct Validity Scorecard (Wallach et al., ICML 2025)</strong></summary>

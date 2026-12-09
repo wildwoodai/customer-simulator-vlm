@@ -87,6 +87,7 @@ class ActorStepRequest(BaseModel):
     allow_email: bool = False
     approved_emails: list[str] = Field(default_factory=list)
     allowed_hosts: list[str] = Field(default_factory=list)
+    actor_profile: str = "adult"  # "adult" (CustomerVLM-v4.2) | "child" (CustomerVLM-Kids swap-in LoRA)
 
 
 class ActorSusRequest(BaseModel):
@@ -111,28 +112,54 @@ class CustomerVLMRuntime:
         self.logit_bias: dict[int, float] = {}
         self.logit_processor: Any = None
         self.loaded = False
+        self.active_profile: str = "adult"
+        self.active_adapter_path: str | None = cfg.adapter_path
 
-    def ensure_loaded(self) -> None:
-        if self.loaded or self.cfg.dry_run:
+    def resolve_adapter_for_profile(self, profile: str = "adult") -> tuple[str, str | None]:
+        norm = "child" if (profile or "").strip().lower() in ("child", "kids", "kid") else "adult"
+        if norm == "child" and self.cfg.kids_adapter_path:
+            return "child", self.cfg.kids_adapter_path
+        return "adult", self.cfg.adapter_path
+
+    def ensure_loaded(self, profile: str = "adult") -> None:
+        target_profile, desired_adapter = self.resolve_adapter_for_profile(profile)
+        if self.cfg.dry_run:
+            self.active_profile = target_profile
+            self.active_adapter_path = desired_adapter
+            return
+        if self.loaded and self.active_adapter_path == desired_adapter:
+            self.active_profile = target_profile
             return
         with self._lock:
-            if self.loaded:
+            if self.loaded and self.active_adapter_path == desired_adapter:
+                self.active_profile = target_profile
                 return
+            import gc
+            import mlx.core as mx
             import mlx_vlm
             from mlx_vlm.utils import load_config as vlm_load_config
             from .mlx_patches import apply_mlx_vlm_patches
 
             apply_mlx_vlm_patches()
 
+            if self.loaded:
+                self.model = None
+                self.processor = None
+                self.loaded = False
+                gc.collect()
+                mx.clear_cache()
+
             load_kwargs: dict[str, Any] = {}
-            if self.cfg.adapter_path:
-                load_kwargs["adapter_path"] = self.cfg.adapter_path
+            if desired_adapter:
+                load_kwargs["adapter_path"] = desired_adapter
 
             self.model, self.processor = mlx_vlm.load(self.cfg.model_id, **load_kwargs)
             self.model_config = vlm_load_config(self.cfg.model_id)
             tokenizer = getattr(self.processor, "tokenizer", self.processor)
             self.logit_bias = build_anti_assistant_logit_bias(tokenizer)
             self.logit_processor = make_mlx_logit_processor(self.logit_bias)
+            self.active_profile = target_profile
+            self.active_adapter_path = desired_adapter
             self.loaded = True
 
     def _prepare_image(self, screenshot_path: str | None) -> tuple[str | None, str | None]:
@@ -164,6 +191,7 @@ class CustomerVLMRuntime:
         use_logit_bias: bool = True,
         seed: int | None = None,
         system_prompt: str | None = None,
+        profile: str | None = None,
     ) -> str:
         if self.cfg.dry_run:
             return (
@@ -172,7 +200,7 @@ class CustomerVLMRuntime:
                 "<next_action>Click the prominent primary button visible near the top right</next_action>"
             )
 
-        self.ensure_loaded()
+        self.ensure_loaded(profile=profile or self.active_profile)
         import mlx.core as mx
         import mlx_vlm
         from mlx_vlm.prompt_utils import apply_chat_template
@@ -277,7 +305,11 @@ def create_app(cfg: ServerConfig) -> FastAPI:
         return {
             "status": "ok",
             "model_id": cfg.model_id,
-            "adapter_path": cfg.adapter_path,
+            "adapter_path": runtime.active_adapter_path,
+            "adult_adapter_path": cfg.adapter_path,
+            "kids_adapter_path": cfg.kids_adapter_path,
+            "kids_adapter_available": bool(cfg.kids_adapter_path),
+            "active_profile": runtime.active_profile,
             "model_loaded": runtime.loaded,
             "sit_align_enabled": True,
             "cognitive_bounds_supported": True,
@@ -301,7 +333,7 @@ def create_app(cfg: ServerConfig) -> FastAPI:
     @app.post("/v1/actor/step")
     def actor_step(req: ActorStepRequest) -> dict[str, Any]:
         t0 = time.perf_counter()
-        runtime.ensure_loaded()
+        runtime.ensure_loaded(profile=req.actor_profile)
         img_for_model, tmp_resize = runtime._prepare_image(req.screenshot_path)
         tmp_fovea: str | None = None
         fovea_applied = False
@@ -324,6 +356,7 @@ def create_app(cfg: ServerConfig) -> FastAPI:
                     use_logit_bias=req.use_sit_align,
                     seed=turn_seed,
                     system_prompt=ACTOR_SYSTEM_PROMPT,
+                    profile=req.actor_profile,
                 )
 
             recent_acts = [t.text for t in req.history if t.role == "you_did"]
@@ -364,7 +397,8 @@ def create_app(cfg: ServerConfig) -> FastAPI:
                 },
                 "latency_ms": elapsed_ms,
                 "model_id": cfg.model_id,
-                "adapter_path": cfg.adapter_path,
+                "actor_profile": runtime.active_profile,
+                "adapter_path": runtime.active_adapter_path,
             }
         finally:
             for p in (tmp_fovea, tmp_resize):

@@ -574,10 +574,13 @@ server.registerTool(
       ? fs.readFileSync(memPath, "utf8")
       : `You are ${sessionData.persona}. You just opened an unfamiliar third-party app.`;
 
-    // Kids-mode routing: local CustomerVLM-v4.2 was trained on adult personas; route child
-    // sessions automatically to the isolated blindfolded `customer-actor` subagent so 1st/2nd-grade
-    // reading limits, child voice, and deliberate grade-level math mistakes stay authentic!
-    if (sessionData.touchProfile === "child" || sessionData.preset === "kids-ipad") {
+    const isKidsSession = sessionData.touchProfile === "child" || sessionData.preset === "kids-ipad";
+    const health = await ensureDaemonRunning(MODEL_DIR, DATA_DIR, args.autoStartDaemon);
+
+    // Kids-mode routing: if local MLX has our dedicated swap-in CustomerVLM-Kids LoRA installed,
+    // run it locally with actorProfile='child'! Otherwise fall back cleanly to the isolated
+    // `customer-actor` subagent (never routing a 7-year-old through adult-only LoRA weights!).
+    if (isKidsSession && (!health.running || !health.kidsAdapterAvailable)) {
       const age = sessionData.childAge ?? 7;
       return {
         content: [
@@ -586,7 +589,7 @@ server.registerTool(
             text: JSON.stringify(
               {
                 engine: "isolated-subagent-kids-mode",
-                reason: `Session is in Kids Mode (age ${age}, touchProfile='child'). Local CustomerVLM-v4.2 was fine-tuned on adult personas, so routing to the physically isolated read-only 'customer-actor' subagent preserves authentic age-${age} voice, reading ceiling, and grade-level mistakes.`,
+                reason: `Session is in Kids Mode (age ${age}, touchProfile='child') and local CustomerVLM-Kids LoRA is not active. Routing to the physically isolated read-only 'customer-actor' subagent preserves authentic age-${age} voice, reading ceiling, and grade-level mistakes.`,
                 fallbackInstruction:
                   `Invoke or message the isolated read-only \`customer-actor\` subagent (Model: inherit) with ONLY screenshotPath, PERSONA_MEMORY.md, and plain-English kid missionGoal. Execute gestures via \`cs_ios_action\` (which applies 60pt child target checks, motor jitter, and Layer-1+Layer-2 safety guardrails automatically).`,
                 personaMemoryPath: memPath,
@@ -603,7 +606,6 @@ server.registerTool(
       };
     }
 
-    const health = await ensureDaemonRunning(MODEL_DIR, DATA_DIR, args.autoStartDaemon);
     if (!health.running) {
       return {
         content: [
@@ -644,6 +646,7 @@ server.registerTool(
       allowEmail: sessionPolicy.allowEmail,
       approvedEmails: sessionPolicy.approvedEmails,
       allowedHosts: sessionPolicy.allowedHosts,
+      actorProfile: isKidsSession ? "child" : "adult",
     });
 
     const safetyCheck = evaluateActionSafety(reply.nextAction, {

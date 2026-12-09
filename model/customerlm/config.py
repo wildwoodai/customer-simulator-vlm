@@ -22,6 +22,17 @@ class ServerConfig:
     max_tokens: int
     sit_align_candidates: int
     dry_run: bool
+    kids_adapter_path: str | None = None
+
+
+def detect_kids_adapter() -> str | None:
+    env_kids = os.environ.get("CUSTOMERLM_KIDS_ADAPTER_PATH", "").strip()
+    if env_kids:
+        return env_kids
+    kids_lora = ARTIFACTS_DIR / "adapters" / "customervlm-kids-lora"
+    if kids_lora.exists() and any(kids_lora.glob("*.safetensors")):
+        return str(kids_lora)
+    return None
 
 
 def detect_default_model_and_adapter() -> tuple[str, str | None]:
@@ -59,6 +70,7 @@ def load_config(
     return ServerConfig(
         model_id=model_id,
         adapter_path=adapter_path,
+        kids_adapter_path=detect_kids_adapter(),
         host=os.environ.get("CUSTOMERLM_HOST", host),
         port=int(os.environ.get("CUSTOMERLM_PORT", str(port))),
         max_image_side=int(os.environ.get("CUSTOMERLM_MAX_IMAGE_SIDE", "1024")),
