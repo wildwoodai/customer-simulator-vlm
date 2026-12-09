@@ -33,7 +33,7 @@ interface DashboardState {
   latestScreenshot: { path: string; dataUri: string } | null;
 }
 
-const app = new App({ name: "Customer Simulator Mirror", version: "4.0.0" }, {});
+const app = new App({ name: "Customer Simulator Mirror", version: "4.2.0" }, {});
 
 let currentTab: TabId = "mirror";
 let currentCategoryFilter: CategoryFilter = "all";

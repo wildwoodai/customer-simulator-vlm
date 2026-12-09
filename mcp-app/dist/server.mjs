@@ -22071,13 +22071,13 @@ async function buildDashboardSnapshot(requestedSessionFile, includeImage = false
 }
 var server = new McpServer({
   name: "customer-simulator",
-  version: "4.0.0"
+  version: "4.2.0"
 });
 server.registerResource(
   "Customer Simulator One-Way Mirror Dashboard",
   APP_URI,
   {
-    description: "Interactive One-Way Mirror live view: left pane shows the blindfolded Customer Actor's screenshot, latent state, raw think-aloud & Frustration/Trust/Value gauges; right pane shows hidden Observer telemetry, mental-model probes, workarounds, realism audit & A/B diffs.",
+    description: "Interactive One-Way Mirror live view (v4.2): left pane shows the blindfolded Customer Actor's screenshot, latent state, raw think-aloud & Frustration/Trust/Value gauges; right pane shows hidden Observer telemetry, 4-category feedback filters (UI & Navigation, Copywriting, Features, Workflow X\u2192Y\u2192Z), live Safety Lock shield (SAFETY-NNN), mental-model probes, workarounds, realism audit & A/B diffs.",
     mimeType: APP_MIME,
     _meta: {
       ui: {
@@ -22141,8 +22141,8 @@ server.registerTool(
 server.registerTool(
   "cs_model_status",
   {
-    title: "Check or Start Local CustomerVLM Daemon",
-    description: "Check whether the local Apple MLX CustomerVLM-7B (+ SITAlign decoder) daemon is running. Optionally auto-starts it or warms up weights.",
+    title: "Check or Start Local CustomerVLM-v4.2 Daemon",
+    description: "Check whether the local Apple MLX CustomerVLM-v4.2 (Exact QR-SVD LoRA soup + SITAlign + cognitive bounds) daemon is running. Optionally auto-starts it or warms up weights.",
     inputSchema: {
       autoStart: external_exports.boolean().optional().describe("If true, spawn local MLX daemon automatically if .venv is installed."),
       warmup: external_exports.boolean().optional().describe("If true, trigger model weight warmup after confirming the daemon is up.")
@@ -22168,11 +22168,20 @@ server.registerTool(
   "cs_init_session",
   {
     title: "Initialize Customer Simulation Session",
-    description: "Initialize a live Customer Simulator session directory, build the ownership-blind PERSONA_MEMORY.md card (optionally ingesting real support tickets/reviews via groundingFile), and register it with the One-Way Mirror dashboard.",
+    description: "Initialize a live Customer Simulator session directory with fail-closed safety guardrails (allowlist-only email, no payments/deletions/code edits, host lock), build the ownership-blind PERSONA_MEMORY.md card (optionally ingesting real support tickets/reviews via groundingFile), and register it with the One-Way Mirror dashboard.",
     inputSchema: {
       outDir: external_exports.string().describe("Directory where session.json, PERSONA_MEMORY.md, and screenshots/ will be stored."),
       url: external_exports.string().describe("Target web app URL."),
-      preset: external_exports.enum(["signup", "full-suite", "panel", "ab-test", "single-feature", "mobile-customer", "return-visit"]).default("signup"),
+      preset: external_exports.enum([
+        "feedback-audit",
+        "signup",
+        "full-suite",
+        "panel",
+        "ab-test",
+        "single-feature",
+        "mobile-customer",
+        "return-visit"
+      ]).default("feedback-audit"),
       viewport: external_exports.string().default("1440x900"),
       personaName: external_exports.string().describe("Customer persona name (e.g., Maya Chen)."),
       personaRole: external_exports.string().describe("Customer day job & archetype (e.g., Busy Solo Studio Owner - Skimmer)."),
@@ -22283,8 +22292,8 @@ server.registerTool(
 server.registerTool(
   "cs_actor_step",
   {
-    title: "Run One Blindfolded Customer Actor Step (Local CustomerVLM)",
-    description: "Send ONLY the above-the-fold screenshot PNG, PERSONA_MEMORY.md, and plain-English mission to the local Apple MLX CustomerVLM-7B (+ SITAlign satisficing decoder). NEVER pass DOM trees, HTTP status codes, console errors, or codebase knowledge. Falls back cleanly to isolated customer-actor subagent instructions if MLX daemon is unavailable.",
+    title: "Run One Blindfolded Customer Actor Step (Local CustomerVLM-v4.2)",
+    description: "Send ONLY the above-the-fold screenshot PNG, PERSONA_MEMORY.md, and plain-English mission to the local Apple MLX CustomerVLM-v4.2 (Exact QR-SVD LoRA soup + SITAlign + cognitive bounds), then validate the proposed nextAction against the session's fail-closed SafetyPolicy before returning. NEVER pass DOM trees, HTTP status codes, console errors, or codebase knowledge. Falls back cleanly to isolated customer-actor subagent instructions if MLX daemon is unavailable.",
     inputSchema: {
       sessionFile: external_exports.string().describe("Path to active session.json."),
       screenshotPath: external_exports.string().describe("Absolute path to the above-the-fold viewport screenshot PNG."),
@@ -22442,8 +22451,8 @@ server.registerTool(
 server.registerTool(
   "cs_log_observation",
   {
-    title: "Log Observer Finding, Mission, Turn, Scores, or Render Report",
-    description: "Persist structured Observer telemetry to session-ledger.mjs (start-mission, log-note, log-turn, log-service, set-scores, render-report, validate) so the live One-Way Mirror dashboard stays synchronized.",
+    title: "Log Observer Finding, Mission, Turn, Safety Block, Scores, or Render Report",
+    description: "Persist structured Observer telemetry to session-ledger.mjs (start-mission, log-note, log-turn, log-safety-block, log-service, set-scores, render-report including FEEDBACK_BY_CATEGORY.md, validate) so the live One-Way Mirror dashboard stays synchronized.",
     inputSchema: {
       command: external_exports.enum([
         "start-mission",

@@ -1,10 +1,11 @@
 """
-Local Apple Silicon MLX CustomerVLM-7B Server (FastAPI).
+Local Apple Silicon MLX CustomerVLM-v4.2 Server (FastAPI).
 
 Runs 100% locally on 127.0.0.1:8787 (32 GB Apple Silicon M-series recommended).
 Exposes strict blindfolded Actor endpoints backed by Qwen2.5-VL-7B-Instruct-4bit
-(+ optional trained Psych-101/WildChat/HumanLM/DPO LoRA adapters) and our custom
-SITAlign satisficing decoder + token-level anti-assistant logit suppression.
++ lossless 154 MB rank-32 Exact QR-SVD LoRA soup (customervlm-v3-lora), our
+SITAlign satisficing decoder, CBUS/COGENT cognitive bounds, and fail-closed
+runtime safety guardrails.
 """
 
 from __future__ import annotations
@@ -268,7 +269,7 @@ def build_actor_prompt(req: ActorStepRequest) -> str:
 
 
 def create_app(cfg: ServerConfig) -> FastAPI:
-    app = FastAPI(title="CustomerVLM Local MLX Server", version="4.0.0")
+    app = FastAPI(title="CustomerVLM-v4.2 Local MLX Server", version="4.2.0")
     runtime = CustomerVLMRuntime(cfg)
 
     @app.get("/health")

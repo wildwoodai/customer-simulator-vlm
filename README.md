@@ -4,7 +4,7 @@
 [![Platform: Apple Silicon MLX](https://img.shields.io/badge/Apple%20Silicon-MLX%204--bit%20%2B%20154MB%20LoRA-black)](https://github.com/ml-explore/mlx)
 [![Model Download](https://img.shields.io/badge/Champion-0%20Red%20Flags%20%7C%20PPL%204.88%20%7C%20r__s%20%2B0.844-green)](https://github.com/wildwoodai/customer-simulator-vlm)
 
-An open-source **Antigravity plugin**, **local Apple Silicon vision-language model (`CustomerVLM` lossless 154 MB rank-32 Exact QR-SVD LoRA Soup on `Qwen2.5-VL-7B-Instruct-4bit`)**, and **zero-circular-judge evaluation benchmark (`HumanSim-Bench v1.1`)** that tests websites and web apps the way everyday, non-technical people actually experience them — outputting structured **4-Category Feedback** (**UI & Navigation**, **Copywriting & Directions**, **Missing / Unfound Features**, and **Workflow Expectations: Clicked X → Expected Y → Got Z**) before you ship confusing screens to real customers.
+An open-source **Antigravity plugin (`v4.2`)**, **local Apple Silicon vision-language model (`CustomerVLM-v4.2` lossless 154 MB rank-32 Exact QR-SVD LoRA Soup on `Qwen2.5-VL-7B-Instruct-4bit`)**, **11 fail-closed runtime safety guardrails**, and **zero-circular-judge evaluation benchmark (`HumanSim-Bench v1.1`)** that tests websites and web apps the way everyday, non-technical people actually experience them — outputting structured **4-Category Feedback** (**UI & Navigation**, **Copywriting & Directions**, **Missing / Unfound Features**, and **Workflow Expectations: Clicked X → Expected Y → Got Z**) before you ship confusing screens to real customers.
 
 ---
 
@@ -36,17 +36,18 @@ If you simply paste a screenshot into a standard AI assistant and say *"Pretend 
 
 ---
 
-### 3. How Our Model (`CustomerVLM-v2`) & Benchmark (`HumanSim-Bench`) Work
+### 3. How Our Model (`CustomerVLM-v4.2`) & Benchmark (`HumanSim-Bench`) Work
 
-Instead of relying on a polite prompt alone, we combine **architecture**, **custom local training**, **runtime decoding**, and **honest benchmarking**:
+Instead of relying on a polite prompt alone, we combine **architecture**, **custom local training**, **runtime decoding**, **fail-closed safety guardrails**, and **honest benchmarking**:
 
-1. **The Blindfold ("One-Way Mirror"):** Our simulator splits testing into two separate jobs. Inside Antigravity, the **Observer** drives the browser and watches for code/network errors, while the **Customer Actor (`CustomerVLM-v2`)** is strictly blindfolded — it sees **only the raw pixels of the screenshot**, a short plain-English backstory, and the customer's goal. Zero source code, zero HTML, zero developer hints.
-2. **Private Feeling First, Then Speech & Action:** Before speaking, `CustomerVLM-v2` writes a short private gut reaction (`<latent_state>`), then speaks 1–2 short everyday sentences (`<think_aloud>`), then chooses one visual next move (`<next_action>` — including backing out, calling instead, or closing the tab).
-3. **Trained on Real Human Choices + Clean Everyday Speech + Real UI Screenshots:** Starting from open-weights `Qwen2.5-VL-7B` (running 100% locally on Apple Silicon Macs via Apple MLX — no cloud GPU bill), we fine-tuned `CustomerVLM-v2` in two stages:
-   - **Stage 1 (Multimodal SFT):** Combines empirical human decision-making trials (`Psych-101`), strictly English-cleaned everyday human utterances (`WildChat-1M` — stripped of coding and non-English leaks), and **1,170 screenshot-grounded UI examples** spanning clean pages, dense tech jargon, grayed-out buttons, mobile-clipped buttons, silent saves, and three contrasting everyday personas.
-   - **Stage 2 (Gentle Multimodal DPO):** Teaches the model directly on visual screenshots to prefer candid, first-person human reactions over robotic AI praise, third-person storytelling, and blind task-pushing.
+1. **The Blindfold ("One-Way Mirror"):** Our simulator splits testing into two separate jobs. Inside Antigravity, the **Observer** drives the browser and watches for code/network errors, while the **Customer Actor (`CustomerVLM-v4.2`)** is strictly blindfolded — it sees **only the raw pixels of the screenshot**, a short plain-English backstory, and the customer's goal. Zero source code, zero HTML, zero developer hints.
+2. **Private Feeling First, Then Speech & Action:** Before speaking, `CustomerVLM-v4.2` writes a short private gut reaction (`<latent_state>`), then speaks 1–2 short everyday sentences (`<think_aloud>`), then chooses one visual next move (`<next_action>` — including backing out, calling instead, or closing the tab).
+3. **Trained on Real Human Choices + Clean Everyday Speech + Real UI Screenshots (Exact QR-SVD LoRA Soup):** Starting from open-weights `Qwen2.5-VL-7B-Instruct-4bit` (running 100% locally on Apple Silicon Macs via Apple MLX — no cloud GPU bill), we trained multimodal SFT + DPO + **SPL-DPO** adapters and merged our top specialist checkpoints into a **lossless `154 MB` rank-32 Exact QR-SVD LoRA Soup (`customervlm-v3-lora`, 99.9999% spectral energy retained)**:
+   - **Stage 1 (Multimodal SFT):** Combines empirical human decision-making trials (`Psych-101`), strictly English-cleaned everyday human utterances (`WildChat-1M` — stripped of coding and non-English leaks), and **1,170+ screenshot-grounded UI examples** spanning clean pages, dense tech jargon, grayed-out buttons, mobile-clipped buttons, silent saves, and contrasting everyday personas.
+   - **Stage 2 (Multimodal DPO + SPL-DPO + Exact QR-SVD Soup):** Teaches the model directly on visual screenshots to prefer candid, first-person human reactions over robotic AI praise, eliminates Clean-Screen Over-Skepticism (`0%` Clean FPR) and Survey→UI Drift (`10%`), and avoids the `+0.614` PPL double-4-bit re-quantization penalty.
 4. **SITAlign Anti-Robot Decoding + Bounded Working Memory (`cognitive_bounds.py`):** At inference time, our `SITAlign` decoder suppresses classic AI/UX buzzwords (`"intuitive"`, `"streamlined"`, `"CTA"`, `"modal"`, `"viewport"`) *before* words are sampled and accepts the first realistic reaction ("satisficing"). In parallel, our **CBUS/COGENT Cognitive Bounds** module caps cross-screen working memory to 3–4 propositions with realistic label/number decay (so the Actor forgets exact menu names or order IDs from 3 screens ago, just like real people!) and optionally softens extreme left/right desktop margins for rushed skimmers.
-5. **No AI Grading Its Own Homework (`HumanSim-Bench v1.1`):** Rather than asking another AI *"Does this sound human?"* (which research proves is biased toward its own writing style), our 4-layer benchmark tests **44 pixel-rendered screens** with deterministic math: unseen human-speech perplexity, multi-step visual clickstreams (**HNG**, **Top-10 Transition Jaccard**, **Session Discriminator AUC**, **Step-Count $W_1$**), planted UI defects vs. clean controls, plain-vs-jargon friction drops, **Impostor-Paired Contrast (`IPC`)** real-vs-nonce leakage probes, **Cosmetic Invariance (`S`)**, **Item-Difficulty Spearman ($r_s$)**, order-swapped A/B tests, eigenvalue diversity, and a statistical human-calibration tool (**PPI++**) with Arawjo's $\rho_P^2 \ge 0.40$ & $N_{\text{lab}} \ge 15$ floor and uncalibrated sample-size ceiling ($\hat{\kappa}$).
+5. **11 Fail-Closed Runtime Safety Guardrails (`safety-guard.ts` + `safety_guard.py` + `cs_check_action_safety`):** Every Actor action is checked deterministically in both TypeScript and Python **before** the browser touches the page — blocking unauthorized emails (allowlist-only), payments, deletions, code edits, outbound messages/publishing, account/API-key mutations, legal e-signs, real PII/secrets, CAPTCHA bypasses, and off-domain navigation while preserving the Actor's unfiltered UX intent.
+6. **No AI Grading Its Own Homework (`HumanSim-Bench v1.1`):** Rather than asking another AI *"Does this sound human?"* (which research proves is biased toward its own writing style), our 4-layer benchmark tests **44 pixel-rendered screens** with deterministic math: unseen human-speech perplexity, multi-step visual clickstreams (**HNG**, **Top-10 Transition Jaccard**, **Session Discriminator AUC**, **Step-Count $W_1$**), planted UI defects vs. clean controls, plain-vs-jargon friction drops, **Impostor-Paired Contrast (`IPC`)** real-vs-nonce leakage probes, **Cosmetic Invariance (`S`)**, **Item-Difficulty Spearman ($r_s$)**, order-swapped A/B tests, eigenvalue diversity, and a statistical human-calibration tool (**PPI++**) with Arawjo's $\rho_P^2 \ge 0.40$ & $N_{\text{lab}} \ge 15$ floor and uncalibrated sample-size ceiling ($\hat{\kappa}$).
 
 ---
 
@@ -91,13 +92,23 @@ Antigravity will automatically open the **Customer Mirror** side-pane dashboard,
 
 > **No Apple Silicon Mac?** The plugin automatically falls back to Antigravity's physically isolated read-only `customer-actor` subagent (zero code/DOM access) using your active Antigravity model!
 
+#### Built-In Hard Safety Guardrails (11 Fail-Closed Runtime Protections)
+
+Every simulator run — including testing **logged-in production or staging accounts** — is protected by deterministic, fail-closed safety checks enforced simultaneously in the MCP server (`safety-guard.ts`), local MLX daemon (`safety_guard.py`), `cs_check_action_safety` pre-flight tool, browser driver rules, and live One-Way Mirror **Safety Lock** pill:
+
+1. **No Emails Unless Explicitly Authorized WITH an Approved Allowlist:** Blocked by default (`allowEmail: false`). Even when enabled, **fails closed** unless `approvedEmails` is non-empty AND every recipient matches the allowlist — bulk/broadcast/campaign sends are always blocked.
+2. **Never Pay for Anything (`allowPayments: false`):** Hard-locked against checkout, pay, subscribe, upgrade, card entry, Apple/Google Pay, or billing charges.
+3. **Never Delete Anything (`allowDelete: false`):** Hard-locked against delete, remove, trash, purge, wipe, cancel subscription, close account, revoke keys, or workspace reset.
+4. **Never Modify Any Code (`allowCodeModification: false`):** Strictly zero repo/source edits and zero in-browser custom HTML/CSS/JS injection. Even Phase 4 produces only a read-only `implementation_plan.md` artifact.
+5. **7 Additional Production Protections:** Also hard-blocks **outbound SMS/texts/social posts/webhooks**, **public publishing (`Publish Live` / `Go Live`)**, **account/password/2FA/permission/API-key/OAuth/DNS mutations**, **legally binding e-signatures / refunds / payouts / tax forms**, **real PII/cards/SSNs/live secrets** (synthetic test values only), **off-domain navigation outside `allowedHosts`**, and **CAPTCHA/auth/anti-bot bypasses** (always pauses cleanly for human sign-in handoff on logged-in apps!). Every intercepted action is logged automatically as `SAFETY-NNN` without contaminating the blindfolded Actor.
+
 #### Why Using the Best Available Model Matters (and the "Paradox of Model Scaling")
 
 Inside Antigravity, two models divide the work so each does what it is actually best at:
-- **Your Frontier Antigravity Model (Observer, Browser Driver & Phase 4 Code Planner):** Drives the live browser accurately, enforces the strict code blindfold so zero HTML or developer hints leak to the Actor, catches silent console/network failures behind the scenes, and turns raw customer frustration into clean, accurate code fixes. **Here, using the strongest frontier model available is a massive upgrade.**
-- **Our Specialized, Cognitively Bounded Local Model (`CustomerVLM-v2` Actor):** Research (*CBUS*, *SimBench*) shows a **Paradox of Model Scaling** — when you ask a giant frontier model to role-play a beginner directly, its superhuman reasoning and photographic memory actually *hurt* novice realism. Running `CustomerVLM-v2` locally with bounded working memory + `SITAlign` solves that paradox: it stays genuinely non-technical while catching **83% of planted visual UI bugs** (up from **33%** in early prompt-only versions), cutting unseen human-speech perplexity by more than half (**13.70 → 5.45**), and achieving chance-level session-trajectory realism (**Discriminator AUC = `0.494`**).
+- **Your Frontier Antigravity Model (Observer, Browser Driver & Read-Only Phase 4 Planner):** Drives the live browser accurately, enforces the strict code blindfold and 11 safety guardrails so zero HTML leaks to the Actor and zero destructive actions run, catches silent console/network failures behind the scenes, and turns raw customer frustration into a clean, read-only fix plan. **Here, using the strongest frontier model available is a massive upgrade.**
+- **Our Specialized, Cognitively Bounded Local Model (`CustomerVLM-v4.2` Actor):** Research (*CBUS*, *SimBench*) shows a **Paradox of Model Scaling** — when you ask a giant frontier model to role-play a beginner directly, its superhuman reasoning and photographic memory actually *hurt* novice realism. Running `CustomerVLM-v4.2` locally with bounded working memory + `SITAlign` solves that paradox: it stays genuinely non-technical while achieving **`0` Technical Red Flags**, cutting unseen human-speech perplexity from **`13.70 → 4.88`**, scoring **`+0.875` Jargon − Plain Friction Δ**, **`+0.844` Item-Difficulty Spearman ($r_s$)**, **`0%` Clean FPR**, and **`1.00` Cosmetic Invariance**.
 
-**The payoff of pairing the best frontier model in Antigravity with `CustomerVLM-v2`:**
+**The payoff of pairing the best frontier model in Antigravity with `CustomerVLM-v4.2`:**
 - **Fewer missed bugs:** Weak prompt-only setups miss subtle visual defects like grayed-out buttons and mobile banners covering a Save button. Stronger multimodal models spot them before real users hit them.
 - **Less wasted engineering time:** A stronger frontier Observer/Planner separates real usability blockers from false alarms and maps every confusion point straight to the exact source file and line of code.
 - **More trustworthy before/after checks:** Running blinded A/B tests with strong models eliminates position bias (`100%` order-consistent accuracy across swapped left/right screens).
@@ -228,12 +239,12 @@ customer-simulator/
 ├── plugin.json                     # Antigravity plugin manifest
 ├── mcp_config.json                 # MCP server & side-pane registration
 ├── agents/                         # Physically isolated customer-actor & critic subagents
-├── mcp-app/                        # TypeScript MCP server + One-Way Mirror dashboard UI
-├── skills/customer-simulator/      # /customer-simulator v4.0 skill, presets & modules
+├── mcp-app/                        # TypeScript MCP server, fail-closed safety-guard.ts & One-Way Mirror UI
+├── skills/customer-simulator/      # /customer-simulator v4.2 skill, 8 presets (incl. feedback-audit) & modules
 └── model/
-    ├── customerlm/                 # Local MLX FastAPI server, SITAlign, cognitive_bounds.py & RoPE patch
+    ├── customerlm/                 # Local MLX FastAPI server, SITAlign, cognitive_bounds.py & safety_guard.py
     ├── data/                       # Psych-101, clean WildChat & disjoint multimodal UI builder
-    ├── train/                      # Local MLX 4-bit QLoRA SFT & Multimodal DPO trainers
+    ├── train/                      # Local MLX 4-bit QLoRA SFT, DPO/SPL-DPO & Exact QR-SVD lora_soup.py
     ├── scripts/                    # GitHub Release sharder & SHA-256 model downloader
     └── benchmark/                  # HumanSim-Bench v1.1 (4 layers, 44 PNGs, IPC, PPI++, JSON results)
 ```

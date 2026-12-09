@@ -1,11 +1,12 @@
 {
   "name": "customer-simulator",
   "displayName": "Customer Simulator",
-  "version": "4.0.0",
-  "description": "High-realism human customer simulation for web apps: Gemini acts as Silent Observer & Browser Driver while a blindfolded local Apple MLX CustomerVLM-7B (with Psych-101, WildChat, HumanLM latent states & SITAlign satisficing decoding) — or an isolated read-only subagent fallback — tests your product live inside an interactive One-Way Mirror MCP App side pane.",
+  "version": "4.2.0",
+  "description": "High-realism human customer simulator for web apps with built-in fail-closed safety guardrails: Gemini acts as Silent Observer & Browser Driver while a blindfolded local Apple MLX CustomerVLM-v4.2 (lossless 154 MB Exact QR-SVD LoRA soup on Qwen2.5-VL-7B with SITAlign satisficing decoding & cognitive bounds — 0 benchmark red flags, 4.88 OOD PPL) or an isolated read-only subagent tests your app live in the One-Way Mirror side pane. Outputs structured 4-category feedback (UI & Navigation, Copywriting, Missing/Unfound Features, and Workflow X→Y→Z mismatches) while hard-blocking unauthorized emails (allowlist-only), payments, deletions, code edits, and off-domain actions.",
   "suggestedPrompts": [
+    "Run /customer-simulator feedback-audit on my app for structured UI, copywriting, missing-feature, and workflow (X→Y→Z) feedback",
+    "Run /customer-simulator feedback-audit panel on my app with 3 contrasting everyday customers in the One-Way Mirror dashboard",
     "Run /customer-simulator signup on my app and open the One-Way Mirror dashboard",
-    "Run /customer-simulator full-suite using local CustomerVLM and map every mental-model mismatch and workaround to a fix plan",
     "Run /customer-simulator ab-test comparing my current build against the redesign"
   ],
   "author": {

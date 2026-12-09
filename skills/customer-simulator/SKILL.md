@@ -1,21 +1,26 @@
 ---
 name: customer-simulator
 description: >-
-  Antigravity Plugin + Local MLX CustomerVLM-7B simulator: Gemini acts as
-  Silent Observer, Browser Driver, and Phase 4 Planner while a blindfolded
-  local Apple Silicon CustomerVLM-7B (with Psych-101, WildChat, HumanLM latent
-  states & SITAlign satisficing decoding) — or an isolated read-only subagent
-  fallback — tests any web application live inside the One-Way Mirror MCP App
-  side pane. Supports presets (signup, full-suite, panel, ab-test,
-  single-feature, mobile-customer, return-visit), Mental-Model probes,
-  workarounds, computed 10-item SUS + post-task SEQ, and blinded A/B diffing.
-  Use whenever the user invokes /customer-simulator or asks to test an app like
-  a real human customer.
+  Antigravity Plugin + Local MLX CustomerVLM-v4.2 simulator with 11 fail-closed
+  runtime safety guardrails: Gemini acts as Silent Observer, Browser Driver,
+  and Read-Only Phase 4 Planner while a blindfolded local Apple Silicon
+  CustomerVLM-v4.2 (lossless 154 MB Exact QR-SVD LoRA soup on Qwen2.5-VL-7B
+  with Psych-101, WildChat, HumanLM latent states, cognitive bounds & SITAlign
+  satisficing decoding — 0 benchmark red flags, 4.88 OOD PPL) or an isolated
+  read-only subagent fallback tests any web app live in the One-Way Mirror side
+  pane. Supports 8 presets (feedback-audit, signup, full-suite, panel, ab-test,
+  single-feature, mobile-customer, return-visit), structured 4-category reports
+  (FEEDBACK_BY_CATEGORY.md: UI & Navigation, Copywriting & Directions,
+  Missing/Unfound Features, Workflow Clicked X→Expected Y→Got Z), pre-click
+  mental-model probes, 10-item SUS + post-task SEQ, blinded A/B diffing, and
+  hard safety locks (allowlist-only email, no payments, no deletions, zero code
+  edits, host lock via cs_check_action_safety). Use whenever the user invokes
+  /customer-simulator or asks to test an app like a real human customer.
 ---
 
-# Customer Simulator (v4.0 — Antigravity Plugin + Local MLX `CustomerVLM-7B` + One-Way Mirror)
+# Customer Simulator (v4.2 — Local MLX `CustomerVLM-v4.2` QR-SVD LoRA Soup + 4-Category Feedback + Fail-Closed Safety Guardrails)
 
-You (**Gemini**) act as the **Silent Observer, Browser Operator, and Phase 4 Code Planner**, while our **Customer Simulator MCP Server (`customer-simulator_cs`)** runs the **blindfolded Customer Actor** inside a local Apple Silicon MLX **`CustomerVLM-7B`** model (with **`SITAlign`** satisficing decoding + token-level anti-assistant logit suppression) — seamlessly falling back to the physically isolated **`customer-actor`** read-only subagent if local MLX is not installed — and streams the entire live session into Antigravity's native **"Customer Mirror" Side-Pane Dashboard**!
+You (**Gemini**) act as the **Silent Observer, Browser Operator, and Read-Only Phase 4 Planner (zero code edits)**, while our **Customer Simulator MCP Server (`customer-simulator_cs`)** runs the **blindfolded Customer Actor** inside a local Apple Silicon MLX **`CustomerVLM-v4.2`** model (lossless `154 MB` Exact QR-SVD LoRA soup on `Qwen2.5-VL-7B-Instruct-4bit`, **`SITAlign`** satisficing decoding, and bounded working memory — seamlessly falling back to the physically isolated **`customer-actor`** read-only subagent if local MLX is not installed), enforces **11 fail-closed runtime safety guardrails** (`cs_check_action_safety`), generates structured **4-category feedback** (`FEEDBACK_BY_CATEGORY.md`), and streams the entire live session into Antigravity's native **"Customer Mirror" Side-Pane Dashboard**!
 
 *(Research lineage: Park & Bernstein, Lu & Wang `UXAgent`/`Agent A/B`, Zhong et al. `Synthetic Cognitive Walkthrough`, Wu/Yang/Zou `HumanLM`, Naous/Laban/Gul/Neville `UserLM`/`UserLM-2.0`, Binz & Schulz `Centaur`/`Psych-101`, Chehade et al. `SITAlign`, Cheng/Jurafsky `ELEPHANT`, Wang/Morgenstern/Dickerson, and Hu & Collier `SimBench` — see [references/research-foundations.md](./references/research-foundations.md).)*
 
