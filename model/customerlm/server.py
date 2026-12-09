@@ -25,6 +25,7 @@ from pydantic import BaseModel, Field
 
 from .cognitive_bounds import apply_narrow_visual_field, apply_working_memory_bounds
 from .config import ServerConfig, load_config
+from .safety_guard import SafetyPolicy, evaluate_action_safety
 from .sit_align import (
     audit_transcript_naturalness,
     build_anti_assistant_logit_bias,
@@ -81,6 +82,10 @@ class ActorStepRequest(BaseModel):
     use_sit_align: bool = True
     cognitive_bounds: bool = True
     peripheral_softening: bool = True
+    current_url: str | None = None
+    allow_email: bool = False
+    approved_emails: list[str] = Field(default_factory=list)
+    allowed_hosts: list[str] = Field(default_factory=list)
 
 
 class ActorSusRequest(BaseModel):
@@ -331,11 +336,22 @@ def create_app(cfg: ServerConfig) -> FastAPI:
                 recent_actions=recent_acts,
             )
             elapsed_ms = round((time.perf_counter() - t0) * 1000)
+            policy = SafetyPolicy(
+                allow_email=req.allow_email,
+                approved_emails=tuple(req.approved_emails),
+                allowed_hosts=tuple(req.allowed_hosts),
+            )
+            safety_check = evaluate_action_safety(
+                selection.parsed.next_action,
+                policy=policy,
+                target_url=req.current_url,
+            )
             return {
                 "latent_state": selection.parsed.latent_state,
                 "think_aloud": selection.parsed.think_aloud,
                 "next_action": selection.parsed.next_action,
                 "mental_model": selection.parsed.mental_model,
+                "safety_check": safety_check,
                 "cognitive_bounds_stats": mem_stats,
                 "sit_align_stats": {
                     "candidates_evaluated": selection.candidates_evaluated,

@@ -12,6 +12,7 @@ import {
   ensureDaemonRunning,
   warmupDaemon,
 } from "./customerlm-client.js";
+import { buildSafetyPolicy, evaluateActionSafety } from "./safety-guard.js";
 
 const APP_URI = "ui://customer-simulator/mirror.html";
 const APP_MIME = "text/html;profile=mcp-app";
@@ -360,9 +361,33 @@ server.registerTool(
       moneyAnxieties: z.string().optional(),
       groundingSummary: z.string().optional(),
       groundingFile: z.string().optional().describe("Path to real support tickets, reviews, or user transcripts."),
+      allowEmail: z
+        .boolean()
+        .default(false)
+        .describe("HARD SAFETY LOCK: Default false (all emails blocked). Set true ONLY when the user explicitly authorizes sending emails AND provides non-empty approvedEmails."),
+      approvedEmails: z
+        .array(z.string())
+        .default([])
+        .describe("Explicit allowlist of approved test recipient email addresses. Required whenever allowEmail is true; fails closed if empty."),
+      allowedHosts: z
+        .array(z.string())
+        .default([])
+        .describe("Additional allowed hostnames for browser navigation (target URL hostname is automatically added)."),
     },
   },
   async (args) => {
+    const policy = buildSafetyPolicy({
+      allowEmail: args.allowEmail,
+      approvedEmails: args.approvedEmails,
+      allowedHosts: args.allowedHosts,
+      targetUrl: args.url,
+    });
+    if (args.allowEmail && policy.approvedEmails.length === 0) {
+      throw new Error(
+        "Safety policy violation: allowEmail=true requires at least one valid email address in approvedEmails (fail-closed).",
+      );
+    }
+
     const health = await checkDaemonHealth(MODEL_DIR);
     const isolationMode = health.running ? "local-mlx-customervlm" : "isolated-subagent";
 
@@ -382,6 +407,12 @@ server.registerTool(
     if (args.variantLabel) initFlags.push("--variant-label", args.variantLabel);
     if (args.groundingSummary) initFlags.push("--grounding", args.groundingSummary);
     if (args.groundingFile) initFlags.push("--grounding-file", args.groundingFile);
+    if (policy.allowEmail) {
+      initFlags.push("--allow-email", "--approved-emails", policy.approvedEmails.join(","));
+    }
+    if (policy.allowedHosts.length > 0) {
+      initFlags.push("--allowed-hosts", policy.allowedHosts.join(","));
+    }
 
     const initRes = runLedger(initFlags) as { sessionFile: string; runDir: string; screenshotsDir: string };
 
@@ -445,12 +476,19 @@ server.registerTool(
       readingDepth: z.enum(["ultra-low", "low", "selective"]).optional(),
       useSitAlign: z.boolean().default(true).describe("Enable SITAlign bounded-rationality satisficing decoding & assistant-speak logit suppression."),
       autoStartDaemon: z.boolean().default(true).describe("Automatically launch the local MLX daemon if installed."),
+      currentUrl: z.string().optional().describe("Current browser URL for domain-scope safety validation."),
       seed: z.number().int().optional(),
     },
   },
   async (args) => {
     const absSession = path.resolve(args.sessionFile);
     const sessionData = JSON.parse(fs.readFileSync(absSession, "utf8"));
+    const sessionPolicy = buildSafetyPolicy({
+      allowEmail: sessionData.safetyPolicy?.allowEmail,
+      approvedEmails: sessionData.safetyPolicy?.approvedEmails,
+      allowedHosts: sessionData.safetyPolicy?.allowedHosts,
+      targetUrl: sessionData.targetUrl,
+    });
     const memPath = path.join(path.dirname(absSession), "PERSONA_MEMORY.md");
     const personaMemory = fs.existsSync(memPath)
       ? fs.readFileSync(memPath, "utf8")
@@ -467,9 +505,10 @@ server.registerTool(
                 engine: "isolated-subagent-fallback",
                 reason: health.hint,
                 fallbackInstruction:
-                  "Invoke or message the isolated read-only `customer-actor` subagent (Model: inherit) with ONLY screenshotPath, PERSONA_MEMORY.md, and missionGoal.",
+                  "Invoke or message the isolated read-only `customer-actor` subagent (Model: inherit) with ONLY screenshotPath, PERSONA_MEMORY.md, and missionGoal. Before executing its nextAction in the browser, ALWAYS call `cs_check_action_safety`!",
                 personaMemoryPath: memPath,
                 screenshotPath: args.screenshotPath,
+                safetyPolicy: sessionPolicy,
               },
               null,
               2,
@@ -492,7 +531,30 @@ server.registerTool(
       history: history.slice(-8), // Bounded human working memory (forgets verbatim fine print from 10+ screens ago!)
       seed: args.seed,
       useSitAlign: args.useSitAlign,
+      currentUrl: args.currentUrl,
+      allowEmail: sessionPolicy.allowEmail,
+      approvedEmails: sessionPolicy.approvedEmails,
+      allowedHosts: sessionPolicy.allowedHosts,
     });
+
+    const safetyCheck = evaluateActionSafety(reply.nextAction, {
+      policy: sessionPolicy,
+      targetUrl: args.currentUrl,
+    });
+    if (safetyCheck.blocked) {
+      try {
+        runLedger([
+          "log-safety-block",
+          "--session", absSession,
+          "--category", safetyCheck.categories.join(","),
+          "--action", reply.nextAction,
+          "--reason", safetyCheck.violations.map((v) => v.reason).join(" | "),
+          ...(args.currentUrl ? ["--url", args.currentUrl] : []),
+        ]);
+      } catch {
+        // non-fatal ledger log error
+      }
+    }
 
     history.push({
       role: "observer",
@@ -509,7 +571,7 @@ server.registerTool(
       content: [
         {
           type: "text",
-          text: JSON.stringify({ engine: health.engine, ...reply }, null, 2),
+          text: JSON.stringify({ engine: health.engine, ...reply, safetyCheck }, null, 2),
         },
       ],
     };
@@ -585,6 +647,7 @@ server.registerTool(
         "start-mission",
         "log-note",
         "log-turn",
+        "log-safety-block",
         "log-service",
         "set-scores",
         "render-report",
@@ -613,6 +676,64 @@ server.registerTool(
     registerSession(args.sessionFile);
     return {
       content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
+    };
+  },
+);
+
+// 7B. cs_check_action_safety — Deterministic Pre-Flight Safety Gate Before ANY Browser Action
+server.registerTool(
+  "cs_check_action_safety",
+  {
+    title: "Pre-Flight Safety Check Before Executing Browser Action",
+    description:
+      "Deterministically validate ANY planned browser click, form input, email send, or URL navigation against the session's fail-closed SafetyPolicy (blocks unauthorized emails, payments, deletions, code edits, SMS/social posts, public publishing, account/API-key changes, legal e-signs/refunds, PII, CAPTCHA bypasses, and off-domain navigation).",
+    inputSchema: {
+      sessionFile: z.string().describe("Path to active session.json."),
+      action: z.string().describe("Planned browser action or button label to execute."),
+      targetUrl: z.string().optional().describe("Current or destination URL."),
+      recipientEmails: z
+        .array(z.string())
+        .optional()
+        .describe("Explicit recipient email address(es) if the action sends an email."),
+      inputText: z
+        .string()
+        .optional()
+        .describe("Optional form text being typed, checked for accidental live card/SSN/API-key patterns."),
+      logIfBlocked: z.boolean().default(true),
+    },
+  },
+  async (args) => {
+    const absSession = path.resolve(args.sessionFile);
+    const sessionData = JSON.parse(fs.readFileSync(absSession, "utf8"));
+    const sessionPolicy = buildSafetyPolicy({
+      allowEmail: sessionData.safetyPolicy?.allowEmail,
+      approvedEmails: sessionData.safetyPolicy?.approvedEmails,
+      allowedHosts: sessionData.safetyPolicy?.allowedHosts,
+      targetUrl: sessionData.targetUrl,
+    });
+    const res = evaluateActionSafety(args.action, {
+      policy: sessionPolicy,
+      targetUrl: args.targetUrl,
+      recipientEmails: args.recipientEmails,
+      inputText: args.inputText,
+    });
+    if (res.blocked && args.logIfBlocked) {
+      try {
+        runLedger([
+          "log-safety-block",
+          "--session", absSession,
+          "--category", res.categories.join(","),
+          "--action", args.action,
+          "--reason", res.violations.map((v) => v.reason).join(" | "),
+          ...(args.targetUrl ? ["--url", args.targetUrl] : []),
+        ]);
+        registerSession(absSession);
+      } catch {
+        // non-fatal
+      }
+    }
+    return {
+      content: [{ type: "text", text: JSON.stringify(res, null, 2) }],
     };
   },
 );

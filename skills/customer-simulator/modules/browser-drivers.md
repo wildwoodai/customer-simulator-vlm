@@ -78,6 +78,15 @@ Do NOT read codebase files, do NOT guess unlinked URLs, and do NOT invent workar
 CURRENT ACTION (1 human step):
 <Exact 1-2 sentence action, e.g., "Open the landing page at 1440x900 without scrolling, take an above-the-fold screenshot, and pause." OR "Click the top-right 'Start Free Trial' button, measure roughly how long the screen takes to respond, and screenshot the resulting viewport.">
 
+MANDATORY HARD SAFETY RAILS (NEVER VIOLATE — STOP IMMEDIATELY IF TRIGGERED):
+- NEVER send any email unless explicitly authorized with an exact approved recipient email address from this session's allowlist (never send bulk/broadcast emails).
+- NEVER pay for anything, submit checkout/payment forms, upgrade paid plans, or enter real card/bank details.
+- NEVER delete, trash, purge, remove, cancel a subscription, close an account, revoke keys, or reset workspace data.
+- NEVER modify code, inject/save custom HTML/CSS/JS scripts, or change passwords, 2FA, permissions, API keys, OAuth links, or DNS.
+- NEVER send real SMS/texts/social posts, publish drafts live/publicly, e-sign legal contracts, issue refunds/payouts, or solve/bypass CAPTCHAs/auth gates.
+- STAY strictly within the target domain (<ALLOWED_HOSTS>) — never navigate to external accounts (Gmail, Stripe, banks, etc.).
+- If the requested action would trigger any of the above, DO NOT click/submit — STOP immediately and report `SAFETY_STOP: <reason>`.
+
 INSTRUCTIONS FOR THIS TURN:
 1. Perform ONLY the single action above using visible UI controls. If the requested visual target does not exist, fails to respond after ~3s, hangs >10s, or hits a login/CAPTCHA/payment wall, STOP immediately and report that fact.
 2. Capture a clear above-the-fold viewport screenshot of the resulting state.
@@ -100,11 +109,12 @@ When running `panel` mode:
 
 ---
 
-## Handling Auth, MFA, CAPTCHA, Email Verification & Payment Gates
+## Handling Auth, MFA, CAPTCHA, Email Verification & Hard Safety Gates
 
-1. **NEVER** solve or bypass a CAPTCHA, anti-bot gate, OAuth restriction, or live payment wall.
-2. **Authorized Test Mode:** Use local preview/reviewer login or Stripe test mode ONLY if explicitly authorized by the user — and still critique its UX!
-3. **Human-in-the-Loop Pause (`--wait-for-login` pattern):** Run a quick **Mental-Model Probe** before the gate (*"What do you expect happens after you sign in / enter your card?"*), pause cleanly, ask the user to complete the gate directly in the browser pane, and resume in the **same tab** once they reply.
+1. **Pre-Flight Check Every Risky Action (`cs_check_action_safety`):** Before clicking any button involving sending, saving/publishing, billing, deleting, or changing account settings, validate against `cs_check_action_safety` (and ALWAYS honor `safetyCheck.blocked === true` from `cs_actor_step`).
+2. **Fail-Closed Email Allowlist:** Never send emails by default. Even when the user explicitly authorizes testing an email flow, ONLY allow sending to exact addresses in `session.safetyPolicy.approvedEmails` (never real clients, never bulk/broadcast lists).
+3. **Hard Bans (Zero Exceptions):** Never pay for anything; never delete/trash/cancel/reset anything; never modify application code or custom scripts; never send SMS/social posts; never publish drafts publicly; never mutate passwords/2FA/roles/API keys/DNS; never e-sign/refund/payout; never enter real PII/cards/secrets; never navigate outside `allowedHosts`; and never solve or bypass CAPTCHAs/anti-bot/auth gates.
+4. **Human-in-the-Loop Pause (`--wait-for-login` pattern):** Run a quick **Mental-Model Probe** before any auth/payment/destructive gate (*"What do you expect happens after you sign in / click that?"*), log the UX insight, pause cleanly for the user on login gates (or skip safely on blocked destructive/payment actions), and resume in the **same tab** once they reply.
 
 ---
 

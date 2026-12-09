@@ -604,13 +604,47 @@ function cmdInit(flags) {
     groundingFileInfo = ingestGroundingFile(flags["grounding-file"], outDir);
   }
 
+  const allowEmailRequested = flags["allow-email"] === true || String(flags["allow-email"] || "").toLowerCase() === "true";
+  const approvedEmails = String(flags["approved-emails"] || "")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter((e) => /^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$/.test(e));
+  if (allowEmailRequested && approvedEmails.length === 0) {
+    fail(
+      'Safety policy error: --allow-email requires at least one valid address in --approved-emails "<a@example.com,b@example.com>" (fail-closed).',
+    );
+  }
+  const hostSet = new Set();
+  try {
+    const h = new URL(String(flags.url)).hostname.toLowerCase();
+    if (h) hostSet.add(h);
+  } catch {
+    // ignore relative/non-standard URLs
+  }
+  for (const rawH of String(flags["allowed-hosts"] || "").split(",")) {
+    const cleaned = rawH.trim().toLowerCase().replace(/^https?:\/\//, "").split("/")[0].split(":")[0];
+    if (cleaned) hostSet.add(cleaned);
+  }
+  const safetyPolicy = {
+    allowEmail: allowEmailRequested && approvedEmails.length > 0,
+    approvedEmails: [...new Set(approvedEmails)].sort(),
+    allowPayments: false,
+    allowDelete: false,
+    allowCodeModification: false,
+    allowOutboundComms: false,
+    allowPublicPublish: false,
+    allowAccountSecurityMutations: false,
+    allowLegalFinancialCommitments: false,
+    allowedHosts: [...hostSet],
+  };
+
   const startedAt = nowIso();
   const sessionFile = path.join(outDir, "session.json");
   const notesFile = path.join(outDir, "CUSTOMER_NOTES.md");
 
   const session = {
     schemaVersion: 3,
-    skillVersion: "3.1",
+    skillVersion: "3.2",
     startedAt,
     updatedAt: startedAt,
     preset,
@@ -624,6 +658,8 @@ function cmdInit(flags) {
     groundingFile: groundingFileInfo ? groundingFileInfo.savedTo : "",
     personaCardFile: "",
     modules,
+    safetyPolicy,
+    safetyEvents: [],
     meters: {
       patienceBudget,
       frustrationThreshold: patienceBudget,
@@ -1107,6 +1143,36 @@ function cmdLogTurn(flags) {
   );
 }
 
+function cmdLogSafetyBlock(flags) {
+  const { abs, data } = loadSession(flags.session);
+  if (!Array.isArray(data.safetyEvents)) data.safetyEvents = [];
+  const category = String(flags.category || "SAFETY_POLICY_BLOCKED").trim();
+  const action = String(flags.action || "").trim();
+  const reason = String(flags.reason || "").trim();
+  if (!action) fail('log-safety-block requires --action "<blocked action>"');
+  if (!reason) fail('log-safety-block requires --reason "<policy reason>"');
+  const id = `SAFETY-${String(data.safetyEvents.length + 1).padStart(3, "0")}`;
+  const ev = {
+    id,
+    timestamp: nowIso(),
+    missionId: String(flags.mission || data.activeMissionId || "").trim(),
+    category,
+    action,
+    reason,
+    url: String(flags.url || "").trim(),
+  };
+  data.safetyEvents.push(ev);
+  saveSession(abs, data);
+
+  const notesFile = path.join(path.dirname(abs), "CUSTOMER_NOTES.md");
+  fs.appendFileSync(
+    notesFile,
+    `> **🛡️ [${ev.id}] HARD SAFETY BLOCK (\`${ev.category}\`) — NOT EXECUTED:** Attempted action \`${ev.action}\` · Reason: ${ev.reason}${ev.url ? ` · URL: ${ev.url}` : ""}\n\n`,
+    "utf8",
+  );
+  console.log(JSON.stringify({ status: "safety_blocked_logged", event: ev }, null, 2));
+}
+
 function cmdLogService(flags) {
   const { abs, data } = loadSession(flags.session);
   const service = String(flags.service || "").trim();
@@ -1470,9 +1536,46 @@ function cmdRenderReport(flags) {
   }
   md.push("");
 
+  const safetyEvents = Array.isArray(data.safetyEvents) ? data.safetyEvents : [];
+  const sp = data.safetyPolicy || {
+    allowEmail: false,
+    approvedEmails: [],
+    allowPayments: false,
+    allowDelete: false,
+    allowCodeModification: false,
+    allowOutboundComms: false,
+    allowPublicPublish: false,
+    allowAccountSecurityMutations: false,
+    allowLegalFinancialCommitments: false,
+    allowedHosts: [],
+  };
+  const emailPolicyLabel =
+    sp.allowEmail && Array.isArray(sp.approvedEmails) && sp.approvedEmails.length > 0
+      ? `ALLOWLIST ONLY (${sp.approvedEmails.join(", ")})`
+      : "BLOCKED (default fail-closed)";
+  const safetyMd = [
+    `## Safety Guardrails & Compliance Audit`,
+    `- **Emails:** \`${emailPolicyLabel}\` · **Payments:** \`BLOCKED\` · **Deletions:** \`BLOCKED\` · **Code Modifications:** \`BLOCKED\``,
+    `- **SMS/Social/Webhooks:** \`BLOCKED\` · **Public Publishing:** \`BLOCKED\` · **Account/Security/API Keys:** \`BLOCKED\` · **Legal/Refunds/E-Sign:** \`BLOCKED\``,
+    `- **Allowed Host Scope:** ${Array.isArray(sp.allowedHosts) && sp.allowedHosts.length ? sp.allowedHosts.map((h) => `\`${h}\``).join(", ") : "_Target origin only_"}`,
+    `- **Intercepted Unsafe Actions (Prevented Before Execution):** **${safetyEvents.length}**`,
+    "",
+  ];
+  if (safetyEvents.length > 0) {
+    safetyMd.push("| ID | Policy Category | Intercepted Action (NOT Executed) | Reason | URL |");
+    safetyMd.push("|---|---|---|---|---|");
+    for (const ev of safetyEvents) {
+      safetyMd.push(
+        `| \`${ev.id}\` | \`${ev.category}\` | ${escapeTable(ev.action)} | ${escapeTable(ev.reason)} | ${escapeTable(ev.url || "—")} |`,
+      );
+    }
+    safetyMd.push("");
+  }
+
   md.push("## 2B. Structured Customer Feedback by Category (A · UI / B · Copywriting / C · Features / D · Workflow X→Y→Z)");
   md.push("");
   md.push(categorized.markdown);
+  md.push(safetyMd.join("\n"));
 
   md.push("## 3. Abandonment & Churn Points — Where a Real Customer Walks Away");
   if (churns.length === 0) {
@@ -1620,6 +1723,7 @@ function cmdRenderReport(flags) {
     `- **Simulated Persona:** ${data.persona} · **Viewport:** \`${data.viewport || "1440x900"}\``,
     `- **Full Report:** [CUSTOMER_SIMULATION_REPORT.md](${toFileUrl(outPath)})`,
     "",
+    safetyMd.join("\n"),
     categorized.markdown,
   ].join("\n");
   fs.writeFileSync(categoryOutPath, `${catDoc}\n`, "utf8");
@@ -2566,6 +2670,8 @@ if (flags["self-test"] || cmd === "self-test") {
   cmdLogNote(flags);
 } else if (cmd === "log-turn") {
   cmdLogTurn(flags);
+} else if (cmd === "log-safety-block") {
+  cmdLogSafetyBlock(flags);
 } else if (cmd === "log-service") {
   cmdLogService(flags);
 } else if (cmd === "set-scores") {

@@ -458,6 +458,16 @@ function render() {
     ? `<span class="pill ok">MLX CustomerVLM · ${esc(d.modelId || "ready")}${d.sitAlignEnabled ? " · SITAlign" : ""}</span>`
     : `<span class="pill warn">Isolated Subagent Fallback (MLX offline)</span>`;
 
+  const sp = currentState.session?.safetyPolicy;
+  const safetyBlocks: any[] = Array.isArray(currentState.session?.safetyEvents) ? currentState.session.safetyEvents : [];
+  const emailTag =
+    sp?.allowEmail && Array.isArray(sp?.approvedEmails) && sp.approvedEmails.length > 0
+      ? `Email: ${sp.approvedEmails.length} approved`
+      : "No Email";
+  const safetyPill = currentState.session
+    ? `<span class="pill ${safetyBlocks.length > 0 ? "warn" : "ok"}" title="Hard fail-closed safety guardrails active">Safety Lock: ${esc(emailTag)} · No Pay · No Delete · No Code${safetyBlocks.length > 0 ? ` · ${safetyBlocks.length} blocked` : ""}</span>`
+    : `<span class="pill ok">Safety Lock Ready (No Email · No Pay · No Delete · No Code)</span>`;
+
   const sessionOpts = currentState.sessions
     .map(
       (s) =>
@@ -489,6 +499,7 @@ function render() {
       <div class="brand">
         <span>Customer Simulator · One-Way Mirror</span>
         ${enginePill}
+        ${safetyPill}
       </div>
       <div class="controls">
         ${currentState.sessions.length ? `<select id="sessionSelect">${sessionOpts}</select>` : ""}

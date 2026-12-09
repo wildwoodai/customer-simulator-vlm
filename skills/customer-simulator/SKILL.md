@@ -30,8 +30,9 @@ Always prefer the plugin's MCP tools when `customer-simulator_cs` is attached (t
 | **`cs_open_dashboard`** | Opens or live-updates the **Customer Mirror** Side-Pane MCP App (`aux_pane` + sidebar `global`). Call at the start of Phase 1 and after major milestones! |
 | **`cs_model_status`** | Checks (and optionally `autoStart: true` / `warmup: true`) the local Apple Silicon MLX `CustomerVLM-7B` daemon (`127.0.0.1:8787`). |
 | **`cs_init_session`** | Initializes `session.json`, builds the ownership-blind `PERSONA_MEMORY.md` (with optional `groundingFile` from real support tickets/reviews), and registers the run in the dashboard. |
-| **`cs_actor_step`** | **Sends ONLY viewport screenshot PNG + `PERSONA_MEMORY.md` + plain-English mission** to local MLX `CustomerVLM-7B` (+ `SITAlign` satisficing decoder). Returns `{ latentState, thinkAloud, nextAction, mentalModel, sitAlignStats }`. *(Automatically returns `isolated-subagent-fallback` instructions if MLX isn't running!)* |
-| **`cs_log_observation`** | Persists `start-mission`, `log-note`, `log-turn`, `log-service`, `set-scores`, `render-report`, and `validate` directly into the session ledger and refreshes dashboard state. |
+| **`cs_actor_step`** | **Sends ONLY viewport screenshot PNG + `PERSONA_MEMORY.md` + plain-English mission** to local MLX `CustomerVLM-7B` (+ `SITAlign` satisficing decoder), then runs the fail-closed **`safetyCheck`** before returning `{ latentState, thinkAloud, nextAction, mentalModel, safetyCheck, sitAlignStats }`. *(Automatically returns `isolated-subagent-fallback` instructions + active `safetyPolicy` if MLX isn't running!)* |
+| **`cs_check_action_safety`** | Deterministic pre-flight gate validating ANY planned browser click, form input, email recipient, or URL navigation against the session's fail-closed `safetyPolicy` (auto-logs intercepted actions as `SAFETY-NNN`). |
+| **`cs_log_observation`** | Persists `start-mission`, `log-note`, `log-turn`, `log-safety-block`, `log-service`, `set-scores`, `render-report`, and `validate` directly into the session ledger and refreshes dashboard state. |
 | **`cs_actor_sus_and_critic`** | Collects the 10 canonical Brooke SUS Likert ratings from local `CustomerVLM` and runs the Adversarial Naturalness Critic on `CUSTOMER_NOTES.md`. |
 | **`cs_compare_ab`** | Runs `compare-runs` (Blinded Variant A vs. B / Before vs. After) or `merge-panel` (2+ isolated panelists) and loads the diff into the dashboard's **A/B Diff** tab! |
 
@@ -53,7 +54,13 @@ Always prefer the plugin's MCP tools when `customer-simulator_cs` is attached (t
 4. **Latent-State-First, Satisficing Action Loop (`HumanLM` + `SITAlign`):** On every new screen, capture an above-the-fold screenshot FIRST → call `cs_actor_step` → only THEN inspect DOM/snapshot in the Observer thread to execute the Actor's chosen `nextAction`.
 5. **Two-Tier Behavioral Economics + Deterministic Scales:** Track mission-scoped `taskFrustration` (30% carryover across `start-mission`), slow-moving `trust`, and `perceivedValue`; always log post-task **SEQ (`1–7`)** and **10-item Brooke SUS (`--sus-items`)** (never freehand!).
 6. **Zero Quota Padding + Adversarial Naturalness Audit:** Never force a missing feature per screen, fix any `quoteWarnings` flagged by the realism linter, and audit Phase 3 via `cs_actor_sus_and_critic` (and/or fresh-context `customer-naturalness-critic` with `Model: "inherit"`).
-7. **Never Bypass Security & End With an Approval-Gated Plan:** Pause cleanly at real auth/MFA/CAPTCHA/live payment gates, and end with Phase 4 (`modules/plan-handoff.md`) writing `implementation_plan.md` for user approval before editing code (unless `audit-only` was requested).
+7. **Hard Fail-Closed Zero-Harm Safety Policy (Runtime-Enforced via `safety-guard.ts`, `safety_guard.py`, `cs_check_action_safety` & Browser Prompt):**
+   - **No Emails Unless Authorized WITH an Explicit Approved Allowlist:** Blocked by default (`allowEmail: false`). Even if explicitly authorized, **fails closed** unless `approvedEmails` is non-empty AND every recipient matches the allowlist (bulk/list/broadcast sends always blocked).
+   - **Never Pay for Anything (`allowPayments: false`):** Hard-blocked on checkout, pay, subscribe, upgrade, card entry, Apple/Google Pay, or billing charges.
+   - **Never Delete Anything (`allowDelete: false`):** Hard-blocked on delete, remove, trash, purge, wipe, cancel subscription, close account, revoke keys, or workspace reset.
+   - **Never Modify Any Code (`allowCodeModification: false`):** Strictly zero repo/source edits during simulation (and never inject/save in-browser custom HTML/CSS/JS scripts). Even in Phase 4, only write a read-only `implementation_plan.md` artifact — never edit code unless the user later starts a separate approved coding task.
+   - **Additional Built-In Production Guardrails:** Also hard-blocks outbound **SMS/texts/social posts/webhooks**, **public publishing (`Publish Live` / `Go Live` / `Make Public`)**, **account/password/2FA/permission/API-key/OAuth/DNS mutations**, **legally binding e-signatures / refunds / payouts / tax forms**, **real PII/card/SSN/secret entry** (synthetic test values only), **off-domain navigation outside `allowedHosts`**, and **CAPTCHA/auth/anti-bot bypasses** (always pause cleanly for human login/gate handoff).
+   - Whenever `cs_actor_step` or `cs_check_action_safety` returns `blocked: true`, **DO NOT execute the action in the browser** — record the Actor's intent/mental model for UX feedback, verify `SAFETY-NNN` is logged, and skip safely or ask the user.
 
 ---
 
@@ -78,5 +85,5 @@ For each JTBD mission:
 1. Call `cs_actor_sus_and_critic` (or fallback `customer-actor` + `customer-naturalness-critic`), then record `set-scores`, `render-report`, and `validate` via `cs_log_observation`.
 2. In `panel` or `ab-test` presets, call **`cs_compare_ab`** and open the **A/B Diff** tab (`cs_open_dashboard(tab: "ab")`)!
 
-### Phase 4 · Unblindfold, Mental-Model Diff & `/plan` Handoff
-Unless `audit-only` was requested, follow [modules/plan-handoff.md](./modules/plan-handoff.md) to lift the blindfold, diff every `MODEL-NNN` assumption against real code, write the approval-gated `implementation_plan.md` artifact (with Track 5 wired to `cs_compare_ab`), and wait for user approval before editing code!
+### Phase 4 · Unblindfold, Mental-Model Diff & Read-Only Plan Handoff (Zero Code Edits!)
+Unless `audit-only` was requested, follow [modules/plan-handoff.md](./modules/plan-handoff.md) to lift the blindfold, diff every `MODEL-NNN` / `FLOW-NNN` assumption against code, and write a **read-only `implementation_plan.md` artifact** — **NEVER modify any application source code inside a simulator run!**

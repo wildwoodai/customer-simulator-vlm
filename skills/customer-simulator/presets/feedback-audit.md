@@ -41,6 +41,17 @@ To capture authentic **`Clicked X → Expected Y → Got Z`** workflow mismatche
 
 ---
 
+## Built-In Hard Safety Policy (Always Enforced on Logged-In & Live Sites)
+
+Every `feedback-audit` run initializes with fail-closed runtime guardrails (`cs_init_session` + `cs_actor_step` + `cs_check_action_safety` + browser driver stop rails):
+1. **No Emails Without Explicit Allowlist:** Blocked by default (`allowEmail: false`). To test an email flow, explicitly authorize it AND pass `approvedEmails: ["your-test@domain.com"]` — all other recipients and bulk sends stay hard-blocked.
+2. **No Payments:** Hard-blocked on checkout, pay, subscribe, upgrade, or card entry.
+3. **No Deletions:** Hard-blocked on delete, trash, purge, cancel subscription, revoke, or reset.
+4. **No Code Modifications:** Strictly zero source/repo edits or custom script injection during simulation.
+5. **No Side-Effects:** Also blocks SMS/social blasts, public `Publish Live`, password/2FA/permission/API-key/DNS edits, legal e-signs/refunds, real PII/secrets, off-domain navigation, and CAPTCHA/auth bypasses. Every intercepted action is logged cleanly as `SAFETY-NNN` in `FEEDBACK_BY_CATEGORY.md` so you still capture the UX expectation without touching live data!
+
+---
+
 ## Output Deliverables (Automatic on `render-report`)
 
 Calling `cs_log_observation(command: "render-report", ...)` automatically writes BOTH:

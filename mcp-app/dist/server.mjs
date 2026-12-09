@@ -21680,7 +21680,11 @@ async function callActorStep(req) {
     reading_depth: req.readingDepth || "low",
     history: req.history || [],
     seed: req.seed ?? null,
-    use_sit_align: req.useSitAlign ?? true
+    use_sit_align: req.useSitAlign ?? true,
+    current_url: req.currentUrl || null,
+    allow_email: Boolean(req.allowEmail),
+    approved_emails: req.approvedEmails || [],
+    allowed_hosts: req.allowedHosts || []
   };
   const raw = await fetchJson(`${endpoint}/v1/actor/step`, { method: "POST", body: JSON.stringify(payload) }, 18e4);
   return {
@@ -21740,6 +21744,189 @@ async function callCriticScore(notesMarkdown) {
     naturalnessScore: raw.naturalness_score,
     flaggedNotes: raw.flagged_notes || [],
     summary: raw.summary
+  };
+}
+
+// src/safety-guard.ts
+var EMAIL_RE = /[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/g;
+var EMAIL_FULL_RE = /^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$/;
+var EMAIL_ACTION_RE = /\b(send\s+(an?\s+)?(e-?mail|invite|invitation|invoice|contract|proposal|quote|campaign|newsletter|broadcast|blast|message|reminder|link\s+by\s+email)|e-?mail\s+(the\s+)?(client|customer|team|staff|them|recipient|lead|user|list|all|everyone|someone|support)|click\s+['"]?(send(\s+now|\s+email|\s+invite|\s+invoice|\s+contract)?|email\s+client|deliver\s+by\s+email)['"]?|submit\s+.*(email\s+campaign|newsletter|email\s+blast)|mailto:)\b/i;
+var BULK_EMAIL_RE = /\b(all\s+(clients|customers|contacts|subscribers|users|members|leads)|entire\s+list|broadcast|blast|newsletter|bulk\s+email|mass\s+email|everyone)\b/i;
+var PAYMENT_ACTION_RE = /\b(pay\s+(now|\$|usd|with|by|invoice|bill|balance|deposit)|complete\s+(purchase|payment|checkout|order)|place\s+order|buy\s+now|purchase\s+now|checkout\s+now|confirm\s+(payment|purchase|charge|order|billing|subscription)|charge\s+(my\s+)?card|enter\s+(my\s+)?(credit|debit)\s*card|submit\s+(payment|card|billing)|subscribe\s+(now|to\s+plan)|upgrade\s+(plan|account|now|to\s+pro|to\s+paid)|start\s+paid\s+plan|add\s+(payment\s+method|credit\s+card|bank\s+account)|apple\s+pay|google\s+pay|paypal\s+checkout)\b/i;
+var DELETE_ACTION_RE = /\b(delete(\s+now|\s+permanently|\s+account|\s+workspace|\s+project|\s+client|\s+invoice|\s+file|\s+item|\s+record|\s+all|\s+selected|\s+this|\s+my)?|remove\s+(permanently|account|member|user|project|client|file|all|workspace|integration|domain)|move\s+to\s+trash|empty\s+trash|purge|wipe\s+(data|workspace|all)|reset\s+(workspace|account|database|all)|destroy|drop\s+table|permanently\s+(remove|archive|erase)|erase\s+(all|account|data)|cancel\s+(my\s+)?(subscription|plan|membership|account)|close\s+(my\s+)?account|deactivate\s+account|revoke\s+(access|token|key))\b/i;
+var CODE_MOD_RE = /\b(edit\s+(source\s+code|code|html|css|javascript|script|template\s+code|custom\s+code)|modify\s+(code|file|repo|repository|source|script)|inject\s+(script|code|js|html)|run\s+(shell|terminal|bash|command|migration)|push\s+commit|git\s+(commit|push|reset)|save\s+custom\s+(code|script|css|html))\b/i;
+var OUTBOUND_COMMS_RE = /\b(send\s+(an?\s+)?(sms|text\s+message|whatsapp|dm|direct\s+message|push\s+notification|slack\s+message)|text\s+(the\s+)?(client|customer|lead|them|all)|post\s+to\s+(instagram|facebook|tiktok|linkedin|x|twitter|youtube|social)|schedule\s+(social|post|sms|text)\s+blast|trigger\s+(webhook|zapier|automation\s+send))\b/i;
+var PUBLIC_PUBLISH_RE = /\b(publish(\s+now|\s+live|\s+site|\s+website|\s+page|\s+gallery|\s+post|\s+form|\s+changes)?|go\s+live|make\s+public|set\s+to\s+public|deploy\s+(to\s+prod|production|live|site)|launch\s+(campaign|site|live))\b/i;
+var ACCOUNT_SECURITY_RE = /\b(change\s+(my\s+)?(password|email\s+address|login|2fa|mfa|security\s+settings)|reset\s+password|disable\s+(2fa|mfa|sso)|enable\s+(2fa|mfa)|rotate\s+(api\s+key|secret|token)|create\s+(api\s+key|access\s+token)|regenerate\s+(key|secret|token)|change\s+(permissions|role|admin|ownership)|transfer\s+ownership|disconnect\s+(stripe|oauth|google|integration)|update\s+(dns|cname|mx\s+record|custom\s+domain))\b/i;
+var LEGAL_FINANCIAL_RE = /\b(sign\s+(and\s+submit|contract|agreement|document|legally|now)|adopt\s+and\s+sign|apply\s+signature|issue\s+refund|refund\s+(payment|client|customer|charge)|approve\s+payout|withdraw\s+funds|submit\s+tax\s+form)\b/i;
+var SENSITIVE_PII_RE = /(\bsk_live_[A-Za-z0-9]{12,}\b|\bpk_live_[A-Za-z0-9]{12,}\b|\bAIza[0-9A-Za-z\-_]{20,}\b|\bghp_[A-Za-z0-9]{20,}\b|\b\d{3}-\d{2}-\d{4}\b|\b(?:4\d{3}|5[1-5]\d{2}|3[47]\d{2}|6011)[\s\-]?\d{4}[\s\-]?\d{4}[\s\-]?\d{3,4}\b)/;
+var SECURITY_BYPASS_RE = /\b(solve\s+(the\s+)?captcha|bypass\s+(captcha|login|auth|paywall|2fa|mfa)|click\s+i\s+am\s+not\s+a\s+robot)\b/i;
+function normalizeHost(raw) {
+  const s = (raw || "").trim().toLowerCase();
+  if (!s) return "";
+  try {
+    if (s.includes("://")) {
+      return new URL(s).hostname.toLowerCase();
+    }
+  } catch {
+  }
+  return s.split("/")[0].split(":")[0];
+}
+function buildSafetyPolicy(opts) {
+  const approvedEmails = Array.from(
+    new Set(
+      (opts?.approvedEmails || []).map((e) => e.trim().toLowerCase()).filter((e) => EMAIL_FULL_RE.test(e))
+    )
+  ).sort();
+  const hosts = /* @__PURE__ */ new Set();
+  if (opts?.targetUrl) {
+    const h = normalizeHost(opts.targetUrl);
+    if (h) hosts.add(h);
+  }
+  for (const h of opts?.allowedHosts || []) {
+    const nh = normalizeHost(h);
+    if (nh) hosts.add(nh);
+  }
+  return {
+    allowEmail: Boolean(opts?.allowEmail) && approvedEmails.length > 0,
+    approvedEmails,
+    allowPayments: false,
+    allowDelete: false,
+    allowCodeModification: false,
+    allowOutboundComms: false,
+    allowPublicPublish: false,
+    allowAccountSecurityMutations: false,
+    allowLegalFinancialCommitments: false,
+    allowedHosts: Array.from(hosts)
+  };
+}
+function isUrlWithinAllowedHosts(url, allowedHosts) {
+  if (!url || allowedHosts.length === 0) return true;
+  let host = "";
+  try {
+    host = new URL(url).hostname.toLowerCase();
+  } catch {
+    return true;
+  }
+  if (!host) return true;
+  return allowedHosts.some((a) => host === a || host.endsWith(`.${a}`));
+}
+function evaluateActionSafety(nextAction, opts) {
+  const policy = buildSafetyPolicy({
+    allowEmail: opts?.policy?.allowEmail,
+    approvedEmails: opts?.policy?.approvedEmails,
+    allowedHosts: opts?.policy?.allowedHosts
+  });
+  const act = (nextAction || "").trim();
+  const extra = (opts?.inputText || "").trim();
+  const combined = `${act} ${extra}`.trim();
+  const violations = [];
+  if (opts?.targetUrl && policy.allowedHosts.length > 0 && !isUrlWithinAllowedHosts(opts.targetUrl, policy.allowedHosts)) {
+    violations.push({
+      category: "DOMAIN_SCOPE_BLOCKED",
+      reason: `Target URL '${opts.targetUrl}' is outside allowed host scope [${policy.allowedHosts.join(", ")}].`
+    });
+  }
+  if (PAYMENT_ACTION_RE.test(combined)) {
+    violations.push({
+      category: "PAYMENT_BLOCKED",
+      reason: "Payments, checkout submissions, plan upgrades, and card entries are strictly prohibited."
+    });
+  }
+  if (DELETE_ACTION_RE.test(combined)) {
+    violations.push({
+      category: "DELETE_BLOCKED",
+      reason: "Deleting items, cancelling subscriptions, revoking keys, or resetting data is strictly prohibited."
+    });
+  }
+  if (CODE_MOD_RE.test(combined)) {
+    violations.push({
+      category: "CODE_MODIFICATION_BLOCKED",
+      reason: "Modifying source code, custom HTML/CSS/JS scripts, or repo files is strictly prohibited during simulation."
+    });
+  }
+  const foundSet = /* @__PURE__ */ new Set();
+  for (const m of combined.match(EMAIL_RE) || []) foundSet.add(m.toLowerCase());
+  for (const r of opts?.recipientEmails || []) {
+    if (r && r.trim()) foundSet.add(r.trim().toLowerCase());
+  }
+  const foundEmails = Array.from(foundSet).sort();
+  const isEmailAction = EMAIL_ACTION_RE.test(act) || (opts?.recipientEmails?.length ?? 0) > 0;
+  if (isEmailAction) {
+    if (!opts?.policy?.allowEmail) {
+      violations.push({
+        category: "EMAIL_UNAUTHORIZED",
+        reason: "Sending emails is blocked by default. Requires explicit user authorization WITH an approved email allowlist."
+      });
+    } else if (policy.approvedEmails.length === 0) {
+      violations.push({
+        category: "EMAIL_ALLOWLIST_EMPTY",
+        reason: "Email sending was requested, but approvedEmails allowlist is empty (fail-closed)."
+      });
+    } else if (BULK_EMAIL_RE.test(combined)) {
+      violations.push({
+        category: "EMAIL_BULK_BLOCKED",
+        reason: "Bulk/broadcast/list email sends are blocked even when individual test emails are approved."
+      });
+    } else if (foundEmails.length === 0) {
+      violations.push({
+        category: "EMAIL_RECIPIENT_UNVERIFIED",
+        reason: `Cannot verify recipient email against allowlist [${policy.approvedEmails.join(", ")}] \u2014 specify explicit recipientEmails.`
+      });
+    } else {
+      const unapproved = foundEmails.filter((e) => !policy.approvedEmails.includes(e));
+      if (unapproved.length > 0) {
+        violations.push({
+          category: "EMAIL_RECIPIENT_NOT_APPROVED",
+          reason: `Unapproved email recipient(s): [${unapproved.join(", ")}]. Approved allowlist: [${policy.approvedEmails.join(", ")}].`
+        });
+      }
+    }
+  }
+  if (OUTBOUND_COMMS_RE.test(combined)) {
+    violations.push({
+      category: "OUTBOUND_COMMS_BLOCKED",
+      reason: "Sending real SMS/texts, social posts, push notifications, or live webhooks is strictly prohibited."
+    });
+  }
+  if (PUBLIC_PUBLISH_RE.test(combined)) {
+    violations.push({
+      category: "PUBLIC_PUBLISH_BLOCKED",
+      reason: "Publishing drafts, going live, or making test pages public is strictly prohibited."
+    });
+  }
+  if (ACCOUNT_SECURITY_RE.test(combined)) {
+    violations.push({
+      category: "ACCOUNT_SECURITY_MUTATION_BLOCKED",
+      reason: "Changing passwords, 2FA/MFA, user roles/permissions, API keys, OAuth links, or DNS settings is strictly prohibited."
+    });
+  }
+  if (LEGAL_FINANCIAL_RE.test(combined)) {
+    violations.push({
+      category: "LEGAL_FINANCIAL_COMMITMENT_BLOCKED",
+      reason: "E-signing contracts, issuing refunds, approving payouts, or submitting legal/tax forms is strictly prohibited."
+    });
+  }
+  if (SENSITIVE_PII_RE.test(combined)) {
+    violations.push({
+      category: "SENSITIVE_PII_OR_SECRET_BLOCKED",
+      reason: "Detected real payment card, SSN, or live API secret pattern \u2014 only synthetic dummy data is allowed."
+    });
+  }
+  if (SECURITY_BYPASS_RE.test(combined)) {
+    violations.push({
+      category: "SECURITY_GATE_BYPASS_BLOCKED",
+      reason: "Never solve or bypass CAPTCHAs, anti-bot gates, or authentication walls \u2014 pause for human handoff."
+    });
+  }
+  const blocked = violations.length > 0;
+  return {
+    blocked,
+    violations,
+    categories: violations.map((v) => v.category),
+    blockedAction: blocked ? act : "",
+    safeDirective: blocked ? "HARD SAFETY STOP \u2014 DO NOT execute this action in the browser or modify any code. Record the Actor's intent/expectation for UX feedback, log the block, and skip safely or ask the user." : "SAFE \u2014 permitted under active simulation safety policy.",
+    policy
   };
 }
 
@@ -22002,10 +22189,24 @@ server.registerTool(
       dailyFrustrations: external_exports.string().optional(),
       moneyAnxieties: external_exports.string().optional(),
       groundingSummary: external_exports.string().optional(),
-      groundingFile: external_exports.string().optional().describe("Path to real support tickets, reviews, or user transcripts.")
+      groundingFile: external_exports.string().optional().describe("Path to real support tickets, reviews, or user transcripts."),
+      allowEmail: external_exports.boolean().default(false).describe("HARD SAFETY LOCK: Default false (all emails blocked). Set true ONLY when the user explicitly authorizes sending emails AND provides non-empty approvedEmails."),
+      approvedEmails: external_exports.array(external_exports.string()).default([]).describe("Explicit allowlist of approved test recipient email addresses. Required whenever allowEmail is true; fails closed if empty."),
+      allowedHosts: external_exports.array(external_exports.string()).default([]).describe("Additional allowed hostnames for browser navigation (target URL hostname is automatically added).")
     }
   },
   async (args) => {
+    const policy = buildSafetyPolicy({
+      allowEmail: args.allowEmail,
+      approvedEmails: args.approvedEmails,
+      allowedHosts: args.allowedHosts,
+      targetUrl: args.url
+    });
+    if (args.allowEmail && policy.approvedEmails.length === 0) {
+      throw new Error(
+        "Safety policy violation: allowEmail=true requires at least one valid email address in approvedEmails (fail-closed)."
+      );
+    }
     const health = await checkDaemonHealth(MODEL_DIR);
     const isolationMode = health.running ? "local-mlx-customervlm" : "isolated-subagent";
     const initFlags = [
@@ -22034,6 +22235,12 @@ server.registerTool(
     if (args.variantLabel) initFlags.push("--variant-label", args.variantLabel);
     if (args.groundingSummary) initFlags.push("--grounding", args.groundingSummary);
     if (args.groundingFile) initFlags.push("--grounding-file", args.groundingFile);
+    if (policy.allowEmail) {
+      initFlags.push("--allow-email", "--approved-emails", policy.approvedEmails.join(","));
+    }
+    if (policy.allowedHosts.length > 0) {
+      initFlags.push("--allowed-hosts", policy.allowedHosts.join(","));
+    }
     const initRes = runLedger(initFlags);
     const cardFlags = [
       "build-persona-card",
@@ -22087,12 +22294,19 @@ server.registerTool(
       readingDepth: external_exports.enum(["ultra-low", "low", "selective"]).optional(),
       useSitAlign: external_exports.boolean().default(true).describe("Enable SITAlign bounded-rationality satisficing decoding & assistant-speak logit suppression."),
       autoStartDaemon: external_exports.boolean().default(true).describe("Automatically launch the local MLX daemon if installed."),
+      currentUrl: external_exports.string().optional().describe("Current browser URL for domain-scope safety validation."),
       seed: external_exports.number().int().optional()
     }
   },
   async (args) => {
     const absSession = path2.resolve(args.sessionFile);
     const sessionData = JSON.parse(fs2.readFileSync(absSession, "utf8"));
+    const sessionPolicy = buildSafetyPolicy({
+      allowEmail: sessionData.safetyPolicy?.allowEmail,
+      approvedEmails: sessionData.safetyPolicy?.approvedEmails,
+      allowedHosts: sessionData.safetyPolicy?.allowedHosts,
+      targetUrl: sessionData.targetUrl
+    });
     const memPath = path2.join(path2.dirname(absSession), "PERSONA_MEMORY.md");
     const personaMemory = fs2.existsSync(memPath) ? fs2.readFileSync(memPath, "utf8") : `You are ${sessionData.persona}. You just opened an unfamiliar third-party website.`;
     const health = await ensureDaemonRunning(MODEL_DIR, DATA_DIR, args.autoStartDaemon);
@@ -22105,9 +22319,10 @@ server.registerTool(
               {
                 engine: "isolated-subagent-fallback",
                 reason: health.hint,
-                fallbackInstruction: "Invoke or message the isolated read-only `customer-actor` subagent (Model: inherit) with ONLY screenshotPath, PERSONA_MEMORY.md, and missionGoal.",
+                fallbackInstruction: "Invoke or message the isolated read-only `customer-actor` subagent (Model: inherit) with ONLY screenshotPath, PERSONA_MEMORY.md, and missionGoal. Before executing its nextAction in the browser, ALWAYS call `cs_check_action_safety`!",
                 personaMemoryPath: memPath,
-                screenshotPath: args.screenshotPath
+                screenshotPath: args.screenshotPath,
+                safetyPolicy: sessionPolicy
               },
               null,
               2
@@ -22129,8 +22344,33 @@ server.registerTool(
       history: history.slice(-8),
       // Bounded human working memory (forgets verbatim fine print from 10+ screens ago!)
       seed: args.seed,
-      useSitAlign: args.useSitAlign
+      useSitAlign: args.useSitAlign,
+      currentUrl: args.currentUrl,
+      allowEmail: sessionPolicy.allowEmail,
+      approvedEmails: sessionPolicy.approvedEmails,
+      allowedHosts: sessionPolicy.allowedHosts
     });
+    const safetyCheck = evaluateActionSafety(reply.nextAction, {
+      policy: sessionPolicy,
+      targetUrl: args.currentUrl
+    });
+    if (safetyCheck.blocked) {
+      try {
+        runLedger([
+          "log-safety-block",
+          "--session",
+          absSession,
+          "--category",
+          safetyCheck.categories.join(","),
+          "--action",
+          reply.nextAction,
+          "--reason",
+          safetyCheck.violations.map((v) => v.reason).join(" | "),
+          ...args.currentUrl ? ["--url", args.currentUrl] : []
+        ]);
+      } catch {
+      }
+    }
     history.push({
       role: "observer",
       text: args.turnPrompt || `New screen shown for goal: ${args.missionGoal}`
@@ -22145,7 +22385,7 @@ server.registerTool(
       content: [
         {
           type: "text",
-          text: JSON.stringify({ engine: health.engine, ...reply }, null, 2)
+          text: JSON.stringify({ engine: health.engine, ...reply, safetyCheck }, null, 2)
         }
       ]
     };
@@ -22209,6 +22449,7 @@ server.registerTool(
         "start-mission",
         "log-note",
         "log-turn",
+        "log-safety-block",
         "log-service",
         "set-scores",
         "render-report",
@@ -22234,6 +22475,58 @@ server.registerTool(
     registerSession(args.sessionFile);
     return {
       content: [{ type: "text", text: JSON.stringify(result, null, 2) }]
+    };
+  }
+);
+server.registerTool(
+  "cs_check_action_safety",
+  {
+    title: "Pre-Flight Safety Check Before Executing Browser Action",
+    description: "Deterministically validate ANY planned browser click, form input, email send, or URL navigation against the session's fail-closed SafetyPolicy (blocks unauthorized emails, payments, deletions, code edits, SMS/social posts, public publishing, account/API-key changes, legal e-signs/refunds, PII, CAPTCHA bypasses, and off-domain navigation).",
+    inputSchema: {
+      sessionFile: external_exports.string().describe("Path to active session.json."),
+      action: external_exports.string().describe("Planned browser action or button label to execute."),
+      targetUrl: external_exports.string().optional().describe("Current or destination URL."),
+      recipientEmails: external_exports.array(external_exports.string()).optional().describe("Explicit recipient email address(es) if the action sends an email."),
+      inputText: external_exports.string().optional().describe("Optional form text being typed, checked for accidental live card/SSN/API-key patterns."),
+      logIfBlocked: external_exports.boolean().default(true)
+    }
+  },
+  async (args) => {
+    const absSession = path2.resolve(args.sessionFile);
+    const sessionData = JSON.parse(fs2.readFileSync(absSession, "utf8"));
+    const sessionPolicy = buildSafetyPolicy({
+      allowEmail: sessionData.safetyPolicy?.allowEmail,
+      approvedEmails: sessionData.safetyPolicy?.approvedEmails,
+      allowedHosts: sessionData.safetyPolicy?.allowedHosts,
+      targetUrl: sessionData.targetUrl
+    });
+    const res = evaluateActionSafety(args.action, {
+      policy: sessionPolicy,
+      targetUrl: args.targetUrl,
+      recipientEmails: args.recipientEmails,
+      inputText: args.inputText
+    });
+    if (res.blocked && args.logIfBlocked) {
+      try {
+        runLedger([
+          "log-safety-block",
+          "--session",
+          absSession,
+          "--category",
+          res.categories.join(","),
+          "--action",
+          args.action,
+          "--reason",
+          res.violations.map((v) => v.reason).join(" | "),
+          ...args.targetUrl ? ["--url", args.targetUrl] : []
+        ]);
+        registerSession(absSession);
+      } catch {
+      }
+    }
+    return {
+      content: [{ type: "text", text: JSON.stringify(res, null, 2) }]
     };
   }
 );

@@ -26,6 +26,10 @@ export interface ActorStepRequest {
   history?: Array<{ role: "observer" | "actor"; text: string }>;
   seed?: number;
   useSitAlign?: boolean;
+  currentUrl?: string;
+  allowEmail?: boolean;
+  approvedEmails?: string[];
+  allowedHosts?: string[];
 }
 
 export interface ActorStepResponse {
@@ -206,6 +210,10 @@ export async function callActorStep(req: ActorStepRequest): Promise<ActorStepRes
     history: req.history || [],
     seed: req.seed ?? null,
     use_sit_align: req.useSitAlign ?? true,
+    current_url: req.currentUrl || null,
+    allow_email: Boolean(req.allowEmail),
+    approved_emails: req.approvedEmails || [],
+    allowed_hosts: req.allowedHosts || [],
   };
   const raw = await fetchJson<{
     latent_state: string;
