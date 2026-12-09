@@ -22215,7 +22215,9 @@ server.registerTool(
         "validate"
       ]),
       sessionFile: external_exports.string(),
-      flags: external_exports.record(external_exports.string(), external_exports.union([external_exports.string(), external_exports.number(), external_exports.boolean()])).optional().describe("Key-value CLI flags matching session-ledger.mjs (e.g., { type: 'bug', severity: 'high', quote: '...', summary: '...' }).")
+      flags: external_exports.record(external_exports.string(), external_exports.union([external_exports.string(), external_exports.number(), external_exports.boolean()])).optional().describe(
+        "Key-value CLI flags matching session-ledger.mjs (e.g., { type: 'workflow_mismatch'|'confusion'|'wording'|'design'|'missing_feature'|'bug', 'feedback-category': 'ui_navigation'|'copywriting'|'features'|'workflow', severity: 'high', location: '...', clicked: 'X', 'expected-outcome': 'Y', 'got-outcome': 'Z', 'copy-excerpt': '...', understood: 'no'|'partial'|'yes', 'missing-feature': '...', 'feature-status': 'missing'|'unfound', 'where-looked': '...', quote: '...', summary: '...' })."
+      )
     }
   },
   async (args) => {

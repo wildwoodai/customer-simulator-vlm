@@ -28,17 +28,22 @@ def detect_default_model_and_adapter() -> tuple[str, str | None]:
     env_model = os.environ.get("CUSTOMERLM_MODEL_ID", "").strip()
     env_adapter = os.environ.get("CUSTOMERLM_ADAPTER_PATH", "").strip() or None
 
-    # 1. Prefer locally fused CustomerVLM-v2 (multimodal), then v1 export if already trained/downloaded!
+    # 1. Prefer lossless CustomerVLM-v3/v4 Exact QR-SVD Rank-32 LoRA adapter on base Qwen2.5-VL-7B-Instruct-4bit
+    #    (avoids the +0.614 PPL double-4-bit re-quantization penalty of fused exports!)
+    model_id = env_model or DEFAULT_MODEL_ID
+    if env_adapter:
+        return model_id, env_adapter
+    v3_lora = ARTIFACTS_DIR / "adapters" / "customervlm-v3-lora"
+    if not env_model and v3_lora.exists() and any(v3_lora.glob("*.safetensors")):
+        return DEFAULT_MODEL_ID, str(v3_lora)
+
+    # 2. Fallback to locally fused CustomerVLM-v2 (multimodal), then v1 export if present
     for candidate_name in ("customervlm-v2-mlx", "customervlm-7b-mlx"):
         fused_dir = ARTIFACTS_DIR / candidate_name
         if not env_model and fused_dir.exists() and any(fused_dir.glob("*.safetensors")):
             return str(fused_dir), None
 
-    model_id = env_model or DEFAULT_MODEL_ID
-
-    # 2. Auto-discover latest trained DPO or SFT LoRA adapter if present
-    if env_adapter:
-        return model_id, env_adapter
+    # 3. Fallback to latest local DPO or SFT LoRA adapter if present
     for candidate in (ARTIFACTS_DIR / "adapters" / "dpo", ARTIFACTS_DIR / "adapters" / "sft"):
         if candidate.exists() and any(candidate.glob("*.safetensors")):
             return model_id, str(candidate)

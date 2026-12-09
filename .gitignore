@@ -10,6 +10,7 @@ mcp-app/node_modules/
 
 # Large model weights, adapters & intermediate training artifacts (hosted via GitHub Releases)
 model/artifacts/
+model/benchmark/results/.humansim_arm_*.json
 
 # Private local app profiles & OS files
 skills/customer-simulator/profiles/marketing-pop-suite.md

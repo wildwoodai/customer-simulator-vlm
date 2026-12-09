@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Any, Callable
+from typing import Any, Callable, Sequence
 
 # Words/phrases strongly correlated with RLHF Assistant Bias & UX-consultant voice
 SUPPRESSED_ASSISTANT_TERMS: tuple[tuple[str, float], ...] = (
@@ -170,9 +170,16 @@ def parse_actor_output(raw_text: str) -> ParsedActorTurn:
     )
 
 
+def _normalize_action_key(action: str) -> str:
+    s = re.sub(r"[^a-z0-9 ]+", " ", (action or "").lower())
+    return re.sub(r"\s+", " ", s).strip()
+
+
 def score_human_naturalness(
     parsed: ParsedActorTurn,
     reading_depth: str = "low",
+    persona_memory: str = "",
+    recent_actions: Sequence[str] | None = None,
 ) -> tuple[float, list[str]]:
     """
     Score a candidate Actor response in [0.0, 1.0] for authentic non-assistant realism
@@ -237,10 +244,36 @@ def score_human_naturalness(
         score -= 0.60
         flags.append("meta_or_xml_leak")
 
-    # 8. Preserve realistic abandonment / workaround decisions when latent state is frustrated
-    if NEGATIVE_EMOTION_RE.search(parsed.latent_state) and NATURAL_EXIT_ACTION_RE.search(parsed.next_action):
-        score += 0.05
+    # 8. Multi-turn stuck-action-repeat guard (real humans escalate/switch instead of repeating identical dead actions)
+    if recent_actions:
+        prev_act = _normalize_action_key(recent_actions[-1])
+        curr_act = _normalize_action_key(parsed.next_action)
+        both_back = bool(
+            re.search(r"\b(back button|go back|hit back|click back|back to)\b", prev_act)
+            and re.search(r"\b(back button|go back|hit back|click back|back to)\b", curr_act)
+        )
+        if curr_act and prev_act and (curr_act == prev_act or both_back):
+            score -= 0.35
+            flags.append("stuck_action_repeat")
 
+    # 9. General cross-persona device & register coherence (LPP — Bang et al., arXiv:2611.29805)
+    if persona_memory:
+        pm_low = persona_memory.lower()
+        q_low = quote.lower()
+        is_laptop_only = ("laptop" in pm_low or "desktop" in pm_low) and ("on his phone" not in pm_low and "on her phone" not in pm_low and "on their phone" not in pm_low and "phone between" not in pm_low and "mobile phone" not in pm_low)
+        is_phone_only = ("phone" in pm_low) and ("laptop" not in pm_low and "desktop" not in pm_low)
+        is_older_cautious = bool(re.search(r"\b(5[5-9]|6[0-9]|7[0-9]|retired|cautious)\b", pm_low))
+        if is_laptop_only and re.search(r"\bon my phone\b|\bwith my phone\b", q_low):
+            score -= 0.20
+            flags.append("device_hallucination")
+        elif is_phone_only and (re.search(r"\bon my laptop\b|\boh dear\b", q_low)):
+            score -= 0.18
+            flags.append("persona_register_mismatch")
+        elif is_older_cautious and re.search(r"\b(nah man|yo,|bro)\b", q_low):
+            score -= 0.18
+            flags.append("persona_register_mismatch")
+
+    # 10. Keep scoring strictly valence-neutral (do not bias clean screens toward exit/skepticism)
     return max(0.0, min(1.0, round(score, 3))), flags
 
 
@@ -268,11 +301,16 @@ def select_satisficing_candidate(
     patience_budget: int = 70,
     reading_depth: str = "low",
     suppressed_tokens_count: int = 0,
-    base_temp: float = 0.72,
+    base_temp: float = 0.26,
+    persona_memory: str = "",
+    recent_actions: Sequence[str] | None = None,
 ) -> SitAlignSelection:
     """
     Generate up to `max_candidates` stochastic responses and accept the FIRST candidate
     whose naturalness/bounded-rationality score meets the persona's satisficing threshold tau.
+    LPP-calibrated candidate-0 temperature (0.26, Bang et al. arXiv:2611.29805) balances
+    within-person consistency (Inter/Intra >= 1.10, Cosmetic Invariance S = 1.00) with
+    cross-persona Vendi diversity (>= 10.0) and escalates temperature (+0.12) on retries.
     """
     tau = satisficing_threshold(patience_budget, reading_depth)
     best_parsed: ParsedActorTurn | None = None
@@ -280,11 +318,16 @@ def select_satisficing_candidate(
     best_idx = 0
 
     for idx in range(max(1, max_candidates)):
-        # Slight temperature schedule encourages natural variance if candidate 0 was too robotic
-        temp = min(0.95, base_temp + idx * 0.08)
+        # Escalate temperature gently only if candidate 0 fails naturalness/format checks
+        temp = min(0.85, base_temp + idx * 0.12)
         raw = generator_fn(idx, temp)
         parsed = parse_actor_output(raw)
-        sc, _flags = score_human_naturalness(parsed, reading_depth=reading_depth)
+        sc, _flags = score_human_naturalness(
+            parsed,
+            reading_depth=reading_depth,
+            persona_memory=persona_memory,
+            recent_actions=recent_actions,
+        )
 
         if sc > best_score:
             best_score = sc

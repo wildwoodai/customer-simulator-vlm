@@ -38,6 +38,7 @@ def main() -> None:
     parser.add_argument("--model", default=DEFAULT_MODEL_ID)
     parser.add_argument("--data", default=str(ARTIFACTS_DIR / "datasets" / "sft"))
     parser.add_argument("--out", default=str(ARTIFACTS_DIR / "adapters" / "sft"))
+    parser.add_argument("--resume-adapter", default=None, help="Optional adapter directory/file to resume SFT from")
     parser.add_argument("--iters", type=int, default=400)
     parser.add_argument("--batch-size", type=int, default=1)
     parser.add_argument("--grad-accum", type=int, default=8)
@@ -46,6 +47,12 @@ def main() -> None:
     parser.add_argument("--lora-alpha", type=int, default=32)
     parser.add_argument("--max-seq-length", type=int, default=1536)
     parser.add_argument("--max-memory-gb", type=float, default=26.0)
+    parser.add_argument("--clear-cache-threshold", type=int, default=1)
+    parser.add_argument("--val-batches", type=int, default=12)
+    parser.add_argument("--steps-per-eval", type=int, default=60)
+    parser.add_argument("--lr-schedule", default=None, help="Optional mlx_vlm schedule, e.g. cosine_decay")
+    parser.add_argument("--warmup-steps", type=int, default=0)
+    parser.add_argument("--warmup-init", type=float, default=1e-6)
     parser.add_argument("--train-type", choices=["lora", "dora"], default="lora")
     parser.add_argument("--dry-run", action="store_true", help="Validate exact mlx_vlm.train config without downloading weights")
     args = parser.parse_args()
@@ -76,13 +83,21 @@ def main() -> None:
         "--lora-alpha", str(args.lora_alpha),
         "--max-seq-length", str(args.max_seq_length),
         "--max-memory-gb", str(args.max_memory_gb),
+        "--clear-cache-threshold", str(args.clear_cache_threshold),
+        "--val-batches", str(args.val_batches),
         "--grad-checkpoint",
         "--train-on-completions",
         "--steps-per-report", "10",
-        "--steps-per-eval", "50",
+        "--steps-per-eval", str(args.steps_per_eval),
         "--steps-per-save", "100",
         "--progress-file", str(progress_file),
     ]
+    if args.lr_schedule:
+        cmd.extend(["--lr-schedule", str(args.lr_schedule), "--warmup-init", str(args.warmup_init)])
+        if args.warmup_steps > 0:
+            cmd.extend(["--warmup-steps", str(args.warmup_steps)])
+    if args.resume_adapter:
+        cmd.extend(["--resume-adapter-file", str(args.resume_adapter)])
     if args.dry_run:
         cmd.append("--dry-run")
 

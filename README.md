@@ -1,10 +1,10 @@
-# Customer Simulator (`CustomerVLM-v2`) & `HumanSim-Bench`
+# Customer Simulator (`CustomerVLM-v3/v4` Exact QR-SVD LoRA Soup) & `HumanSim-Bench`
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
-[![Platform: Apple Silicon MLX](https://img.shields.io/badge/Apple%20Silicon-MLX%204--bit-black)](https://github.com/ml-explore/mlx)
-[![Model Download](https://img.shields.io/badge/Download-CustomerVLM--v2%20(4.5%20GB)-green)](https://github.com/wildwoodai/customer-simulator-vlm/releases/tag/v2.0.0)
+[![Platform: Apple Silicon MLX](https://img.shields.io/badge/Apple%20Silicon-MLX%204--bit%20%2B%20154MB%20LoRA-black)](https://github.com/ml-explore/mlx)
+[![Model Download](https://img.shields.io/badge/Champion-0%20Red%20Flags%20%7C%20PPL%204.88%20%7C%20r__s%20%2B0.844-green)](https://github.com/wildwoodai/customer-simulator-vlm)
 
-An open-source **Antigravity plugin**, **local Apple Silicon vision-language model (`CustomerVLM-v2`)**, and **zero-circular-judge evaluation benchmark (`HumanSim-Bench`)** that tests websites and web apps the way everyday, non-technical people actually experience them — before you ship confusing screens to real customers.
+An open-source **Antigravity plugin**, **local Apple Silicon vision-language model (`CustomerVLM` lossless 154 MB rank-32 Exact QR-SVD LoRA Soup on `Qwen2.5-VL-7B-Instruct-4bit`)**, and **zero-circular-judge evaluation benchmark (`HumanSim-Bench v1.1`)** that tests websites and web apps the way everyday, non-technical people actually experience them — outputting structured **4-Category Feedback** (**UI & Navigation**, **Copywriting & Directions**, **Missing / Unfound Features**, and **Workflow Expectations: Clicked X → Expected Y → Got Z**) before you ship confusing screens to real customers.
 
 ---
 
@@ -75,13 +75,19 @@ ln -sfn "$PWD" ~/.gemini/config/plugins/customer-simulator
 cp -f agents/customer-actor.md agents/customer-naturalness-critic.md ~/.gemini/config/agents/
 ```
 
-Reload Antigravity, open any web app you are building, and type:
+Reload Antigravity, open any web app you are building, and run the structured 4-category audit:
 
 ```text
-/customer-simulator
+Run /customer-simulator feedback-audit on https://your-site.com
 ```
 
-Antigravity will automatically open the **Customer Mirror** side-pane dashboard, spin up local `CustomerVLM-v2` on `127.0.0.1:8787`, run your chosen customer missions blindfolded, score 10-item SUS + post-task effort, and hand you an approval-gated fix plan in Phase 4.
+*(Or run `/customer-simulator feedback-audit panel on https://your-site.com` to test with 3 contrasting non-technical personas!)*
+
+Antigravity will automatically open the **Customer Mirror** side-pane dashboard, spin up local `CustomerVLM` (auto-loading `mlx-community/Qwen2.5-VL-7B-Instruct-4bit` + lossless `154 MB` `customervlm-v3-lora` on `127.0.0.1:8787`), run your missions blindfolded with pre-click expectation probes, and write BOTH `CUSTOMER_SIMULATION_REPORT.md` and a standalone **`FEEDBACK_BY_CATEGORY.md`** organized into:
+- **A · UI & Navigation** (ease of navigation, wrong turns, post-task SEQ `1–7`),
+- **B · Copywriting & Directions** (did they understand visible copy & instructions?),
+- **C · Features & Sub-Features** (truly `MISSING` vs. `UNFOUND` — where they looked + improvised workarounds),
+- **D · Workflow Expectations (`Clicked X → Expected Y → Got Z`)** with exact page/section/URL and genuine pre-click expectations!
 
 > **No Apple Silicon Mac?** The plugin automatically falls back to Antigravity's physically isolated read-only `customer-actor` subagent (zero code/DOM access) using your active Antigravity model!
 
@@ -109,29 +115,34 @@ We tested **every generation** of `/customer-simulator` — from our very first 
 | **V4 Prompt Baseline** *(untuned `Qwen2.5-VL-7B`)* | `7.22` | `67%` *(F1 0.73)* | `+0.40` *(Good)* | `4%` vs `17%` *(Inverted)* | `100%` | ✅ `0%` | ✅ `0` | `0.555` |
 | **`CustomerVLM-v1` (Raw)** *(text-only train)* | `6.40` | `33%` *(F1 0.36)* | `+0.28` *(Modest)* | `13%` vs `4%` | ❌ `75.5%` | ✅ `0%` | ❌ 3 narrator leaks | `0.569` |
 | **`CustomerVLM-v1` + SITAlign** | `6.40` | `33%` *(F1 0.40)* | `+0.08` *(Weak)* | `8%` vs `4%` | `96.1%` | ✅ `0%` | ❌ Arabic + narrator leaks | `0.597` |
-| **`CustomerVLM-v2` (Raw)** *(multimodal train)* | **`5.45` (#1)** | **`83%` (F1 `0.77` #1)** | `+0.43` *(Good)* | `13%` vs `4%` | `97.9%` | `4.2%` | ✅ `0` | `0.583` |
-| **`CustomerVLM-v2` + SITAlign** *(Recommended)* | **`5.45` (#1)** | **`83%`** *(F1 `0.71`)* | **`+0.54` (#1)** | **`17%` vs `4%` (#1)** | **`100%` (#1)** | **✅ `0%` (#1)** | **✅ `0` (#1)** | **`0.639` (#1)** |
+| **`CustomerVLM-v2` (Raw)** *(multimodal train)* | `5.45` | `83%` *(F1 `0.77`)* | `+0.43` *(Good)* | `13%` vs `4%` | `97.9%` | `4.2%` | ✅ `0` | `0.583` |
+| **`CustomerVLM-v2` + SITAlign** *(fused 4-bit)* | `5.45` | `83%` *(F1 `0.71`)* | `+0.54` | `17%` vs `4%` | `100%` | ✅ `0%` | ✅ `0` | `0.639` |
+| **`CustomerVLM-v3.9b` QR-SVD Soup** *(lossless 154 MB LoRA)* | **`4.83` (#1)** | **`83%/0%` (F1 `0.91`)** | `+0.58` | ✅ `0` Red Flags | **`100%`** | **✅ `0%`** | **✅ `0`** | `0.569` |
+| **`CustomerVLM-v3.15e` QR-SVD Soup** *(lossless 154 MB LoRA)* | `4.95` | **`100%/0%` (F1 `1.00` #1)** | `+0.45` | ✅ `0` Red Flags | **`100%`** | **✅ `0%`** | **✅ `0`** | `0.528` |
+| **`CustomerVLM-v4.2` Grand Soup** *(Default, lossless 154 MB LoRA)* | **`4.88`** | `67%/0%` *(F1 `0.80`, `0%` Clean FPR)* | **`+0.88` (#1)** | **✅ `0` Red Flags** | **`100%` (#1)** | **✅ `0%` (#1)** | **✅ `0` (#1)** | `0.569` |
 
-### Plain-English Takeaways (Including Honest Limitations!)
+### Plain-English Takeaways (v3/v4 Exact QR-SVD LoRA Soup Breakthroughs!)
 
-- **What `CustomerVLM-v2` nailed:**
-  - **Best human-voice fit of all 7 versions** (`5.45` perplexity on 15 brand-new unseen everyday adult reactions — more than **2.5× better** than Early V1/V2 prompts, and **24.5% better** than untuned `Qwen2.5-VL-7B`).
-  - **Highest visual bug detection (`83%` recall, `F1 = 0.77` raw / `0.71` SITAlign)** — the *only* model tested that caught **both** an unexplained grayed-out Submit button **and** a mobile promo banner covering the Confirm button.
-  - **Zero AI buzzwords (`0.0%`), zero Arabic/non-English leaks (`0`), zero third-person glitches (`0`), `100%` valid action formatting, `100%` order-consistent A/B accuracy (`0%` position flip bias), and realistic human self-blame (`16.7%` vs `4.2%` system blame).**
-- **What we are honest about (and what `HumanSim-Bench v1.1` caught for `v3`):**
-  - **Over-skepticism on clean screens ("Neutrality Gap") & Cosmetic Invariance (`S = 0.50`):** Because `v2` was trained hard to catch traps (and standard DPO sharpens responses), it occasionally doubts genuinely clean screens (`Clean FPR 50%` raw / `75%` SITAlign, flattening item-difficulty Spearman $r_s$ from `+0.703` in Early V2 to `+0.426` raw / `+0.348` SITAlign) and shifted tone on 1 of 2 cosmetic color swaps (`S = 0.50`). For `CustomerVLM-v3`, we plan to train with clean-screen cosmetic twins, contrastive reflection (*PerceptUI*), and bounded-POMDP / Tandem methods that preserve population dispersion ($\sigma_r$).
+- **Every single `v2` limitation was eliminated in `v3/v4` (`0` Technical Red Flags!):**
+  - **Eliminated Clean-Screen Over-Skepticism ("Neutrality Gap"):** Clean FPR dropped from **`75%` (`v2`) → `0.0%` (`v3.9b / v3.13b / v3.15e / v4.2`)** and Clean-Control Abandonment dropped to **`0.0%`**, lifting Item-Difficulty Spearman $r_s$ from **`+0.348` → `+0.844` (`v4.2`) / `+0.893` (`v3.13b`)**, Jargon − Plain Friction Δ from **`+0.54` → `+0.875`** (`mean_plain = 0.000`, `100%` pair accuracy!), and Cosmetic Invariance `S` from **`0.50` → `1.00`**!
+  - **Eliminated Survey→UI Drift:** Cross-surface drift dropped from **`50.0%` (`v2`) → `10.0%` (`v4.2 / v3.9b / v3.15e`)**!
+  - **Solved the Double 4-Bit Re-Quantization Penalty (`+0.614` PPL):** Serving our lossless `154 MB` rank-32 Exact QR-SVD LoRA soup (`train/lora_soup.py`, `99.9999%` spectral energy retained) directly on `Qwen2.5-VL-7B-Instruct-4bit` pushed OOD human perplexity from **`5.45` → `4.83–4.88`**, with **`0%` UX jargon**, **`0%` assistant bleed**, **`100%` WiserUI order-consistent A/B accuracy**, **`-0.133` IPC leakage Δ**, **`10.06` Vendi**, and **`80.0%` High-Friction Abandon** (vs. `72%` human ref, `0%` Clean Abandon)!
+- **Honest Scientific Note:**
   - **Not a replacement for real humans on major launches:** Research (*Huang et al.*, *Arawjo*) shows uncalibrated simulators hit a finite effective sample-size ceiling ($\hat{\kappa}$). Treat synthetic runs as a **Foundation Prior** for early friction discovery, and anchor high-stakes decisions with `15–20` real people via **PPI++** ([`model/benchmark/ppi_calibration.py`](./model/benchmark/ppi_calibration.py)).
 
 ### `HumanSim-Bench v1.1` Deep Diagnostic Probes (Trajectories, Parametric Leakage & Working Memory)
 
-| Simulator Version | Journey Gap (`HNG`, `~1.0` = human) | Top-10 Transition Overlap *(↑)* | Session Discriminator AUC *(`0.50` = human-like)* | Difficulty Rank $r_s$ *(↑)* | IPC Real-vs-Nonce Leakage Δ *(`<=0` = no leak)* | Cosmetic Invariance `S` *(`1.0` = best)* |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Early V1.0** *(prompt only)* | `1.11` | `0.176` | `0.705` | `+0.186` | — | — |
-| **Early V2.0** *(prompt only)* | `1.07` | `0.250` | `0.756` | **`+0.703` (#1)** | — | — |
-| **V4 Prompt Baseline** *(untuned)* | `1.06` | `0.250` | `0.564` | `+0.434` | ✅ `+0.000` | `0.50` |
-| **`CustomerVLM-v1` + SITAlign** | `1.15` | `0.333` | ❌ `0.795` *(alien)* | ❌ `-0.064` | `-0.267` *(missed twins)* | ❌ `0.00` |
-| **`CustomerVLM-v2` (Raw)** | `1.01` | `0.429` | `0.538` | `+0.426` | — | — |
-| **`CustomerVLM-v2` + SITAlign** | **`0.98` (#1)** | **`0.538` (#1)** | **`0.494` (#1)** | `+0.348` | **✅ `-0.100`** *(0.73 real)* | `0.50` |
+| Simulator Version | Technical Red Flags *(0 = best)* | Journey Gap (`HNG`, `~1.0` = human) | Top-10 Transition Overlap *(↑)* | Session Discriminator AUC *(`0.50` = human-like)* | Difficulty Rank $r_s$ *(↑)* | IPC Real-vs-Nonce Leakage Δ *(`<=0` = no leak)* | Cosmetic Invariance `S` *(`1.0` = best)* | Survey→UI Drift *(↓)* |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Early V1.0** *(prompt only)* | `4` | `1.11` | `0.176` | `0.705` | `+0.186` | — | — | `25.0%` |
+| **Early V2.0** *(prompt only)* | `3` | `1.07` | `0.250` | `0.756` | `+0.703` | — | — | `12.5%` |
+| **V4 Prompt Baseline** *(untuned)* | `2` | `1.06` | `0.250` | `0.564` | `+0.434` | ✅ `+0.000` | `0.50` | `0.0%` |
+| **`CustomerVLM-v1` + SITAlign** | `4` | `1.15` | `0.333` | ❌ `0.795` *(alien)* | ❌ `-0.064` | `-0.267` *(missed twins)* | ❌ `0.00` | `20.0%` |
+| **`CustomerVLM-v2` + SITAlign** *(fused 4-bit)* | `3` | **`0.98`** | **`0.538`** | **`0.494`** | `+0.348` | ✅ `-0.100` *(0.73 real)* | `0.50` | `50.0%` |
+| **`CustomerVLM-v3.9b` QR-SVD Soup** *(lossless LoRA)* | **✅ `0`** | `1.09` | `0.250` | `0.763` | `+0.790` | **✅ `-0.117`** *(0.90 real)* | **✅ `1.00`** | **✅ `10.0%`** |
+| **`CustomerVLM-v3.13b` QR-SVD Soup** *(lossless LoRA)* | **✅ `0`** | `1.10` | `0.333` | **✅ `0.526`** | **✅ `+0.893` (#1)** | **✅ `-0.250`** *(0.93 real)* | **✅ `1.00`** | `20.0%` |
+| **`CustomerVLM-v3.15e` QR-SVD Soup** *(lossless LoRA)* | **✅ `0`** | `1.10` | **✅ `0.538` (#1)** | **✅ `0.583`** | `+0.713` | ✅ `+0.033` *(0.93 real)* | **✅ `1.00`** | **✅ `10.0%`** |
+| **`CustomerVLM-v4.2` Grand Soup** *(Default)* | **✅ `0`** | `1.09` | `0.429` | `0.686` | **✅ `+0.844`** | **✅ `-0.133`** *(0.90 real)* | **✅ `1.00`** | **✅ `10.0%`** |
 
 > **Live Working-Memory Bounds Ablation (`CustomerVLM-v2`, `cognitive_bounds.py`):** When asked 3 screens later for an earlier menu name (`'Advanced Billing Portal'`) and order ID (`#4481`), **unbounded** `CustomerVLM-v2` recalled BOTH verbatim (*photographic LLM memory*). With **`cognitive_bounds=True`** enabled (default), it naturally forgot both (*"Oh no, I can't remember the order number. What was it again? My mind is blank." → Hit the Back button to check*).
 

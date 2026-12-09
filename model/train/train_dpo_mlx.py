@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -44,12 +45,18 @@ def main() -> None:
     parser.add_argument("--batch-size", type=int, default=1)
     parser.add_argument("--grad-accum", type=int, default=4)
     parser.add_argument("--beta", type=float, default=0.1)
-    parser.add_argument("--loss-type", default="sigmoid")
+    parser.add_argument("--spl-alpha", type=float, default=1.0, help="SPL-DPO decoupled entropy weight alpha (used when --loss-type spl or spl_dpop)")
+    parser.add_argument("--loss-type", default="sigmoid", help="sigmoid, hinge, ipo, dpop, spl, or spl_dpop")
+    parser.add_argument("--delta", type=float, default=0.35, help="Positive log-prob floor penalty scale for spl_dpop/dpop")
+    parser.add_argument("--nll-weight", type=float, default=0.0, help="Optional RPO NLL regularizer weight on chosen log-prob (keeps OOD PPL low)")
     parser.add_argument("--lr", type=float, default=5e-6)
     parser.add_argument("--lora-rank", type=int, default=16)
     parser.add_argument("--lora-alpha", type=int, default=32)
     parser.add_argument("--max-seq-length", type=int, default=1536)
-    parser.add_argument("--max-memory-gb", type=float, default=26.0)
+    parser.add_argument("--max-memory-gb", type=float, default=27.0)
+    parser.add_argument("--clear-cache-threshold", type=int, default=1)
+    parser.add_argument("--val-batches", type=int, default=8)
+    parser.add_argument("--steps-per-eval", type=int, default=25)
     parser.add_argument("--export", action="store_true", help="Also export fused quantized standalone MLX model after DPO")
     parser.add_argument("--export-path", default=str(ARTIFACTS_DIR / "customervlm-7b-mlx"))
     parser.add_argument("--dry-run", action="store_true")
@@ -79,14 +86,17 @@ def main() -> None:
         "--learning-rate", str(args.lr),
         "--beta", str(args.beta),
         "--loss-type", args.loss_type,
+        "--delta", str(args.delta),
         "--lora-rank", str(args.lora_rank),
         "--lora-alpha", str(args.lora_alpha),
         "--max-seq-length", str(args.max_seq_length),
         "--max-memory-gb", str(args.max_memory_gb),
+        "--clear-cache-threshold", str(args.clear_cache_threshold),
+        "--val-batches", str(args.val_batches),
         "--grad-checkpoint",
         "--steps-per-report", "10",
-        "--steps-per-eval", "40",
-        "--steps-per-save", "80",
+        "--steps-per-eval", str(args.steps_per_eval),
+        "--steps-per-save", "40",
         "--progress-file", str(progress_file),
     ]
 
@@ -106,6 +116,8 @@ def main() -> None:
     )
 
     print(f"[CustomerVLM DPO] Command: {' '.join(cmd)}", flush=True)
+    os.environ["CUSTOMERLM_SPL_ALPHA"] = str(args.spl_alpha)
+    os.environ["CUSTOMERLM_SPL_NLL_WEIGHT"] = str(args.nll_weight)
     from customerlm.mlx_patches import apply_mlx_vlm_patches
     from mlx_vlm import train as mlx_vlm_train
 

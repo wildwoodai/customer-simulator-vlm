@@ -39,7 +39,7 @@ Always prefer the plugin's MCP tools when `customer-simulator_cs` is attached (t
 
 ## Presets, Modules & Profiles
 
-- **Presets (`presets/`):** [`signup`](./presets/signup.md) · [`full-suite`](./presets/full-suite.md) · [`panel`](./presets/panel.md) · [`ab-test`](./presets/ab-test.md) · [`single-feature`](./presets/single-feature.md) · [`mobile-customer`](./presets/mobile-customer.md) · [`return-visit`](./presets/return-visit.md)
+- **Presets (`presets/`):** [`feedback-audit`](./presets/feedback-audit.md) _(4-category UI / Copywriting / Features / Workflow X→Y→Z report)_ · [`signup`](./presets/signup.md) · [`full-suite`](./presets/full-suite.md) · [`panel`](./presets/panel.md) · [`ab-test`](./presets/ab-test.md) · [`single-feature`](./presets/single-feature.md) · [`mobile-customer`](./presets/mobile-customer.md) · [`return-visit`](./presets/return-visit.md)
 - **Modules (`modules/`):** [persona-engine.md](./modules/persona-engine.md) · [ux-clarity-audit.md](./modules/ux-clarity-audit.md) · [bug-hunter.md](./modules/bug-hunter.md) · [feature-gap-radar.md](./modules/feature-gap-radar.md) · [session-recorder.md](./modules/session-recorder.md) · [browser-drivers.md](./modules/browser-drivers.md) · [plan-handoff.md](./modules/plan-handoff.md)
 - **App Profiles (`profiles/` — Observer-Only Post-Discovery!):** [generic-auto-discover.md](./profiles/generic-auto-discover.md) *(or add your own app-specific profile here)*
 

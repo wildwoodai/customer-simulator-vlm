@@ -28,9 +28,20 @@ const VALID_TYPES = new Set([
   "missing_feature",
   "workaround",
   "mental_model",
+  "workflow_mismatch",
   "thought",
   "delight",
 ]);
+
+const VALID_FEEDBACK_CATEGORIES = new Set([
+  "ui_navigation",
+  "copywriting",
+  "features",
+  "workflow",
+]);
+
+const VALID_UNDERSTOOD = new Set(["yes", "partial", "no"]);
+const VALID_FEATURE_STATUS = new Set(["missing", "unfound"]);
 
 const VALID_SEVERITIES = new Set(["blocker", "high", "medium", "low", "info"]);
 const VALID_SERVICE_STATUSES = new Set([
@@ -58,9 +69,33 @@ const ID_PREFIX = {
   missing_feature: "GAP",
   workaround: "HACK",
   mental_model: "MODEL",
+  workflow_mismatch: "FLOW",
   thought: "DIARY",
   delight: "WIN",
 };
+
+function inferFeedbackCategory(type, explicitCategory) {
+  if (explicitCategory && VALID_FEEDBACK_CATEGORIES.has(explicitCategory)) {
+    return explicitCategory;
+  }
+  switch (type) {
+    case "design":
+    case "confusion":
+      return "ui_navigation";
+    case "wording":
+      return "copywriting";
+    case "missing_feature":
+    case "workaround":
+      return "features";
+    case "workflow_mismatch":
+    case "mental_model":
+    case "bug":
+    case "churn_point":
+      return "workflow";
+    default:
+      return "";
+  }
+}
 
 const SEVERITY_RANK = {
   blocker: 0,
@@ -140,6 +175,12 @@ function defaultMeterDeltas(type, severity) {
     }
     if (severity === "medium") return { frustration: 8, trust: -6, value: -2 };
     return { frustration: 0, trust: 0, value: 0 };
+  }
+  if (type === "workflow_mismatch") {
+    if (severity === "blocker") return { frustration: 28, trust: -20, value: -10 };
+    if (severity === "high") return { frustration: 18, trust: -12, value: -6 };
+    if (severity === "medium") return { frustration: 10, trust: -6, value: -3 };
+    return { frustration: 4, trust: -2, value: 0 };
   }
   if (type === "missing_feature") {
     if (severity === "high" || severity === "blocker") {
@@ -831,6 +872,37 @@ function cmdLogNote(flags) {
     );
   }
 
+  const clicked = String(flags.clicked || "").trim();
+  const expectedOutcome = String(flags["expected-outcome"] || assumed || "").trim();
+  const gotOutcome = String(flags["got-outcome"] || reality || "").trim();
+  if (type === "workflow_mismatch" && (!clicked || !expectedOutcome || !gotOutcome)) {
+    fail(
+      'log-note with --type workflow_mismatch requires --clicked "<X>" --expected-outcome "<Y>" --got-outcome "<Z>"',
+    );
+  }
+
+  const rawCategory = String(flags["feedback-category"] || "").trim();
+  if (rawCategory && !VALID_FEEDBACK_CATEGORIES.has(rawCategory)) {
+    fail(
+      `Invalid --feedback-category "${rawCategory}". Expected one of: ${[...VALID_FEEDBACK_CATEGORIES].join(", ")}`,
+    );
+  }
+  const feedbackCategory = inferFeedbackCategory(type, rawCategory);
+
+  const understood = String(flags.understood || "").trim().toLowerCase();
+  if (understood && !VALID_UNDERSTOOD.has(understood)) {
+    fail(`Invalid --understood "${understood}". Expected one of: ${[...VALID_UNDERSTOOD].join(", ")}`);
+  }
+
+  const featureStatus = String(flags["feature-status"] || (type === "missing_feature" ? "missing" : "")).trim().toLowerCase();
+  if (featureStatus && !VALID_FEATURE_STATUS.has(featureStatus)) {
+    fail(`Invalid --feature-status "${featureStatus}". Expected one of: ${[...VALID_FEATURE_STATUS].join(", ")}`);
+  }
+
+  const copyExcerpt = String(flags["copy-excerpt"] || "").trim();
+  const whereLooked = String(flags["where-looked"] || "").trim();
+  const location = String(flags.location || flags.area || "General").trim();
+
   const defaults = defaultMeterDeltas(type, severity);
   const legacyPatience = parseOptionalNumber("patience-delta", flags["patience-delta"], -100, 100);
   const fDelta =
@@ -863,12 +935,21 @@ function cmdLogNote(flags) {
     timestamp: nowIso(),
     missionId,
     type,
+    feedbackCategory,
     severity,
     area: String(flags.area || "General").trim(),
+    location,
     url: String(flags.url || "").trim(),
     latentState,
     quote,
     summary,
+    clicked,
+    expectedOutcome,
+    gotOutcome,
+    copyExcerpt,
+    understood,
+    featureStatus,
+    whereLooked,
     repro: String(flags.repro || "").trim(),
     expected: String(flags.expected || "").trim(),
     actual: String(flags.actual || "").trim(),
@@ -897,16 +978,30 @@ function cmdLogNote(flags) {
       : "";
   const fmtDelta = (d) => (d >= 0 ? `+${d}` : String(d));
   const lines = [
-    `### [${entry.id}] ${entry.type.toUpperCase()} (${severityBadge(entry.severity)}) — ${entry.area}`,
-    `- **Time:** ${entry.timestamp}${entry.missionId ? ` · **Mission:** \`${entry.missionId}\`` : ""}${entry.url ? ` · **URL:** ${entry.url}` : ""}${entry.latencyMs !== null ? ` · **Latency:** \`${entry.latencyMs}ms\`` : ""}`,
+    `### [${entry.id}] ${entry.type.toUpperCase()} (${severityBadge(entry.severity)}) — ${entry.area}${entry.feedbackCategory ? ` · Category: \`${entry.feedbackCategory}\`` : ""}`,
+    `- **Time:** ${entry.timestamp}${entry.missionId ? ` · **Mission:** \`${entry.missionId}\`` : ""}${entry.location ? ` · **Location:** ${entry.location}` : ""}${entry.url ? ` · **URL:** ${entry.url}` : ""}${entry.latencyMs !== null ? ` · **Latency:** \`${entry.latencyMs}ms\`` : ""}`,
     `- **Meters:** Task Frustration \`${entry.frustrationAfter}/${meters.frustrationThreshold}\` (${fmtDelta(fDelta)}) · Trust \`${entry.trustAfter}/100\` (${fmtDelta(tDelta)}) · Value \`${entry.valueAfter}/100\` (${fmtDelta(vDelta)})${alertBanner}`,
   ];
   if (entry.latentState) lines.push(`- **Actor Latent State:** _${entry.latentState}_`);
   lines.push(`- **Actor Raw Think-Aloud:** "${entry.quote}"`);
   lines.push(`- **Observer Summary:** ${entry.summary}`);
+  if (entry.clicked || entry.expectedOutcome || entry.gotOutcome) {
+    lines.push(
+      `- **Workflow Expectation (X → Y vs. Z):** Clicked **${entry.clicked || "(see area)"}** · Expected **${entry.expectedOutcome || "—"}** · Got Instead **${entry.gotOutcome || "—"}**`,
+    );
+  }
+  if (entry.copyExcerpt || entry.understood) {
+    lines.push(
+      `- **Copywriting Check:** ${entry.copyExcerpt ? `Text: "${entry.copyExcerpt}"` : ""}${entry.copyExcerpt && entry.understood ? " · " : ""}${entry.understood ? `Understood: \`${entry.understood.toUpperCase()}\`` : ""}`,
+    );
+  }
   if (entry.assumed) lines.push(`- **Customer Mental Model (Assumed):** ${entry.assumed}`);
   if (entry.reality) lines.push(`- **Verified Reality:** ${entry.reality}`);
-  if (entry.missingFeature) lines.push(`- **Missing Capability:** ${entry.missingFeature}`);
+  if (entry.missingFeature) {
+    lines.push(
+      `- **Feature / Sub-Feature (${(entry.featureStatus || "missing").toUpperCase()}):** ${entry.missingFeature}${entry.whereLooked ? ` · **Where Looked:** ${entry.whereLooked}` : ""}`,
+    );
+  }
   if (entry.repro) lines.push(`- **Steps to Reproduce:** ${entry.repro}`);
   if (entry.expected) lines.push(`- **Observer Notes / Suggested Direction:** ${entry.expected}`);
   if (entry.actual) lines.push(`- **Actual / Telemetry:** ${entry.actual}`);
@@ -922,6 +1017,7 @@ function cmdLogNote(flags) {
         status: "logged",
         id: entry.id,
         type,
+        feedbackCategory: entry.feedbackCategory,
         severity,
         taskFrustration: meters.taskFrustration,
         frustrationThreshold: meters.frustrationThreshold,
@@ -1103,6 +1199,7 @@ function renderFindingBlock(item, sessionAbsPath, meters) {
   ];
   if (item.latentState) lines.push(`- **Actor Latent State:** _${item.latentState}_`);
   if (item.missionId) lines.push(`- **Mission:** \`${item.missionId}\``);
+  if (item.location && item.location !== item.area) lines.push(`- **Exact Location:** ${item.location}`);
   if (item.url) lines.push(`- **URL:** ${item.url}`);
   if (item.latencyMs !== null && item.latencyMs !== undefined) {
     lines.push(`- **Measured Latency:** \`${item.latencyMs}ms\``);
@@ -1112,10 +1209,19 @@ function renderFindingBlock(item, sessionAbsPath, meters) {
       `- **Meters After Event:** Frustration \`${item.frustrationAfter}/${meters.frustrationThreshold}\` · Trust \`${item.trustAfter}/100\` · Value \`${item.valueAfter ?? "N/A"}/100\``,
     );
   }
+  if (item.clicked || item.expectedOutcome || item.gotOutcome) {
+    lines.push(`- **Clicked (X):** ${item.clicked || "(not specified)"}`);
+    lines.push(`- **Expected (Y):** ${item.expectedOutcome || "(not specified)"}`);
+    lines.push(`- **Got Instead (Z):** ${item.gotOutcome || "(not specified)"}`);
+  }
+  if (item.copyExcerpt) lines.push(`- **Copy / Directions Excerpt:** "${item.copyExcerpt}"`);
+  if (item.understood) lines.push(`- **Did Customer Understand?:** \`${item.understood.toUpperCase()}\``);
   if (item.assumed) lines.push(`- **Customer Mental Model (Assumed):** ${item.assumed}`);
   if (item.reality) lines.push(`- **Verified Reality:** ${item.reality}`);
   if (item.missingFeature) {
-    lines.push(`- **Missing Capability:** ${item.missingFeature}`);
+    const fStat = (item.featureStatus || "missing").toUpperCase();
+    lines.push(`- **Feature / Sub-Feature (${fStat}):** ${item.missingFeature}`);
+    if (item.whereLooked) lines.push(`- **Where Customer Looked:** ${item.whereLooked}`);
     lines.push(`- **Customer Expectation Tier:** ${gapTierLabel(item.severity)}`);
   }
   if (item.repro) lines.push(`- **Steps to Reproduce:** ${item.repro}`);
@@ -1126,6 +1232,134 @@ function renderFindingBlock(item, sessionAbsPath, meters) {
   }
   lines.push("");
   return lines.join("\n");
+}
+
+function buildCategorizedFeedbackMarkdown(data, abs, meters, avgSeq, totalWrongTurns) {
+  const withCat = (n) => n.feedbackCategory || inferFeedbackCategory(n.type, "");
+  const uiNotes = sortBySeverity(
+    data.notes.filter((n) => n.type !== "thought" && n.type !== "delight" && withCat(n) === "ui_navigation"),
+  );
+  const copyNotes = sortBySeverity(
+    data.notes.filter((n) => n.type !== "thought" && n.type !== "delight" && withCat(n) === "copywriting"),
+  );
+  const featureNotes = sortBySeverity(
+    data.notes.filter((n) => n.type !== "thought" && n.type !== "delight" && withCat(n) === "features"),
+  );
+  const workflowNotes = sortBySeverity(
+    data.notes.filter(
+      (n) =>
+        n.type !== "thought" &&
+        n.type !== "delight" &&
+        (withCat(n) === "workflow" || Boolean(n.clicked || n.expectedOutcome || n.gotOutcome)),
+    ),
+  );
+
+  const navEaseVerdict = (() => {
+    if (avgSeq !== null) {
+      if (avgSeq >= 6 && totalWrongTurns === 0) return `Easy (${avgSeq}/7 avg SEQ, 0 wrong turns)`;
+      if (avgSeq >= 4.5 && totalWrongTurns <= 2) return `Moderate (${avgSeq}/7 avg SEQ, ${totalWrongTurns} wrong turn(s))`;
+      return `Hard / Friction-Heavy (${avgSeq}/7 avg SEQ, ${totalWrongTurns} wrong turn(s))`;
+    }
+    if (uiNotes.some((n) => n.severity === "blocker" || n.severity === "high")) {
+      return `Hard / High-Friction (${uiNotes.length} UI/navigation issue(s))`;
+    }
+    return uiNotes.length === 0 ? "Easy (0 navigation issues logged)" : `Moderate (${uiNotes.length} UI/navigation issue(s))`;
+  })();
+
+  const out = [];
+  out.push(`### A. UI & Navigation Feedback — How Easy or Hard Was It to Navigate?`);
+  out.push(`- **Overall Navigation Ease Verdict:** **${navEaseVerdict}** · **${uiNotes.length}** UI/navigation finding(s) · **${totalWrongTurns}** wrong turn(s) across **${data.turns.length}** task(s)`);
+  out.push("");
+  if (uiNotes.length === 0 && data.turns.length === 0) {
+    out.push("_No UI or navigation friction logged in this session._");
+  } else {
+    if (uiNotes.length > 0) {
+      out.push("| ID | Severity | Page / Location | Navigation Issue | Customer Quote |");
+      out.push("|---|---|---|---|---|");
+      for (const n of uiNotes) {
+        const loc = n.url ? `${n.location || n.area} (${n.url})` : (n.location || n.area);
+        out.push(`| \`${n.id}\` | **${severityBadge(n.severity)}** | ${escapeTable(loc)} | ${escapeTable(n.summary)} | "${escapeTable(n.quote)}" |`);
+      }
+      out.push("");
+    }
+    if (data.turns.length > 0) {
+      out.push("| Task | First Visual Guess | Actual Location | Wrong Turns | SEQ (1–7) | Outcome |");
+      out.push("|---|---|---|---:|---:|---|");
+      for (const t of data.turns) {
+        out.push(`| ${escapeTable(t.task)} | ${escapeTable(t.firstGuess)} | ${escapeTable(t.actualLocation)} | ${t.wrongTurns} | ${t.seq ?? "—"} | \`${t.outcome}\` |`);
+      }
+      out.push("");
+    }
+  }
+
+  out.push(`### B. Copywriting & Directions Feedback — Did They Understand What Was Written?`);
+  out.push(`- **Total Copywriting / Comprehension Findings:** **${copyNotes.length}**`);
+  out.push("");
+  if (copyNotes.length === 0) {
+    out.push("_Customer understood all visible headings, labels, and directions — no copywriting confusion logged._");
+    out.push("");
+  } else {
+    out.push("| ID | Severity | Page / Location | Understood? | Confusing Copy / Directions | Customer Reaction & Diagnosis |");
+    out.push("|---|---|---|---|---|---|");
+    for (const n of copyNotes) {
+      const loc = n.url ? `${n.location || n.area} (${n.url})` : (n.location || n.area);
+      const und = n.understood ? `\`${n.understood.toUpperCase()}\`` : "`NO`";
+      const excerpt = n.copyExcerpt ? `"${n.copyExcerpt}"` : n.area;
+      out.push(`| \`${n.id}\` | **${severityBadge(n.severity)}** | ${escapeTable(loc)} | ${und} | ${escapeTable(excerpt)} | "${escapeTable(n.quote)}" — ${escapeTable(n.summary)} |`);
+    }
+    out.push("");
+  }
+
+  out.push(`### C. Feature & Sub-Feature Feedback — What Was Missing or Couldn't Be Found?`);
+  out.push(`- **Total Missing / Unfound Capabilities & Workarounds:** **${featureNotes.length}**`);
+  out.push("");
+  if (featureNotes.length === 0) {
+    out.push("_No missing or unfound features surfaced organically during this session._");
+    out.push("");
+  } else {
+    out.push("| ID | Status | Severity | Feature / Sub-Feature | Where Customer Looked | Customer Quote & Workaround |");
+    out.push("|---|---|---|---|---|---|");
+    for (const n of featureNotes) {
+      const status = n.featureStatus
+        ? n.featureStatus.toUpperCase()
+        : n.type === "workaround"
+          ? "UNFOUND / WORKAROUND"
+          : "MISSING";
+      const cap = n.missingFeature || n.summary;
+      const looked = n.whereLooked || (n.url ? `${n.location || n.area} (${n.url})` : (n.location || n.area));
+      out.push(`| \`${n.id}\` | \`${status}\` | **${severityBadge(n.severity)}** | ${escapeTable(cap)} | ${escapeTable(looked)} | "${escapeTable(n.quote)}" |`);
+    }
+    out.push("");
+  }
+
+  out.push(`### D. Workflow & Expectation Feedback — Clicked X, Expected Y, Got Z`);
+  out.push(`- **Total Expectation Mismatches / Broken Workflows:** **${workflowNotes.length}**`);
+  out.push("");
+  if (workflowNotes.length === 0) {
+    out.push("_No workflow expectation mismatches logged in this session._");
+    out.push("");
+  } else {
+    out.push("| ID | Severity | Where It Happened (Location / URL) | Clicked (X) | Expected (Y) | Got Instead (Z) | Customer Quote |");
+    out.push("|---|---|---|---|---|---|---|");
+    for (const n of workflowNotes) {
+      const loc = n.url ? `${n.location || n.area} (${n.url})` : (n.location || n.area);
+      const x = n.clicked || n.repro || n.area;
+      const y = n.expectedOutcome || n.assumed || n.expected || "—";
+      const z = n.gotOutcome || n.reality || n.actual || n.summary;
+      out.push(`| \`${n.id}\` | **${severityBadge(n.severity)}** | ${escapeTable(loc)} | ${escapeTable(x)} | ${escapeTable(y)} | ${escapeTable(z)} | "${escapeTable(n.quote)}" |`);
+    }
+    out.push("");
+  }
+
+  return {
+    markdown: out.join("\n"),
+    counts: {
+      ui_navigation: uiNotes.length,
+      copywriting: copyNotes.length,
+      features: featureNotes.length,
+      workflow: workflowNotes.length,
+    },
+  };
 }
 
 function cmdRenderReport(flags) {
@@ -1142,10 +1376,12 @@ function cmdRenderReport(flags) {
   const designs = sortBySeverity(data.notes.filter((n) => n.type === "design"));
   const workarounds = sortBySeverity(data.notes.filter((n) => n.type === "workaround"));
   const mentalModels = sortBySeverity(data.notes.filter((n) => n.type === "mental_model"));
+  const workflowMismatches = sortBySeverity(data.notes.filter((n) => n.type === "workflow_mismatch"));
   const gaps = sortBySeverity(data.notes.filter((n) => n.type === "missing_feature"));
   const delights = data.notes.filter((n) => n.type === "delight");
   const totalWrongTurns = data.turns.reduce((acc, t) => acc + (t.wrongTurns || 0), 0);
   const avgSeq = averageSeq(data.turns);
+  const categorized = buildCategorizedFeedbackMarkdown(data, abs, meters, avgSeq, totalWrongTurns);
 
   const topPriority = sortBySeverity(
     data.notes.filter(
@@ -1233,6 +1469,10 @@ function cmdRenderReport(flags) {
     md.push("_No overall scores recorded yet. Run `set-scores` to populate this scorecard._");
   }
   md.push("");
+
+  md.push("## 2B. Structured Customer Feedback by Category (A · UI / B · Copywriting / C · Features / D · Workflow X→Y→Z)");
+  md.push("");
+  md.push(categorized.markdown);
 
   md.push("## 3. Abandonment & Churn Points — Where a Real Customer Walks Away");
   if (churns.length === 0) {
@@ -1363,18 +1603,34 @@ function cmdRenderReport(flags) {
     `- **Track 1 — Copy, Jargon & Mental-Model Clarity:** ${fmtIds([...wordings, ...mentalModels, ...confusions.filter((c) => c.severity !== "blocker")])}`,
   );
   md.push(
-    `- **Track 2 — Churn-Point, Bug & Workaround Fixes:** ${fmtIds([...churns, ...bugs, ...workarounds, ...confusions.filter((c) => c.severity === "blocker")])}`,
+    `- **Track 2 — Churn-Point, Bug, Workflow-Mismatch & Workaround Fixes:** ${fmtIds([...churns, ...bugs, ...workflowMismatches, ...workarounds, ...confusions.filter((c) => c.severity === "blocker")])}`,
   );
   md.push(`- **Track 3 — Visual, Design & Responsive Polish:** ${fmtIds(designs)}`);
   md.push(`- **Track 4 — Missing Capabilities (\`GAP\` Roadmap):** ${fmtIds(gaps)}`);
   md.push("");
 
   fs.writeFileSync(outPath, `${md.join("\n")}\n`, "utf8");
+
+  // Also emit standalone FEEDBACK_BY_CATEGORY.md right next to the main report for direct sharing!
+  const categoryOutPath = path.join(path.dirname(outPath), "FEEDBACK_BY_CATEGORY.md");
+  const catDoc = [
+    `# Customer Feedback by Category — \`${data.preset}\` (${dateLabel})`,
+    "",
+    `- **Target URL:** ${data.targetUrl}`,
+    `- **Simulated Persona:** ${data.persona} · **Viewport:** \`${data.viewport || "1440x900"}\``,
+    `- **Full Report:** [CUSTOMER_SIMULATION_REPORT.md](${toFileUrl(outPath)})`,
+    "",
+    categorized.markdown,
+  ].join("\n");
+  fs.writeFileSync(categoryOutPath, `${catDoc}\n`, "utf8");
+
   console.log(
     JSON.stringify(
       {
         status: "rendered",
         reportPath: outPath,
+        categoryReportPath: categoryOutPath,
+        categoryCounts: categorized.counts,
         meters: {
           taskFrustration: meters.taskFrustration,
           peakFrustration: meters.peakFrustration,

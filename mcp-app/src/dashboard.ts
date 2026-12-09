@@ -6,6 +6,7 @@ import {
 } from "@modelcontextprotocol/ext-apps";
 
 type TabId = "mirror" | "findings" | "wayfinding" | "ab";
+type CategoryFilter = "all" | "ui_navigation" | "copywriting" | "features" | "workflow";
 
 interface DashboardState {
   activeSessionFile: string | null;
@@ -35,6 +36,7 @@ interface DashboardState {
 const app = new App({ name: "Customer Simulator Mirror", version: "4.0.0" }, {});
 
 let currentTab: TabId = "mirror";
+let currentCategoryFilter: CategoryFilter = "all";
 let currentState: DashboardState | null = null;
 let selectedSessionFile: string | undefined;
 let canSendMessage = false;
@@ -243,29 +245,144 @@ function renderMirrorView(s: any, st: DashboardState): string {
   `;
 }
 
+function inferCategory(n: any): CategoryFilter | "" {
+  if (n?.feedbackCategory) return n.feedbackCategory as CategoryFilter;
+  switch (n?.type) {
+    case "design":
+    case "confusion":
+      return "ui_navigation";
+    case "wording":
+      return "copywriting";
+    case "missing_feature":
+    case "workaround":
+      return "features";
+    case "workflow_mismatch":
+    case "mental_model":
+    case "bug":
+    case "churn_point":
+      return "workflow";
+    default:
+      return "";
+  }
+}
+
+function categoryBadge(cat: string): string {
+  switch (cat) {
+    case "ui_navigation":
+      return "A · UI & Nav";
+    case "copywriting":
+      return "B · Copywriting";
+    case "features":
+      return "C · Features";
+    case "workflow":
+      return "D · Workflow";
+    default:
+      return cat || "General";
+  }
+}
+
 function renderFindingsView(s: any): string {
-  const notes: any[] = (s.notes || []).filter((n: any) => n.type !== "thought");
-  if (notes.length === 0) return `<div class="empty">No findings recorded yet.</div>`;
+  const allNotes: any[] = (s.notes || []).filter((n: any) => n.type !== "thought");
+  if (allNotes.length === 0) return `<div class="empty">No findings recorded yet.</div>`;
+
+  const counts = {
+    all: allNotes.length,
+    ui_navigation: allNotes.filter((n) => inferCategory(n) === "ui_navigation").length,
+    copywriting: allNotes.filter((n) => inferCategory(n) === "copywriting").length,
+    features: allNotes.filter((n) => inferCategory(n) === "features").length,
+    workflow: allNotes.filter((n) => inferCategory(n) === "workflow" || Boolean(n.clicked || n.expectedOutcome || n.gotOutcome)).length,
+  };
+
+  const filtered =
+    currentCategoryFilter === "all"
+      ? allNotes
+      : currentCategoryFilter === "workflow"
+        ? allNotes.filter((n) => inferCategory(n) === "workflow" || Boolean(n.clicked || n.expectedOutcome || n.gotOutcome))
+        : allNotes.filter((n) => inferCategory(n) === currentCategoryFilter);
+
+  const filterBar = `
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+      <button class="cat-pill ${currentCategoryFilter === "all" ? "active" : ""}" data-cat="all">All (${counts.all})</button>
+      <button class="cat-pill ${currentCategoryFilter === "ui_navigation" ? "active" : ""}" data-cat="ui_navigation">A · UI &amp; Navigation (${counts.ui_navigation})</button>
+      <button class="cat-pill ${currentCategoryFilter === "copywriting" ? "active" : ""}" data-cat="copywriting">B · Copywriting (${counts.copywriting})</button>
+      <button class="cat-pill ${currentCategoryFilter === "features" ? "active" : ""}" data-cat="features">C · Features (${counts.features})</button>
+      <button class="cat-pill ${currentCategoryFilter === "workflow" ? "active" : ""}" data-cat="workflow">D · Workflow X&rarr;Y&rarr;Z (${counts.workflow})</button>
+    </div>
+  `;
+
+  if (currentCategoryFilter === "workflow") {
+    return `
+      <div class="panel">
+        <div class="panel-header"><span class="panel-title">Category D · Workflow &amp; Expectation Mismatches (Clicked X &rarr; Expected Y &rarr; Got Z)</span></div>
+        ${filterBar}
+        ${
+          filtered.length === 0
+            ? `<div class="empty">No workflow mismatches recorded yet.</div>`
+            : `<table>
+                <thead><tr><th>ID</th><th>Severity</th><th>Where (Location)</th><th>Clicked (X)</th><th>Expected (Y)</th><th>Got Instead (Z)</th><th>Customer Quote</th></tr></thead>
+                <tbody>
+                  ${filtered
+                    .map(
+                      (n) => `<tr>
+                        <td class="mono">${esc(n.id)}</td>
+                        <td><span class="pill ${severityClass(n.severity)}">${esc(n.severity)}</span></td>
+                        <td>${esc(n.location || n.area)}${n.url ? `<div class="mono dim">${esc(n.url)}</div>` : ""}</td>
+                        <td><strong>${esc(n.clicked || n.repro || n.area)}</strong></td>
+                        <td>${esc(n.expectedOutcome || n.assumed || n.expected || "—")}</td>
+                        <td>${esc(n.gotOutcome || n.reality || n.actual || n.summary)}</td>
+                        <td class="dim">"${esc(n.quote)}"</td>
+                      </tr>`,
+                    )
+                    .join("")}
+                </tbody>
+              </table>`
+        }
+      </div>
+    `;
+  }
+
   return `
     <div class="panel">
-      <div class="panel-header"><span class="panel-title">All Classified Findings (${notes.length})</span></div>
-      <table>
-        <thead><tr><th>ID</th><th>Type</th><th>Severity</th><th>Area</th><th>Observer Summary</th><th>Actor Quote</th></tr></thead>
-        <tbody>
-          ${notes
-            .map(
-              (n) => `<tr>
-                <td class="mono">${esc(n.id)}</td>
-                <td class="mono">${esc(n.type)}</td>
-                <td><span class="pill ${severityClass(n.severity)}">${esc(n.severity)}</span></td>
-                <td>${esc(n.area)}</td>
-                <td>${esc(n.summary)}</td>
-                <td class="dim">"${esc(n.quote)}"</td>
-              </tr>`,
-            )
-            .join("")}
-        </tbody>
-      </table>
+      <div class="panel-header"><span class="panel-title">Structured Feedback Findings (${filtered.length} of ${allNotes.length})</span></div>
+      ${filterBar}
+      ${
+        filtered.length === 0
+          ? `<div class="empty">No findings in this category yet.</div>`
+          : `<table>
+              <thead><tr><th>ID</th><th>Category</th><th>Severity</th><th>Location</th><th>Diagnosis &amp; Details</th><th>Customer Quote</th></tr></thead>
+              <tbody>
+                ${filtered
+                  .map((n) => {
+                    const cat = inferCategory(n);
+                    const details: string[] = [esc(n.summary)];
+                    if (n.clicked || n.expectedOutcome || n.gotOutcome) {
+                      details.push(
+                        `<div class="mono" style="margin-top:4px;font-size:11px">Clicked: ${esc(n.clicked || n.area)} &rarr; Expected: ${esc(n.expectedOutcome || n.assumed || "—")} &rarr; Got: ${esc(n.gotOutcome || n.reality || "—")}</div>`,
+                      );
+                    }
+                    if (n.copyExcerpt || n.understood) {
+                      details.push(
+                        `<div class="mono dim" style="margin-top:4px;font-size:11px">Copy: "${esc(n.copyExcerpt || n.area)}" · Understood: ${esc((n.understood || "no").toUpperCase())}</div>`,
+                      );
+                    }
+                    if (n.missingFeature) {
+                      details.push(
+                        `<div class="mono dim" style="margin-top:4px;font-size:11px">${esc((n.featureStatus || "missing").toUpperCase())}: ${esc(n.missingFeature)}${n.whereLooked ? ` (looked: ${esc(n.whereLooked)})` : ""}</div>`,
+                      );
+                    }
+                    return `<tr>
+                      <td class="mono">${esc(n.id)}</td>
+                      <td><span class="pill">${esc(categoryBadge(cat))}</span></td>
+                      <td><span class="pill ${severityClass(n.severity)}">${esc(n.severity)}</span></td>
+                      <td>${esc(n.location || n.area)}${n.url ? `<div class="mono dim">${esc(n.url)}</div>` : ""}</td>
+                      <td>${details.join("")}</td>
+                      <td class="dim">"${esc(n.quote)}"</td>
+                    </tr>`;
+                  })
+                  .join("")}
+              </tbody>
+            </table>`
+      }
     </div>
   `;
 }
@@ -398,6 +515,13 @@ function render() {
   root.querySelectorAll<HTMLButtonElement>(".tab").forEach((btn) => {
     btn.onclick = () => {
       currentTab = (btn.dataset.tab as TabId) || "mirror";
+      render();
+    };
+  });
+
+  root.querySelectorAll<HTMLButtonElement>(".cat-pill").forEach((btn) => {
+    btn.onclick = () => {
+      currentCategoryFilter = (btn.dataset.cat as CategoryFilter) || "all";
       render();
     };
   });

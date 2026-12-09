@@ -69,22 +69,27 @@ node <SKILL_DIR>/scripts/session-ledger.mjs start-mission \
   [--context "<Situational trigger>"]
 ```
 
-### D. Log Every Observation, Workaround & Mental-Model Probe Live (`log-note`)
+### D. Log Every Observation, Workaround, Mental-Model Probe & 4-Category Feedback Event Live (`log-note`)
 ```bash
 node <SKILL_DIR>/scripts/session-ledger.mjs log-note \
   --session "<RUN_DIR>/session.json" \
-  --type "<churn_point|bug|confusion|wording|design|missing_feature|workaround|mental_model|thought|delight>" \
+  --type "<churn_point|bug|confusion|wording|design|missing_feature|workaround|mental_model|workflow_mismatch|thought|delight>" \
+  [--feedback-category "<ui_navigation|copywriting|features|workflow>"] \
   --severity "<blocker|high|medium|low|info>" \
-  --area "<Screen or Workflow>" \
+  --area "<Screen or Workflow>" [--location "<Exact page/section/button>"] \
   --url "<exact-url>" \
   --latent-state "<Actor's LATENT_STATE>" \
   --quote "<Actor's raw THINK_ALOUD — ZERO UX/dev jargon, hedges, or ownership leaks!>" \
   --summary "<Crisp 1-line Observer diagnosis>" \
+  [--clicked "<X — button/link clicked>"] [--expected-outcome "<Y — pre-click expectation>"] [--got-outcome "<Z — actual outcome>"] \
+  [--copy-excerpt "<verbatim confusing text/directions>"] [--understood "<yes|partial|no>"] \
+  [--missing-feature "<Required for missing_feature>"] [--feature-status "<missing|unfound>"] [--where-looked "<where customer searched>"] \
   [--assumed "<Required for mental_model>"] [--reality "<Verified reality or Pending Phase 4>"] \
-  [--missing-feature "<Required for missing_feature>"] \
   [--repro "<Steps>"] [--expected "<Observer note>"] [--actual "<Outcome + [Telemetry: ...]>"] \
   [--latency-ms <measured-ms>] [--screenshot "<Path to verified screenshot>"]
 ```
+
+- `render-report` automatically emits **Section 2B (Structured Feedback by Category A–D)** inside `CUSTOMER_SIMULATION_REPORT.md` **AND** writes a standalone **`FEEDBACK_BY_CATEGORY.md`** right next to it!
 
 - **Live Expanded Realism Linter:** Returns `quoteWarnings` immediately if `--quote` contains dev/UX jargon, AI clichés (`"I wonder why it doesn't..."`, `"Oh wow"`), **RLHF Assistant-Bias diplomatic hedges** (`"While the layout is generally intuitive..."`, `"it would be helpful if..."`, `"user-friendly"`), **ownership leaks** (`"your app"`, `"you built"`), or essay-length multi-clause prose!
 

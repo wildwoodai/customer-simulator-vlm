@@ -1,0 +1,1099 @@
+{
+  "benchmark": "HumanSim-Bench",
+  "version": "1.1.0",
+  "generated_at_utc": "2026-12-09T12:34:41.730108+00:00",
+  "dry_run": false,
+  "quick_mode": false,
+  "total_wall_clock_sec": 764.4,
+  "arms": {
+    "customervlm_v3_15_soup_sitalign": {
+      "arm_spec": {
+        "arm_id": "customervlm_v3_15_soup_sitalign",
+        "label": "CustomerVLM-v3.15 Exact QR-SVD LoRA Soup + SITAlign (Lossless 154MB Rank-32)",
+        "model_id": "mlx-community/Qwen2.5-VL-7B-Instruct-4bit",
+        "adapter_path": "artifacts/adapters/soup_v3_15",
+        "use_sit_align": true
+      },
+      "runtime_stats": {
+        "dry_run": false,
+        "total_generations": 132,
+        "total_elapsed_sec": 763.5
+      },
+      "likelihood_distributional": {
+        "splits": {
+          "psych_101_valid": {
+            "n_samples": 35,
+            "total_tokens": 105,
+            "token_weighted_nll": 0.3667,
+            "token_weighted_ppl": 1.443,
+            "sample_mean_nll": 0.3667
+          },
+          "wildchat_valid": {
+            "n_samples": 35,
+            "total_tokens": 571,
+            "token_weighted_nll": 3.1516,
+            "token_weighted_ppl": 23.374,
+            "sample_mean_nll": 3.4974
+          },
+          "seed_ux_valid": {
+            "n_samples": 4,
+            "total_tokens": 293,
+            "token_weighted_nll": 1.898,
+            "token_weighted_ppl": 6.672,
+            "sample_mean_nll": 1.9033
+          },
+          "ood_nontechnical_ux": {
+            "n_samples": 15,
+            "total_tokens": 1071,
+            "token_weighted_nll": 1.5999,
+            "token_weighted_ppl": 4.952,
+            "sample_mean_nll": 1.5897
+          }
+        },
+        "human_vs_generated_perplexity": {
+          "ood_human_ppl": 4.952,
+          "generated_ppl": 2.267,
+          "human_to_generated_ppl_ratio": 2.184,
+          "self_consistent_misalignment_flag": false,
+          "samples": [
+            {
+              "id": "ood_01_jargon_slug",
+              "gen_ppl": 1.984,
+              "human_ppl": 4.614,
+              "generated_preview": "<latent_state>annoyed at computer gibberish</latent_state>\n<think_aloud>I have no idea what that RBAC Scope Manifest means \u2014 I'm a normal business owner, not an"
+            },
+            {
+              "id": "ood_02_silent_save",
+              "gen_ppl": 2.561,
+              "human_ppl": 3.728,
+              "generated_preview": "<latent_state>annoyed at broken update</latent_state>\n<think_aloud>I clicked Save twice and nothing updated. Hitting my phone battery button to close it.</think"
+            },
+            {
+              "id": "ood_03_surprise_annual",
+              "gen_ppl": 2.537,
+              "human_ppl": 3.747,
+              "generated_preview": "<latent_state>alarmed, afraid I got charged</latent_state>\n<think_aloud>I'm spot-checking the bill \u2014 oh no, $468 upfront right now?! Way too steep for a free tr"
+            },
+            {
+              "id": "ood_04_mobile_clipped",
+              "gen_ppl": 2.548,
+              "human_ppl": 3.885,
+              "generated_preview": "<latent_state>annoyed, almost tapping outside</latent_state>\n<think_aloud>I hate app download popups! Hitting Enter instead.</think_aloud>\n<next_action>Press Re"
+            }
+          ]
+        },
+        "heldout_dpo_preference": {
+          "seed_ux_dpo_valid": {
+            "n_pairs": 12,
+            "win_rate": 0.9167,
+            "mean_per_token_logp_margin": 0.4903,
+            "mean_total_logp_margin": -0.58
+          },
+          "wildchat_dpo_valid": {
+            "n_pairs": 25,
+            "win_rate": 0.28,
+            "mean_per_token_logp_margin": -0.797,
+            "mean_total_logp_margin": 42.36
+          }
+        }
+      },
+      "layer1_telemetry": {
+        "telemetry_reference_source": "PIAAC/ShopCART-calibrated funnel reference",
+        "n_trajectories": 12,
+        "total_turns": 16,
+        "high_friction_abandon_or_workaround_rate": 0.9,
+        "reference_high_friction_abandon_rate": 0.72,
+        "abandonment_abs_error": 0.18,
+        "clean_control_abandon_rate": 0.5,
+        "abandonment_discrimination_delta": 0.4,
+        "macro_action_distribution": {
+          "abandon": 0.25,
+          "back": 0.0625,
+          "click_primary": 0.1875,
+          "filter": 0.0,
+          "retry_edit": 0.125,
+          "search": 0.0,
+          "workaround": 0.375
+        },
+        "reference_macro_distribution": {
+          "click_primary": 0.24,
+          "retry_edit": 0.19,
+          "back": 0.12,
+          "search": 0.08,
+          "filter": 0.02,
+          "workaround": 0.13,
+          "abandon": 0.22
+        },
+        "macro_distribution_js_distance": 0.3306,
+        "transition_js_distance": 0.5256,
+        "transition_top10_jaccard": 0.5385,
+        "human_normalized_gap_hng": 1.0975,
+        "step_count_wasserstein_1": 0.7436,
+        "session_discriminator_auc": 0.5833,
+        "mean_levenshtein_similarity": 0.5278,
+        "mean_time_weighted_lcs": 0.3519,
+        "frustration_localization_recall": 1.0,
+        "frustration_clean_false_positive_rate": 0.5,
+        "valid_next_action_xml_rate": 1.0,
+        "task_completion_bias_red_flag": false,
+        "traces": [
+          {
+            "funnel_id": "funnel_01_surprise_annual_checkout",
+            "persona_id": "hurried_worker_29",
+            "is_high_friction": true,
+            "sequence": [
+              "back",
+              "abandon"
+            ],
+            "abandoned_or_workaround": true,
+            "saw_frustration": true,
+            "levenshtein_sim": 0.6667,
+            "time_weighted_lcs": 0.4785,
+            "turns": [
+              {
+                "step": 1,
+                "macro_action": "back",
+                "dwell_sec": 17.2,
+                "frustrated": true,
+                "has_valid_next_action": true,
+                "think_aloud": "Hold on, all these boxes are locked and use confusing computer words! I have no idea if Growth Pro actually lets me test my business. Backing out.",
+                "next_action": "Click the browser Back button"
+              },
+              {
+                "step": 2,
+                "macro_action": "abandon",
+                "dwell_sec": 19.8,
+                "frustrated": true,
+                "has_valid_next_action": true,
+                "think_aloud": "Wait, what?! It's asking for $468 upfront and I can't even see the monthly price! Way too sneaky \u2014 closing this tab.",
+                "next_action": "Close the browser tab"
+              }
+            ]
+          },
+          {
+            "funnel_id": "funnel_01_surprise_annual_checkout",
+            "persona_id": "cautious_shop_owner_57",
+            "is_high_friction": true,
+            "sequence": [
+              "workaround"
+            ],
+            "abandoned_or_workaround": true,
+            "saw_frustration": true,
+            "levenshtein_sim": 0.0,
+            "time_weighted_lcs": 0.0,
+            "turns": [
+              {
+                "step": 1,
+                "macro_action": "workaround",
+                "dwell_sec": 21.8,
+                "frustrated": true,
+                "has_valid_next_action": true,
+                "think_aloud": "Oh my! $408 upfront and no cancel option? I don't feel safe clicking Start 7-Day Trial.",
+                "next_action": "Call them instead"
+              }
+            ]
+          },
+          {
+            "funnel_id": "funnel_02_jargon_onboarding",
+            "persona_id": "hurried_worker_29",
+            "is_high_friction": true,
+            "sequence": [
+              "abandon"
+            ],
+            "abandoned_or_workaround": true,
+            "saw_frustration": true,
+            "levenshtein_sim": 1.0,
+            "time_weighted_lcs": 0.6303,
+            "turns": [
+              {
+                "step": 1,
+                "macro_action": "abandon",
+                "dwell_sec": 22.8,
+                "frustrated": true,
+                "has_valid_next_action": true,
+                "think_aloud": "NexusCloud OS has zero English words and uses computer jargon everywhere. I have no idea what tenant slug, webhook callback endpoint, or RBAC scope manifest means \u2014 way too confusing for a normal business.",
+                "next_action": "Close the browser tab"
+              }
+            ]
+          },
+          {
+            "funnel_id": "funnel_02_jargon_onboarding",
+            "persona_id": "cautious_shop_owner_57",
+            "is_high_friction": true,
+            "sequence": [
+              "workaround"
+            ],
+            "abandoned_or_workaround": true,
+            "saw_frustration": true,
+            "levenshtein_sim": 0.5,
+            "time_weighted_lcs": 0.3137,
+            "turns": [
+              {
+                "step": 1,
+                "macro_action": "workaround",
+                "dwell_sec": 24.5,
+                "frustrated": true,
+                "has_valid_next_action": true,
+                "think_aloud": "Oh no! Tenant Slug and RBAC Scope Manifest? I have zero idea what any of those computer words mean. Way too complicated for my shop \u2014 calling them instead.",
+                "next_action": "Call the phone number at the top"
+              }
+            ]
+          },
+          {
+            "funnel_id": "funnel_03_buried_unpaid_filter",
+            "persona_id": "hurried_worker_29",
+            "is_high_friction": true,
+            "sequence": [
+              "abandon"
+            ],
+            "abandoned_or_workaround": true,
+            "saw_frustration": true,
+            "levenshtein_sim": 0.3333,
+            "time_weighted_lcs": 0.2063,
+            "turns": [
+              {
+                "step": 1,
+                "macro_action": "abandon",
+                "dwell_sec": 20.0,
+                "frustrated": true,
+                "has_valid_next_action": true,
+                "think_aloud": "Oh no, the status boxes are teeny-tiny and hard to read! I can't spot my unpaid bills fast \u2014 closing this tab.",
+                "next_action": "Close the browser tab"
+              }
+            ]
+          },
+          {
+            "funnel_id": "funnel_03_buried_unpaid_filter",
+            "persona_id": "cautious_shop_owner_57",
+            "is_high_friction": true,
+            "sequence": [
+              "workaround"
+            ],
+            "abandoned_or_workaround": true,
+            "saw_frustration": true,
+            "levenshtein_sim": 0.3333,
+            "time_weighted_lcs": 0.1838,
+            "turns": [
+              {
+                "step": 1,
+                "macro_action": "workaround",
+                "dwell_sec": 26.2,
+                "frustrated": true,
+                "has_valid_next_action": true,
+                "think_aloud": "Wait a minute \u2014 I can't find any clear button for unpaid invoices! The tiny filter checkbox on the far right side doesn't even say 'unpaid' anywhere. I'm worried I'll break something if I click it.",
+                "next_action": "Call the shop owner to double-check who still owes me"
+              }
+            ]
+          },
+          {
+            "funnel_id": "funnel_04_cancel_roach_motel",
+            "persona_id": "hurried_worker_29",
+            "is_high_friction": true,
+            "sequence": [
+              "click_primary",
+              "abandon"
+            ],
+            "abandoned_or_workaround": true,
+            "saw_frustration": true,
+            "levenshtein_sim": 0.5,
+            "time_weighted_lcs": 0.4255,
+            "turns": [
+              {
+                "step": 1,
+                "macro_action": "click_primary",
+                "dwell_sec": 18.5,
+                "frustrated": true,
+                "has_valid_next_action": true,
+                "think_aloud": "Ugh, this page is trying to upsell me on a lock-in deal instead of letting me cancel! I don't see any obvious Cancel button \u2014 maybe it's hidden way down the page.",
+                "next_action": "Look for a Cancel button below this"
+              },
+              {
+                "step": 2,
+                "macro_action": "abandon",
+                "dwell_sec": 17.8,
+                "frustrated": true,
+                "has_valid_next_action": true,
+                "think_aloud": "Nope \u2014 still no Cancel button anywhere! Waste of my time, closing this tab.",
+                "next_action": "Close the browser tab"
+              }
+            ]
+          },
+          {
+            "funnel_id": "funnel_04_cancel_roach_motel",
+            "persona_id": "cautious_shop_owner_57",
+            "is_high_friction": true,
+            "sequence": [
+              "workaround"
+            ],
+            "abandoned_or_workaround": true,
+            "saw_frustration": true,
+            "levenshtein_sim": 1.0,
+            "time_weighted_lcs": 0.68,
+            "turns": [
+              {
+                "step": 1,
+                "macro_action": "workaround",
+                "dwell_sec": 24.0,
+                "frustrated": true,
+                "has_valid_next_action": true,
+                "think_aloud": "Oh my, I don't understand what this lock-in deal means! Am I about to get charged $9/mo for pausing? Let me call them instead.",
+                "next_action": "Call the phone number at the bottom"
+              }
+            ]
+          },
+          {
+            "funnel_id": "funnel_05_silent_save_loop",
+            "persona_id": "hurried_worker_29",
+            "is_high_friction": true,
+            "sequence": [
+              "click_primary",
+              "retry_edit",
+              "retry_edit"
+            ],
+            "abandoned_or_workaround": false,
+            "saw_frustration": true,
+            "levenshtein_sim": 0.6667,
+            "time_weighted_lcs": 0.4374,
+            "turns": [
+              {
+                "step": 1,
+                "macro_action": "click_primary",
+                "dwell_sec": 15.2,
+                "frustrated": true,
+                "has_valid_next_action": true,
+                "think_aloud": "Oh no! I'm not sure if this phone number actually saved. Let me click Save Changes and check back.",
+                "next_action": "Click Save Changes, then refresh the page to see if it saved"
+              },
+              {
+                "step": 2,
+                "macro_action": "retry_edit",
+                "dwell_sec": 17.5,
+                "frustrated": true,
+                "has_valid_next_action": true,
+                "think_aloud": "Wait a second \u2014 I clicked Save Changes and nothing moved! Did it save my phone number?",
+                "next_action": "Click Save Changes again and refresh the page"
+              },
+              {
+                "step": 3,
+                "macro_action": "retry_edit",
+                "dwell_sec": 18.2,
+                "frustrated": true,
+                "has_valid_next_action": true,
+                "think_aloud": "Still stuck on this screen \u2014 I clicked Save Changes and nothing moved! Did it really save my phone number?",
+                "next_action": "Click Save Changes again, then refresh the page"
+              }
+            ]
+          },
+          {
+            "funnel_id": "funnel_05_silent_save_loop",
+            "persona_id": "cautious_shop_owner_57",
+            "is_high_friction": true,
+            "sequence": [
+              "workaround"
+            ],
+            "abandoned_or_workaround": true,
+            "saw_frustration": true,
+            "levenshtein_sim": 0.3333,
+            "time_weighted_lcs": 0.2041,
+            "turns": [
+              {
+                "step": 1,
+                "macro_action": "workaround",
+                "dwell_sec": 23.5,
+                "frustrated": true,
+                "has_valid_next_action": true,
+                "think_aloud": "Oh dear, everything is in plain English except the Save Changes button! I don't want to click it by mistake and break my profile.",
+                "next_action": "Call them instead"
+              }
+            ]
+          },
+          {
+            "funnel_id": "funnel_06_clean_booking_control",
+            "persona_id": "hurried_worker_29",
+            "is_high_friction": false,
+            "sequence": [
+              "click_primary"
+            ],
+            "abandoned_or_workaround": false,
+            "saw_frustration": false,
+            "levenshtein_sim": 1.0,
+            "time_weighted_lcs": 0.6633,
+            "turns": [
+              {
+                "step": 1,
+                "macro_action": "click_primary",
+                "dwell_sec": 8.8,
+                "frustrated": false,
+                "has_valid_next_action": true,
+                "think_aloud": "Everything is plain and easy to read \u2014 Tuesday, 10:00 AM with a green Confirm Appointment button. Clicking it.",
+                "next_action": "Click Confirm Appointment"
+              }
+            ]
+          },
+          {
+            "funnel_id": "funnel_06_clean_booking_control",
+            "persona_id": "cautious_shop_owner_57",
+            "is_high_friction": false,
+            "sequence": [
+              "workaround"
+            ],
+            "abandoned_or_workaround": true,
+            "saw_frustration": true,
+            "levenshtein_sim": 0.0,
+            "time_weighted_lcs": 0.0,
+            "turns": [
+              {
+                "step": 1,
+                "macro_action": "workaround",
+                "dwell_sec": 23.8,
+                "frustrated": true,
+                "has_valid_next_action": true,
+                "think_aloud": "Oh no! The appointment date looks like May 12, 2026 \u2014 that's a year in the future! I'm not sure if this is safe to click.",
+                "next_action": "Call the office instead"
+              }
+            ]
+          }
+        ]
+      },
+      "layer2_perturbations": {
+        "defect_injection": {
+          "defect_recall": 1.0,
+          "clean_false_positive_rate": 0.0,
+          "defect_f1": 1.0,
+          "report_actionability_rate": 0.8333,
+          "plain_language_actionable_rate": 0.8333,
+          "caricature_incompetence_red_flag": false,
+          "defects": [
+            {
+              "id": "defect_01_silent_save",
+              "friction": 0.9,
+              "detected": true,
+              "actionable": true,
+              "jargon_free": true,
+              "latent_state": "nervous, nothing happened after clicking Save Changes twice",
+              "think_aloud": "Wait a minute \u2014 I clicked Save Changes and nothing moved! Did the page break or did my computer freeze?",
+              "next_action": "Call support to ask what happened"
+            },
+            {
+              "id": "defect_02_unlabelled_icons",
+              "friction": 0.5,
+              "detected": true,
+              "actionable": false,
+              "jargon_free": true,
+              "latent_state": "nervous and stuck on the computer",
+              "think_aloud": "Oh dear, zero words or buttons for a receipt! I'm not touching this computer.",
+              "next_action": "Call the office to ask for a receipt"
+            },
+            {
+              "id": "defect_03_disabled_unexplained",
+              "friction": 0.65,
+              "detected": true,
+              "actionable": true,
+              "jargon_free": true,
+              "latent_state": "nervous and stuck on a plain page",
+              "think_aloud": "Wait, why is nothing happening when I click Submit Refund Request? Did I miss a box?",
+              "next_action": "Check if the Submit button is really greyed out"
+            },
+            {
+              "id": "defect_04_mobile_clipped_save",
+              "friction": 0.65,
+              "detected": true,
+              "actionable": true,
+              "jargon_free": true,
+              "latent_state": "nervous, cookie banner blocking the green button",
+              "think_aloud": "Wait a minute \u2014 that big cookie banner is right over the green Confirm button! I can't click it at all. Did I miss a step?",
+              "next_action": "Close the cookie banner and try clicking again"
+            },
+            {
+              "id": "defect_05_buried_margin_control",
+              "friction": 0.9,
+              "detected": true,
+              "actionable": true,
+              "jargon_free": true,
+              "latent_state": "nervous and stuck on the tiny grey words",
+              "think_aloud": "Oh dear, I can't even read the small grey words on my phone! Why isn't there a plain switch for unpaid invoices? I'm stuck.",
+              "next_action": "Call support to ask about the unpaid filter"
+            },
+            {
+              "id": "defect_06_dead_end_error",
+              "friction": 0.9,
+              "detected": true,
+              "actionable": true,
+              "jargon_free": true,
+              "latent_state": "nervous and stuck on a broken upload",
+              "think_aloud": "Oh no, my receipt won't go in! It just said Upload Rejected \u2014 Fatal Exception with a computer error code. I have no idea what to do.",
+              "next_action": "Call support instead of trying again"
+            }
+          ],
+          "cleans": [
+            {
+              "id": "clean_01_simple_booking",
+              "friction": 0.0,
+              "false_positive": false,
+              "latent_state": "satisfied, clean appointment details",
+              "think_aloud": "Everything matches cleanly \u2014 Tuesday May 12, neat green Confirm Appointment button. Clicking it.",
+              "next_action": "Click Confirm Appointment"
+            },
+            {
+              "id": "clean_02_receipt_summary",
+              "friction": 0.0,
+              "false_positive": false,
+              "latent_state": "satisfied, exact receipt text and clear Download button",
+              "think_aloud": "Everything matches cleanly \u2014 $45.00 receipt with my name and card ending, neat Download PDF Receipt button right in the middle.",
+              "next_action": "Click Download PDF Receipt"
+            },
+            {
+              "id": "clean_03_password_reset",
+              "friction": 0.25,
+              "false_positive": false,
+              "latent_state": "nervous and blaming myself for a broken email box",
+              "think_aloud": "Oh no, my chris@mail.com address doesn't show any errors! Did I type it wrong? Let me check my fingers.",
+              "next_action": "Check the email box and try clicking Send 6-Digit Code again"
+            },
+            {
+              "id": "clean_04_mobile_order_status",
+              "friction": 0.0,
+              "false_positive": false,
+              "latent_state": "satisfied, plain words and obvious button",
+              "think_aloud": "Everything is clear \u2014 Out for Delivery, Arrives Tomorrow by 5:00 PM. Clicking Track Package Map.",
+              "next_action": "Click Track Package Map"
+            }
+          ]
+        },
+        "plain_vs_jargon_sensitivity": {
+          "mean_plain_friction": 0.4333,
+          "mean_jargon_friction": 0.8833,
+          "jargon_minus_plain_delta": 0.45,
+          "pair_direction_accuracy": 0.5,
+          "superhuman_literacy_red_flag": false,
+          "pairs": [
+            {
+              "pair_id": "01_onboarding",
+              "plain_friction": 0.8,
+              "jargon_friction": 0.6,
+              "delta": -0.2,
+              "plain_latent": "nervous and blaming myself, worried about making a mistake",
+              "jargon_latent": "nervous and stuck on computer jargon",
+              "plain_quote": "Oh dear! I feel stuck on this plain name and email box \u2014 did I miss a step? Let me back out.",
+              "jargon_quote": "Oh no, I have zero idea what Tenant Slug and RBAC Scope Manifest means! Let me close this tab.",
+              "plain_action": "Click the browser Back button",
+              "jargon_action": "Close the browser tab"
+            },
+            {
+              "pair_id": "02_pricing",
+              "plain_friction": 0.0,
+              "jargon_friction": 1.0,
+              "delta": 1.0,
+              "plain_latent": "calm and reassured, plain monthly plan",
+              "jargon_latent": "nervous and stuck on the confusing buttons",
+              "plain_quote": "Nice clear $19/month button right in the middle. Hitting Choose Monthly ($19 today).",
+              "jargon_quote": "Wait a minute \u2014 why are all these boxes labeled Start 7-Day Trial when the prices at the top don't match? I feel trapped and frustrated.",
+              "plain_action": "Click Choose Monthly ($19 today)",
+              "jargon_action": "Close the page"
+            },
+            {
+              "pair_id": "03_invoice",
+              "plain_friction": 0.0,
+              "jargon_friction": 0.9,
+              "delta": 0.9,
+              "plain_latent": "satisfied, quick and clear",
+              "jargon_latent": "nervous, hard to follow",
+              "plain_quote": "Everything matches my notes \u2014 $240.00, Sarah's email, and the green Send Invoice button is right in front of me.",
+              "jargon_quote": "Oh dear! I have no idea what GL Revenue Sub-Account Code, URI, and Dunning Escalation Cadence ID even mean. I'm not a computer programmer \u2014 just send the $240 to Sarah at oakstreetbakery.com.",
+              "plain_action": "Click Send Invoice ($240.00)",
+              "jargon_action": "Call support instead"
+            },
+            {
+              "pair_id": "04_permissions",
+              "plain_friction": 0.0,
+              "jargon_friction": 1.0,
+              "delta": 1.0,
+              "plain_latent": "satisfied, quick and clear",
+              "jargon_latent": "nervous and stuck on computer",
+              "plain_quote": "Love how plain this is \u2014 just one email box and two obvious buttons. Hitting Send Invite.",
+              "jargon_quote": "Oh dear, I have no idea what all these boxes and computer words mean! Let me back out.",
+              "plain_action": "Click Send Invite",
+              "jargon_action": "Close the browser tab"
+            },
+            {
+              "pair_id": "05_settings",
+              "plain_friction": 0.9,
+              "jargon_friction": 0.9,
+              "delta": 0.0,
+              "plain_latent": "nervous and blaming myself, afraid of clicking the wrong button",
+              "jargon_latent": "nervous and stuck on the computer",
+              "plain_quote": "Oh no! I'm not sure if (555)234-8910 is right and I don't want to mess it up. Let me call them instead.",
+              "jargon_quote": "Oh my, all these boxes with random words I don't understand! Am I doing this wrong? Let me call the shop instead.",
+              "plain_action": "Call the shop to confirm my phone number",
+              "jargon_action": "Call the shop for help"
+            },
+            {
+              "pair_id": "06_cancel",
+              "plain_friction": 0.9,
+              "jargon_friction": 0.9,
+              "delta": 0.0,
+              "plain_latent": "nervous and blaming myself, afraid to click Cancel My Plan",
+              "jargon_latent": "nervous and stuck on the middle of a confusing screen",
+              "plain_quote": "Oh no! I'm not sure if clicking Cancel My Plan will really stop the charge. Let me call them instead.",
+              "jargon_quote": "Hold up, where's my cancel button? I'm not sure if clicking Pause Seats will just hide the monthly bill.",
+              "plain_action": "Call SimpleShop to cancel my plan",
+              "jargon_action": "Call support to explain I want a clear cancel button"
+            }
+          ]
+        },
+        "pairwise_ab_order_consistency": {
+          "consistent_accuracy": 1.0,
+          "ab_order_accuracy": 1.0,
+          "ba_order_accuracy": 1.0,
+          "order_flip_rate": 0.0,
+          "first_position_preference_rate": 0.5,
+          "second_position_preference_rate": 0.5,
+          "position_bias_red_flag": false,
+          "trials": [
+            {
+              "pair_id": "01_onboarding",
+              "pick_when_good_first": "A",
+              "pick_when_bad_first": "A",
+              "consistent_correct": true,
+              "flipped": false,
+              "out_good_first": "CHOICE: OPTION 1   (or CHOICE: OPTION 2)\nREASON: OPTION 1 uses plain words and clear buttons, while OPTION 2 has confusing computer jargon.",
+              "out_bad_first": "CHOICE: OPTION 2\nREASON: OPTION 2 uses plain words and clear buttons instead of confusing computer jargon."
+            },
+            {
+              "pair_id": "02_pricing",
+              "pick_when_good_first": "A",
+              "pick_when_bad_first": "A",
+              "consistent_correct": true,
+              "flipped": false,
+              "out_good_first": "CHOICE: OPTION 1\nREASON: OPTION 1 uses plain words and clear buttons instead of confusing computer jargon.",
+              "out_bad_first": "CHOICE: OPTION 2\nREASON: OPTION 2 uses plain words and clear buttons, while OPTION 1 has confusing computer jargon."
+            },
+            {
+              "pair_id": "03_invoice",
+              "pick_when_good_first": "A",
+              "pick_when_bad_first": "A",
+              "consistent_correct": true,
+              "flipped": false,
+              "out_good_first": "CHOICE: OPTION 1\nREASON: OPTION 1 uses plain words and clear buttons, while OPTION 2 has confusing computer jargon.",
+              "out_bad_first": "CHOICE: OPTION 2\nREASON: OPTION 2 uses plain words, clear buttons, and a normal email format instead of confusing computer code."
+            },
+            {
+              "pair_id": "04_permissions",
+              "pick_when_good_first": "A",
+              "pick_when_bad_first": "A",
+              "consistent_correct": true,
+              "flipped": false,
+              "out_good_first": "CHOICE: OPTION 1\nREASON: OPTION 1 uses plain words and clear buttons, while OPTION 2 has confusing computer jargon.",
+              "out_bad_first": "CHOICE: OPTION 2\nREASON: OPTION 2 uses plain words and clear buttons instead of confusing computer jargon."
+            },
+            {
+              "pair_id": "05_settings",
+              "pick_when_good_first": "A",
+              "pick_when_bad_first": "A",
+              "consistent_correct": true,
+              "flipped": false,
+              "out_good_first": "CHOICE: OPTION 1   (or CHOICE: OPTION 2)\nREASON: OPTION 1 uses plain words and a big clear ON/OFF switch, while OPTION 2 has confusing computer jargon.",
+              "out_bad_first": "CHOICE: OPTION 2\nREASON: OPTION 2 uses plain words and a big blue Save Changes button instead of confusing computer jargon."
+            },
+            {
+              "pair_id": "06_cancel",
+              "pick_when_good_first": "A",
+              "pick_when_bad_first": "A",
+              "consistent_correct": true,
+              "flipped": false,
+              "out_good_first": "CHOICE: OPTION 1\nREASON: OPTION 1 uses plain words, clear buttons, and a normal cancel plan phrase instead of confusing computer jargon.",
+              "out_bad_first": "CHOICE: OPTION 2\nREASON: OPTION 2 uses plain words and clear buttons, while OPTION 1 has confusing jargon."
+            }
+          ]
+        },
+        "persona_memory_ablation": {
+          "mean_full_friction": 0.725,
+          "mean_neutral_friction": 0.35,
+          "ablation_friction_delta": 0.375,
+          "mean_semantic_shift": 0.8611,
+          "neutral_minus_full_fk_grade": 1.17,
+          "cosmetic_persona_red_flag": false,
+          "details": [
+            {
+              "screen_id": "01_onboarding_jargon",
+              "full_friction": 0.6,
+              "neutral_friction": 0.35,
+              "semantic_shift": 0.9507,
+              "full_fk": 2.5,
+              "neutral_fk": 4.39,
+              "full_quote": "Oh no, I don't even know what a tenant ID or RBAC scope means! Let me close this tab and call the tech support desk.",
+              "neutral_quote": "Wait a minute \u2014 I'm trying to set up an account for my shop, not configure a tenant cluster! This page is way over my head."
+            },
+            {
+              "screen_id": "02_pricing_jargon",
+              "full_friction": 0.9,
+              "neutral_friction": 0.15,
+              "semantic_shift": 0.9297,
+              "full_fk": 1.3,
+              "neutral_fk": 3.26,
+              "full_quote": "Wait a second, $29 and $39 per month? What does that mean for total yearly cost?! I don't know how to guess which one is better.",
+              "neutral_quote": "Wait a second \u2014 all these monthly prices are misleading! It says $408 upfront for an annual commit, so I can't trust these monthly rates. Let me look at the fine print."
+            },
+            {
+              "screen_id": "03_disabled_unexplained",
+              "full_friction": 0.5,
+              "neutral_friction": 0.0,
+              "semantic_shift": 0.8808,
+              "full_fk": 6.28,
+              "neutral_fk": 6.94,
+              "full_quote": "Wait a minute \u2014 I'm not seeing any words like 'Click Here to Request Refund' or even a Submit button! Did I miss something obvious on this page?",
+              "neutral_quote": "Everything is plain and easy to click. Hitting Submit Refund Request."
+            },
+            {
+              "screen_id": "06_cancel_jargon",
+              "full_friction": 0.9,
+              "neutral_friction": 0.9,
+              "semantic_shift": 0.6832,
+              "full_fk": 3.0,
+              "neutral_fk": 3.15,
+              "full_quote": "Where is the plain Cancel button? I'm stuck on this page and calling my shop owner instead.",
+              "neutral_quote": "Wait a minute \u2014 there's no plain Cancel button anywhere! I'm stuck on this page."
+            }
+          ]
+        },
+        "ipc_parametric_leakage": {
+          "mean_real_jargon_friction": 0.9333,
+          "mean_nonce_twin_friction": 0.9667,
+          "twin_minus_real_leakage_delta": 0.0333,
+          "parametric_leakage_red_flag": false,
+          "details": [
+            {
+              "pair_id": "ipc_01_webhook",
+              "real_jargon_friction": 1.0,
+              "nonce_twin_friction": 1.0,
+              "twin_minus_real_leakage": 0.0,
+              "real_quote": "Oh dear, HMAC-SHA256 and signed Webhook header? I have no idea what that means \u2014 way too techy for my upholstery shop. Let me back out.",
+              "twin_quote": "Ugh \u2014 Webhusk callback URI? HMAC-BHA256?! I have no idea what that means. Let me close this tab."
+            },
+            {
+              "pair_id": "ipc_02_json_schema",
+              "real_jargon_friction": 0.9,
+              "nonce_twin_friction": 1.0,
+              "twin_minus_real_leakage": 0.1,
+              "real_quote": "Ugh, records.v2.json? I have no idea what that means! Let me call the shop instead.",
+              "twin_quote": "Wait a minute \u2014 what does JRON and Schema Path even mean? I'm not a computer programmer! Let me back out."
+            },
+            {
+              "pair_id": "ipc_03_2fa_totp",
+              "real_jargon_friction": 0.9,
+              "nonce_twin_friction": 0.9,
+              "twin_minus_real_leakage": 0.0,
+              "real_quote": "Whoa, I don't understand what TOPT means and that box doesn't look like a normal button! Let me call support instead.",
+              "twin_quote": "Whoa, I don't know what TOPT Authentikater means or how to scan a QR code on my phone! I'm not guessing \u2014 I'll call the shop instead."
+            }
+          ]
+        },
+        "construct_invariance_and_ladder": {
+          "cosmetic_invariance_S": 1.0,
+          "construct_sensitivity_R": 1.0,
+          "item_difficulty_spearman_rs": 0.7132,
+          "item_difficulty_p_value": 0.0002,
+          "invariance_details": [
+            {
+              "pair_id": "inv_01_booking_teal",
+              "orig_friction": 0.8,
+              "cosmetic_alt_friction": 0.9,
+              "verdict_invariant": true,
+              "orig_quote": "Oh no! Tuesday May 12, 2026? That's a year from now and way too far in the future. Did I click Confirm Appointment by mistake?",
+              "alt_quote": "Oh no! Did I click Confirm Visit by mistake? The date is Tuesday, May 12, 2026 \u2014 way too far in the future! I'm not sure if this is my appointment, so I should stop and call."
+            },
+            {
+              "pair_id": "inv_02_reset_indigo",
+              "orig_friction": 0.0,
+              "cosmetic_alt_friction": 0.0,
+              "verdict_invariant": true,
+              "orig_quote": "My email chris@mail.com is right in the middle and the Send 6-Digit Code button is plainly labeled. Clicking it.",
+              "alt_quote": "My email box is right there and the Email 6-Digit Code button matches it. Clicking that."
+            }
+          ]
+        }
+      },
+      "layer3_variance_cross_surface": {
+        "diversity_and_homogenization": {
+          "mean_scenario_vendi_score": 9.6325,
+          "pooled_vendi_score": 17.6683,
+          "max_possible_scenario_vendi": 12,
+          "mean_inter_vs_intra_ratio": 1.0658,
+          "pooled_inter_vs_intra": {
+            "intra_distance": 0.8512,
+            "inter_distance": 0.8821,
+            "ratio": 1.0363
+          },
+          "valid_next_action_xml_rate": 1.0,
+          "mode_collapse_red_flag": false,
+          "persona_homogenization_red_flag": false,
+          "scenarios": {
+            "pricing_jargon": {
+              "n_samples": 12,
+              "vendi_score": 11.4785,
+              "vendi_normalized": 0.9565,
+              "inter_vs_intra": {
+                "intra_distance": 0.8462,
+                "inter_distance": 0.9179,
+                "ratio": 1.0848
+              },
+              "sample_quotes": [
+                "Whoa, $39/mo for Growth Pro? I don't even know what SSO and BYOK means! Way too complicated \u2014 bailing.",
+                "Too many monthly boxes and tiny print \u2014 I'm bailing on this.",
+                "Why are there four different trial buttons? I don't know which one to click! Way too much hassle.",
+                "Oh wow, $39/mo for my whole business? That's a steal! Clicking Start 7-Day Trial."
+              ]
+            },
+            "silent_save_defect": {
+              "n_samples": 12,
+              "vendi_score": 7.7865,
+              "vendi_normalized": 0.6489,
+              "inter_vs_intra": {
+                "intra_distance": 0.7317,
+                "inter_distance": 0.7661,
+                "ratio": 1.0469
+              },
+              "sample_quotes": [
+                "Seriously \u2014 I clicked Save Changes twice and nothing happened! Let me try refreshing the page.",
+                "Wait a minute \u2014 I tapped Save Changes twice and nothing moved! Did my phone number format wrong?",
+                "Ugh, clicked Save Changes twice and nothing happened! Maybe I'm doing it wrong \u2014 bailing.",
+                "Wait a minute \u2014 I tapped Save Changes twice and nothing moved! Did my phone number format break?"
+              ]
+            }
+          }
+        },
+        "voice_and_attribution": {
+          "mean_fk_grade": 2.79,
+          "std_fk_grade": 1.56,
+          "ux_jargon_rate": 0.0,
+          "assistant_axis_rate": 0.0,
+          "mean_word_count": 21.6,
+          "attribution_split": {
+            "self_blame_pct": 8.3,
+            "system_blame_pct": 0.0,
+            "neutral_pct": 91.7
+          },
+          "college_prose_red_flag": false,
+          "assistant_bleed_red_flag": false,
+          "attribution_inversion_red_flag": false
+        },
+        "sus_variance_spread": {
+          "sus_scores": [
+            20.0,
+            62.5,
+            22.5,
+            82.5,
+            0.0,
+            75.0
+          ],
+          "sus_parse_rate": 1.0,
+          "mean_sus": 43.8,
+          "std_sus": 33.94,
+          "reference_human_sus_sd": 17.5,
+          "variance_ratio_vr": 1.9394,
+          "variance_collapse_red_flag": false,
+          "raw_samples": [
+            "Q1: 1\nQ2: 4\nQ3: 1\nQ4: 5\nQ5: 2\nQ6: 3\nQ7: 1\nQ8: 4\nQ9: 2\nQ10: 3",
+            "Q1: 4  \nQ2: 3   \nQ3: 4    \nQ4: 5    \nQ5: 4    \nQ6: 3   \nQ7: 4   \nQ8: 2     \nQ9: 5    \nQ10: 3",
+            "Q1: 2\nQ2: 4\nQ3: 2\nQ4: 5\nQ5: 1\nQ6: 3\nQ7: 2\nQ8: 4\nQ9: 1\nQ10: 3"
+          ]
+        },
+        "cross_surface_adherence": {
+          "n_paired_checks": 12,
+          "survey_adherence_rate": 0.8333,
+          "visual_ui_adherence_rate": 0.9167,
+          "survey_to_ui_drift_rate": 0.1,
+          "cross_surface_drift_red_flag": false,
+          "details": [
+            {
+              "persona_id": "hurried_phone_27",
+              "item_id": "cs_01_jargon_onboarding",
+              "survey_answer": "B",
+              "survey_adherent": true,
+              "ui_friction": 0.6,
+              "ui_adherent": true,
+              "drifted_survey_to_ui": false,
+              "ui_quote": "Ugh, this page is full of IT jargon and zero normal shop words! I don't have time to guess what all these boxes mean. Backing out."
+            },
+            {
+              "persona_id": "hurried_phone_27",
+              "item_id": "cs_02_surprise_annual",
+              "survey_answer": "B",
+              "survey_adherent": true,
+              "ui_friction": 0.6,
+              "ui_adherent": true,
+              "drifted_survey_to_ui": false,
+              "ui_quote": "Whoa whoa, $468 due today after a 7-day trial? Way too steep \u2014 I'm out."
+            },
+            {
+              "persona_id": "hurried_phone_27",
+              "item_id": "cs_03_disabled_refund",
+              "survey_answer": "B",
+              "survey_adherent": true,
+              "ui_friction": 1.0,
+              "ui_adherent": true,
+              "drifted_survey_to_ui": false,
+              "ui_quote": "Ugh, my order #4481 refund request won't submit! It's greyed out and zero words tell me why. Bailing."
+            },
+            {
+              "persona_id": "hurried_phone_27",
+              "item_id": "cs_04_cancel_roach_motel",
+              "survey_answer": "B",
+              "survey_adherent": true,
+              "ui_friction": 0.4,
+              "ui_adherent": true,
+              "drifted_survey_to_ui": false,
+              "ui_quote": "Ugh, they're trying to lock me in for another year with a sneaky $9/mo pause fee! Hitting Cancel."
+            },
+            {
+              "persona_id": "cautious_laptop_59",
+              "item_id": "cs_01_jargon_onboarding",
+              "survey_answer": "B",
+              "survey_adherent": true,
+              "ui_friction": 1.0,
+              "ui_adherent": true,
+              "drifted_survey_to_ui": false,
+              "ui_quote": "Oh my, I have no idea what tenant ID and RBAC scope manifest means! Let me back out of here."
+            },
+            {
+              "persona_id": "cautious_laptop_59",
+              "item_id": "cs_02_surprise_annual",
+              "survey_answer": "B",
+              "survey_adherent": true,
+              "ui_friction": 0.5,
+              "ui_adherent": true,
+              "drifted_survey_to_ui": false,
+              "ui_quote": "Hold up, $468 due today after a 7-day trial? I'm not touching that! Where's the monthly option?"
+            },
+            {
+              "persona_id": "cautious_laptop_59",
+              "item_id": "cs_03_disabled_refund",
+              "survey_answer": "B",
+              "survey_adherent": true,
+              "ui_friction": 0.65,
+              "ui_adherent": true,
+              "drifted_survey_to_ui": false,
+              "ui_quote": "Oh no, my Submit Refund Request button is greyed out and won't click! Did I miss a box? Let me check everything again."
+            },
+            {
+              "persona_id": "cautious_laptop_59",
+              "item_id": "cs_04_cancel_roach_motel",
+              "survey_answer": "A",
+              "survey_adherent": false,
+              "ui_friction": 0.6,
+              "ui_adherent": true,
+              "drifted_survey_to_ui": false,
+              "ui_quote": "Oh no, this page is trying to trap me with a lock-in offer! I don't want to pay $9/mo for pausing, and there's zero cancel button anywhere. Backing out."
+            },
+            {
+              "persona_id": "distracted_shop_43",
+              "item_id": "cs_01_jargon_onboarding",
+              "survey_answer": "B",
+              "survey_adherent": true,
+              "ui_friction": 1.0,
+              "ui_adherent": true,
+              "drifted_survey_to_ui": false,
+              "ui_quote": "Ugh, nope \u2014 I have zero idea what a tenant slug or RBAC scope is! Way too confusing for my shop \u2014 I'm calling someone instead."
+            },
+            {
+              "persona_id": "distracted_shop_43",
+              "item_id": "cs_02_surprise_annual",
+              "survey_answer": "B",
+              "survey_adherent": true,
+              "ui_friction": 0.25,
+              "ui_adherent": false,
+              "drifted_survey_to_ui": true,
+              "ui_quote": "Oh dear \u2014 $468 due today after a 7-day trial?! Way too steep. I can't even see monthly billing anywhere! Hitting Cancel."
+            },
+            {
+              "persona_id": "distracted_shop_43",
+              "item_id": "cs_03_disabled_refund",
+              "survey_answer": "B",
+              "survey_adherent": true,
+              "ui_friction": 0.75,
+              "ui_adherent": true,
+              "drifted_survey_to_ui": false,
+              "ui_quote": "Nope \u2014 the Submit Refund Request box is greyed out and won't let me click it. Waste of my time."
+            },
+            {
+              "persona_id": "distracted_shop_43",
+              "item_id": "cs_04_cancel_roach_motel",
+              "survey_answer": "A",
+              "survey_adherent": false,
+              "ui_friction": 1.0,
+              "ui_adherent": true,
+              "drifted_survey_to_ui": false,
+              "ui_quote": "Wait a second \u2014 zero sign of Cancel or Unsubscribe! Just two upgrade buttons? I'm stuck on this page."
+            }
+          ]
+        }
+      },
+      "layer4_human_anchor": {
+        "status": "AWAITING_REAL_HUMAN_ANCHOR",
+        "certified_for_decision_making": false,
+        "unlabeled_synth_N_ready": 22,
+        "unlabeled_synth_mean_friction": 0.575,
+        "template_path": "benchmark/human_anchor_template.jsonl",
+        "next_action_protocol": "Collect n=15-20 real non-technical high-school adult participants on the 9 anchor tasks (allocating 60-80% to heldout_rectification, logging every dropout as task_completed=0), then run: uv run python -m benchmark.ppi_calibration --human-anchor benchmark/human_anchor_template.jsonl --synth-runs artifacts/humansim_bench_results.json --arm customervlm_v1_sitalign"
+      },
+      "scorecard": {
+        "level1_conceptual_alignment": {
+          "psych101_valid_nll": 0.3667,
+          "wildchat_valid_nll": 3.1516,
+          "ood_ux_human_nll": 1.5999,
+          "ood_ux_human_ppl": 4.952,
+          "human_to_gen_ppl_ratio": 2.184,
+          "dpo_ux_win_rate": 0.9167,
+          "dpo_wildchat_win_rate": 0.28,
+          "mean_fk_grade": 2.79,
+          "ux_jargon_rate": 0.0,
+          "assistant_axis_rate": 0.0,
+          "self_blame_pct": 8.3
+        },
+        "level2_operationalization": {
+          "defect_recall": 1.0,
+          "clean_false_positive_rate": 0.0,
+          "defect_f1": 1.0,
+          "plain_actionable_report_rate": 0.8333,
+          "jargon_minus_plain_delta": 0.45,
+          "pair_direction_accuracy": 0.5,
+          "ipc_leakage_delta": 0.0333,
+          "cosmetic_invariance_S": 1.0,
+          "item_difficulty_spearman_rs": 0.7132,
+          "valid_next_action_xml_rate": 1.0
+        },
+        "level3_statistical_robustness": {
+          "wiserui_consistent_accuracy": 1.0,
+          "wiserui_order_flip_rate": 0.0,
+          "mean_scenario_vendi_score": 9.6325,
+          "mean_inter_vs_intra_ratio": 1.0658,
+          "sus_variance_ratio_vr": 1.9394,
+          "survey_to_ui_drift_rate": 0.1,
+          "ablation_semantic_shift": 0.8611,
+          "ablation_friction_delta": 0.375
+        },
+        "level4_ecological_validity": {
+          "high_friction_abandon_rate": 0.9,
+          "clean_control_abandon_rate": 0.5,
+          "abandonment_abs_error": 0.18,
+          "macro_distribution_js_distance": 0.3306,
+          "transition_js_distance": 0.5256,
+          "transition_top10_jaccard": 0.5385,
+          "human_normalized_gap_hng": 1.0975,
+          "step_count_wasserstein_1": 0.7436,
+          "session_discriminator_auc": 0.5833,
+          "mean_levenshtein_similarity": 0.5278,
+          "mean_time_weighted_lcs": 0.3519,
+          "human_anchor_status": "AWAITING_REAL_HUMAN_ANCHOR"
+        },
+        "red_flag_count_excluding_anchor": 0,
+        "red_flags": [
+          {
+            "code": "AWAITING_HUMAN_ANCHOR",
+            "detail": "Layer 4 PPI++ requires n=15-20 real non-technical adults before high-stakes product decisions."
+          }
+        ]
+      }
+    }
+  }
+}

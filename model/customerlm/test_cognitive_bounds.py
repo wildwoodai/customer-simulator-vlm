@@ -11,8 +11,10 @@ from customerlm.cognitive_bounds import (
     apply_narrow_visual_field,
     apply_working_memory_bounds,
     decay_proposition_text,
+    simulate_mobile_motor_noise,
 )
 from customerlm.config import load_config
+from customerlm.lpp_personas import TRAINING_LPP_ARCHETYPES, build_locked_ab_prompt
 from customerlm.server import (
     ActorStepRequest,
     HistoryTurn,
@@ -107,7 +109,14 @@ def run_all() -> None:
     app = create_app(load_config(dry_run=True))
     assert app is not None
 
-    print("ALL COGNITIVE BOUNDS UNIT TESTS PASSED!")
+    # 6. CRTypist mobile motor noise + LPP orthogonal profiles + confounder-locked A/B
+    motor = simulate_mobile_motor_noise(195.0, 620.0, target_size_px=30.0, reading_depth="ultra-low", seed=7)
+    assert "actual_x" in motor and "missed_target" in motor
+    assert len(TRAINING_LPP_ARCHETYPES) == 6
+    ab_p = build_locked_ab_prompt(TRAINING_LPP_ARCHETYPES[0], "Confirm your booking")
+    assert "EXACT same personal habits" in ab_p and "OPTION 1" in ab_p
+
+    print("ALL COGNITIVE BOUNDS + LPP UNIT TESTS PASSED!")
 
 
 if __name__ == "__main__":

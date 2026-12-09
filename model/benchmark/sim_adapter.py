@@ -21,7 +21,14 @@ from typing import Any
 
 from customerlm.cognitive_bounds import apply_narrow_visual_field
 from customerlm.config import ARTIFACTS_DIR, DEFAULT_MODEL_ID, ServerConfig
-from customerlm.server import ActorStepRequest, CustomerVLMRuntime, HistoryTurn, build_actor_prompt
+from customerlm.server import (
+    ACTOR_SYSTEM_PROMPT,
+    ActorStepRequest,
+    CustomerVLMRuntime,
+    HistoryTurn,
+    build_actor_prompt,
+    build_actor_user_prompt_with_stats,
+)
 from customerlm.sit_align import (
     ParsedActorTurn,
     parse_actor_output,
@@ -69,6 +76,12 @@ class ArmSpec:
 def get_default_arms() -> dict[str, ArmSpec]:
     v1_path = str(ARTIFACTS_DIR / "customervlm-7b-mlx")
     v2_path = str(ARTIFACTS_DIR / "customervlm-v2-mlx")
+    v3_path = str(ARTIFACTS_DIR / "customervlm-v3-mlx")
+    v31_path = str(ARTIFACTS_DIR / "customervlm-v3-qwen25-mlx")
+    v32_path = str(ARTIFACTS_DIR / "customervlm-v3-2-qwen25-mlx")
+    v33_path = str(ARTIFACTS_DIR / "customervlm-v3-3-qwen25-mlx")
+    v34_path = str(ARTIFACTS_DIR / "customervlm-v3-4-qwen25-mlx")
+    qwen3_id = "mlx-community/Qwen3-VL-8B-Instruct-4bit"
     return {
         "skill_v1_prompt": ArmSpec(
             arm_id="skill_v1_prompt",
@@ -129,6 +142,321 @@ def get_default_arms() -> dict[str, ArmSpec]:
             label="CustomerVLM-v2 + SITAlign (Full v2 Stack)",
             model_id=v2_path,
             adapter_path=None,
+            use_sit_align=True,
+            sit_align_candidates=3,
+            prompt_style="v4",
+        ),
+        "qwen3_vl_baseline": ArmSpec(
+            arm_id="qwen3_vl_baseline",
+            label="V4 Prompt Baseline (Untuned Qwen3-VL-8B, SITAlign OFF)",
+            model_id=qwen3_id,
+            adapter_path=None,
+            use_sit_align=False,
+            sit_align_candidates=1,
+            prompt_style="v4",
+        ),
+        "customervlm_v3_raw": ArmSpec(
+            arm_id="customervlm_v3_raw",
+            label="CustomerVLM-v3 (Qwen3-VL-8B + SPL-DPO, SITAlign OFF)",
+            model_id=v3_path,
+            adapter_path=None,
+            use_sit_align=False,
+            sit_align_candidates=1,
+            prompt_style="v4",
+        ),
+        "customervlm_v3_sitalign": ArmSpec(
+            arm_id="customervlm_v3_sitalign",
+            label="CustomerVLM-v3-rc1 + SITAlign (Qwen3-VL-8B Stack)",
+            model_id=v3_path,
+            adapter_path=None,
+            use_sit_align=True,
+            sit_align_candidates=3,
+            prompt_style="v4",
+        ),
+        "customervlm_v3_1_raw": ArmSpec(
+            arm_id="customervlm_v3_1_raw",
+            label="CustomerVLM-v3.1 (Qwen2.5-VL-7B + Chrome Counterfactuals + SPL-DPOP, SITAlign OFF)",
+            model_id=v31_path,
+            adapter_path=None,
+            use_sit_align=False,
+            sit_align_candidates=1,
+            prompt_style="v4",
+        ),
+        "customervlm_v3_1_sitalign": ArmSpec(
+            arm_id="customervlm_v3_1_sitalign",
+            label="CustomerVLM-v3.1 + SITAlign (Qwen2.5-VL-7B Full v3 Stack)",
+            model_id=v31_path,
+            adapter_path=None,
+            use_sit_align=True,
+            sit_align_candidates=3,
+            prompt_style="v4",
+        ),
+        "customervlm_v3_2_raw": ArmSpec(
+            arm_id="customervlm_v3_2_raw",
+            label="CustomerVLM-v3.2 (Qwen2.5-VL-7B + Matched Sys + Chrome Counterfactuals + SPL-DPOP, SITAlign OFF)",
+            model_id=v32_path,
+            adapter_path=None,
+            use_sit_align=False,
+            sit_align_candidates=1,
+            prompt_style="v4",
+        ),
+        "customervlm_v3_2_sitalign": ArmSpec(
+            arm_id="customervlm_v3_2_sitalign",
+            label="CustomerVLM-v3.2 + SITAlign (Full v3.2 Stack)",
+            model_id=v32_path,
+            adapter_path=None,
+            use_sit_align=True,
+            sit_align_candidates=3,
+            prompt_style="v4",
+        ),
+        "customervlm_v3_3_raw": ArmSpec(
+            arm_id="customervlm_v3_3_raw",
+            label="CustomerVLM-v3.3 (Qwen2.5-VL-7B + Format-Invariant LPP + Cosine SFT + SPL-DPOP, SITAlign OFF)",
+            model_id=v33_path,
+            adapter_path=None,
+            use_sit_align=False,
+            sit_align_candidates=1,
+            prompt_style="v4",
+        ),
+        "customervlm_v3_3_sitalign": ArmSpec(
+            arm_id="customervlm_v3_3_sitalign",
+            label="CustomerVLM-v3.3 + SITAlign (Full v3.3 Stack)",
+            model_id=v33_path,
+            adapter_path=None,
+            use_sit_align=True,
+            sit_align_candidates=3,
+            prompt_style="v4",
+        ),
+        "customervlm_v3_4_raw": ArmSpec(
+            arm_id="customervlm_v3_4_raw",
+            label="CustomerVLM-v3.4 (Qwen2.5-VL-7B + Orthogonal LPP + Format-Invariant + SPL-DPOP-RPO, SITAlign OFF)",
+            model_id=v34_path,
+            adapter_path=None,
+            use_sit_align=False,
+            sit_align_candidates=1,
+            prompt_style="v4",
+        ),
+        "customervlm_v3_4_sitalign": ArmSpec(
+            arm_id="customervlm_v3_4_sitalign",
+            label="CustomerVLM-v3.4 + SITAlign (Double-Quant Export)",
+            model_id=v34_path,
+            adapter_path=None,
+            use_sit_align=True,
+            sit_align_candidates=3,
+            prompt_style="v4",
+        ),
+        "customervlm_v3_3_lossless_sitalign": ArmSpec(
+            arm_id="customervlm_v3_3_lossless_sitalign",
+            label="CustomerVLM-v3.3 + SITAlign (Lossless LoRA Adapter, Zero Double-Quant)",
+            model_id=DEFAULT_MODEL_ID,
+            adapter_path=str(ARTIFACTS_DIR / "adapters" / "dpo_v3_3"),
+            use_sit_align=True,
+            sit_align_candidates=3,
+            prompt_style="v4",
+        ),
+        "customervlm_v3_4_lossless_sitalign": ArmSpec(
+            arm_id="customervlm_v3_4_lossless_sitalign",
+            label="CustomerVLM-v3.4 + SITAlign (Lossless LoRA Adapter, Zero Double-Quant)",
+            model_id=DEFAULT_MODEL_ID,
+            adapter_path=str(ARTIFACTS_DIR / "adapters" / "dpo_v3_4"),
+            use_sit_align=True,
+            sit_align_candidates=3,
+            prompt_style="v4",
+        ),
+        "customervlm_v3_5_lossless_raw": ArmSpec(
+            arm_id="customervlm_v3_5_lossless_raw",
+            label="CustomerVLM-v3.5 (Lossless LoRA, 1-Epoch Visual+LPP Curriculum + SPL-DPOP-RPO, SITAlign OFF)",
+            model_id=DEFAULT_MODEL_ID,
+            adapter_path=str(ARTIFACTS_DIR / "adapters" / "dpo_v3_5"),
+            use_sit_align=False,
+            sit_align_candidates=1,
+            prompt_style="v4",
+        ),
+        "customervlm_v3_5_lossless_sitalign": ArmSpec(
+            arm_id="customervlm_v3_5_lossless_sitalign",
+            label="CustomerVLM-v3.5 + SITAlign (Full Lossless v3.5 Stack)",
+            model_id=DEFAULT_MODEL_ID,
+            adapter_path=str(ARTIFACTS_DIR / "adapters" / "dpo_v3_5"),
+            use_sit_align=True,
+            sit_align_candidates=3,
+            prompt_style="v4",
+        ),
+        "customervlm_v3_5_sft_sitalign": ArmSpec(
+            arm_id="customervlm_v3_5_sft_sitalign",
+            label="CustomerVLM-v3.5 SFT-Only + SITAlign (Lossless Pre-DPO Ablation)",
+            model_id=DEFAULT_MODEL_ID,
+            adapter_path=str(ARTIFACTS_DIR / "adapters" / "sft_v3_5"),
+            use_sit_align=True,
+            sit_align_candidates=3,
+            prompt_style="v4",
+        ),
+        "customervlm_v3_6_lossless_sitalign": ArmSpec(
+            arm_id="customervlm_v3_6_lossless_sitalign",
+            label="CustomerVLM-v3.6 + SITAlign (Lossless Clean+Trajectory SPL-DPOP-RPO)",
+            model_id=DEFAULT_MODEL_ID,
+            adapter_path=str(ARTIFACTS_DIR / "adapters" / "dpo_v3_6"),
+            use_sit_align=True,
+            sit_align_candidates=3,
+            prompt_style="v4",
+        ),
+        "customervlm_v3_7_sft_raw": ArmSpec(
+            arm_id="customervlm_v3_7_sft_raw",
+            label="CustomerVLM-v3.7 Pure Cosine-SFT (Lossless LoRA, SITAlign OFF)",
+            model_id=DEFAULT_MODEL_ID,
+            adapter_path=str(ARTIFACTS_DIR / "adapters" / "sft_v3_7"),
+            use_sit_align=False,
+            sit_align_candidates=1,
+            prompt_style="v4",
+        ),
+        "customervlm_v3_7_sft_sitalign": ArmSpec(
+            arm_id="customervlm_v3_7_sft_sitalign",
+            label="CustomerVLM-v3.7 Pure Cosine-SFT + SITAlign (Lossless Calibrated Multi-Turn LoRA)",
+            model_id=DEFAULT_MODEL_ID,
+            adapter_path=str(ARTIFACTS_DIR / "adapters" / "sft_v3_7"),
+            use_sit_align=True,
+            sit_align_candidates=3,
+            prompt_style="v4",
+        ),
+        "customervlm_v3_8_sft_sitalign": ArmSpec(
+            arm_id="customervlm_v3_8_sft_sitalign",
+            label="CustomerVLM-v3.8 High-Diversity Cosine-SFT + SITAlign (Lossless Multi-Turn LoRA)",
+            model_id=DEFAULT_MODEL_ID,
+            adapter_path=str(ARTIFACTS_DIR / "adapters" / "sft_v3_8"),
+            use_sit_align=True,
+            sit_align_candidates=3,
+            prompt_style="v4",
+        ),
+        "customervlm_v3_9_soup_sitalign": ArmSpec(
+            arm_id="customervlm_v3_9_soup_sitalign",
+            label="CustomerVLM-v3.9 Exact QR-SVD LoRA Model Soup + SITAlign (Lossless 154MB Rank-32)",
+            model_id=DEFAULT_MODEL_ID,
+            adapter_path=str(ARTIFACTS_DIR / "adapters" / "soup_v3_9b"),
+            use_sit_align=True,
+            sit_align_candidates=3,
+            prompt_style="v4",
+        ),
+        "customervlm_v3_10_polish_sitalign": ArmSpec(
+            arm_id="customervlm_v3_10_polish_sitalign",
+            label="CustomerVLM-v3.10 Trajectory+Voice Polished Soup + SITAlign (Lossless Rank-32)",
+            model_id=DEFAULT_MODEL_ID,
+            adapter_path=str(ARTIFACTS_DIR / "adapters" / "sft_v3_10_polish"),
+            use_sit_align=True,
+            sit_align_candidates=3,
+            prompt_style="v4",
+        ),
+        "customervlm_v3_10_soup_sitalign": ArmSpec(
+            arm_id="customervlm_v3_10_soup_sitalign",
+            label="CustomerVLM-v3.10 Interpolated Soup + SITAlign (Lossless 154MB Rank-32)",
+            model_id=DEFAULT_MODEL_ID,
+            adapter_path=str(ARTIFACTS_DIR / "adapters" / "soup_v3_10"),
+            use_sit_align=True,
+            sit_align_candidates=3,
+            prompt_style="v4",
+        ),
+        "customervlm_v3_11_sitalign": ArmSpec(
+            arm_id="customervlm_v3_11_sitalign",
+            label="CustomerVLM-v3.11 Balanced Trajectory+Voice Polish + SITAlign (Lossless Rank-32)",
+            model_id=DEFAULT_MODEL_ID,
+            adapter_path=str(ARTIFACTS_DIR / "adapters" / "sft_v3_11_balanced"),
+            use_sit_align=True,
+            sit_align_candidates=3,
+            prompt_style="v4",
+        ),
+        "customervlm_v3_11_soup_sitalign": ArmSpec(
+            arm_id="customervlm_v3_11_soup_sitalign",
+            label="CustomerVLM-v3.11 Exact QR-SVD LoRA Soup + SITAlign (Lossless 154MB Rank-32)",
+            model_id=DEFAULT_MODEL_ID,
+            adapter_path=str(ARTIFACTS_DIR / "adapters" / "soup_v3_11"),
+            use_sit_align=True,
+            sit_align_candidates=3,
+            prompt_style="v4",
+        ),
+        "customervlm_v3_12_soup_sitalign": ArmSpec(
+            arm_id="customervlm_v3_12_soup_sitalign",
+            label="CustomerVLM-v3.12 4-Vertex Exact QR-SVD LoRA Soup + SITAlign (Lossless 154MB Rank-32)",
+            model_id=DEFAULT_MODEL_ID,
+            adapter_path=str(ARTIFACTS_DIR / "adapters" / "soup_v3_12"),
+            use_sit_align=True,
+            sit_align_candidates=3,
+            prompt_style="v4",
+        ),
+        "customervlm_v3_13_soup_sitalign": ArmSpec(
+            arm_id="customervlm_v3_13_soup_sitalign",
+            label="CustomerVLM-v3.13 Clean 5-Vertex Exact QR-SVD LoRA Soup + SITAlign (Lossless 154MB Rank-32)",
+            model_id=DEFAULT_MODEL_ID,
+            adapter_path=str(ARTIFACTS_DIR / "adapters" / "soup_v3_13b"),
+            use_sit_align=True,
+            sit_align_candidates=3,
+            prompt_style="v4",
+        ),
+        "customervlm_v3_14_sitalign": ArmSpec(
+            arm_id="customervlm_v3_14_sitalign",
+            label="CustomerVLM-v3.14 Grand-Slam Polish + SITAlign (Lossless Rank-32)",
+            model_id=DEFAULT_MODEL_ID,
+            adapter_path=str(ARTIFACTS_DIR / "adapters" / "sft_v3_14_grandslam"),
+            use_sit_align=True,
+            sit_align_candidates=3,
+            prompt_style="v4",
+        ),
+        "customervlm_v3_14_soup_sitalign": ArmSpec(
+            arm_id="customervlm_v3_14_soup_sitalign",
+            label="CustomerVLM-v3.14 Exact QR-SVD LoRA Soup + SITAlign (Lossless 154MB Rank-32)",
+            model_id=DEFAULT_MODEL_ID,
+            adapter_path=str(ARTIFACTS_DIR / "adapters" / "soup_v3_14"),
+            use_sit_align=True,
+            sit_align_candidates=3,
+            prompt_style="v4",
+        ),
+        "customervlm_v3_15_sitalign": ArmSpec(
+            arm_id="customervlm_v3_15_sitalign",
+            label="CustomerVLM-v3.15 Champion SFT + SITAlign (Lossless 154MB Rank-32)",
+            model_id=DEFAULT_MODEL_ID,
+            adapter_path=str(ARTIFACTS_DIR / "adapters" / "sft_v3_15_champion"),
+            use_sit_align=True,
+            sit_align_candidates=3,
+            prompt_style="v4",
+        ),
+        "customervlm_v3_15_soup_sitalign": ArmSpec(
+            arm_id="customervlm_v3_15_soup_sitalign",
+            label="CustomerVLM-v3.15 Exact QR-SVD LoRA Soup + SITAlign (Lossless 154MB Rank-32)",
+            model_id=DEFAULT_MODEL_ID,
+            adapter_path=str(ARTIFACTS_DIR / "adapters" / "soup_v3_15"),
+            use_sit_align=True,
+            sit_align_candidates=3,
+            prompt_style="v4",
+        ),
+        "customervlm_v3_16_sitalign": ArmSpec(
+            arm_id="customervlm_v3_16_sitalign",
+            label="CustomerVLM-v3.16 Master SFT + SITAlign (Lossless 154MB Rank-32)",
+            model_id=DEFAULT_MODEL_ID,
+            adapter_path=str(ARTIFACTS_DIR / "adapters" / "sft_v3_16_master"),
+            use_sit_align=True,
+            sit_align_candidates=3,
+            prompt_style="v4",
+        ),
+        "customervlm_v3_16_soup_sitalign": ArmSpec(
+            arm_id="customervlm_v3_16_soup_sitalign",
+            label="CustomerVLM-v3.16 Exact QR-SVD LoRA Soup + SITAlign (Lossless 154MB Rank-32)",
+            model_id=DEFAULT_MODEL_ID,
+            adapter_path=str(ARTIFACTS_DIR / "adapters" / "soup_v3_16"),
+            use_sit_align=True,
+            sit_align_candidates=3,
+            prompt_style="v4",
+        ),
+        "customervlm_v4_0_sitalign": ArmSpec(
+            arm_id="customervlm_v4_0_sitalign",
+            label="CustomerVLM-v4.0 Fresh Gen-1 Master SFT + SITAlign (Lossless Rank-16)",
+            model_id=DEFAULT_MODEL_ID,
+            adapter_path=str(ARTIFACTS_DIR / "adapters" / "sft_v4_0_master"),
+            use_sit_align=True,
+            sit_align_candidates=3,
+            prompt_style="v4",
+        ),
+        "customervlm_v4_0_swa_sitalign": ArmSpec(
+            arm_id="customervlm_v4_0_swa_sitalign",
+            label="CustomerVLM-v4.0 Fresh Gen-1 SWA / Exact QR-SVD Soup + SITAlign (Lossless Rank-32)",
+            model_id=DEFAULT_MODEL_ID,
+            adapter_path=str(ARTIFACTS_DIR / "adapters" / "soup_v4_0"),
             use_sit_align=True,
             sit_align_candidates=3,
             prompt_style="v4",
@@ -257,7 +585,12 @@ class SimulatorArm:
                 img_for_model, tmp_fovea, _ = apply_narrow_visual_field(
                     img_for_model, reading_depth=req.reading_depth
                 )
-            prompt = _build_arm_prompt(req, self.spec.prompt_style)
+            if self.spec.prompt_style == "v4":
+                prompt, _ = build_actor_user_prompt_with_stats(req)
+                sys_prompt: str | None = ACTOR_SYSTEM_PROMPT
+            else:
+                prompt = _build_arm_prompt(req, self.spec.prompt_style)
+                sys_prompt = None
             max_cands = self.cfg.sit_align_candidates if self.spec.use_sit_align else 1
 
             def _gen(idx: int, temp: float) -> str:
@@ -270,14 +603,18 @@ class SimulatorArm:
                     max_tokens=self.cfg.max_tokens,
                     use_logit_bias=self.spec.use_sit_align,
                     seed=turn_seed,
+                    system_prompt=sys_prompt,
                 )
 
+            recent_acts = [t.text for t in hist_objs if t.role == "you_did"]
             selection = select_satisficing_candidate(
                 generator_fn=_gen,
                 max_candidates=max_cands,
                 patience_budget=patience_budget,
                 reading_depth=reading_depth,
                 suppressed_tokens_count=len(self.runtime.logit_bias),
+                persona_memory=persona_memory,
+                recent_actions=recent_acts,
             )
             elapsed_ms = (time.perf_counter() - t0) * 1000.0
             self.total_gen_ms += elapsed_ms
@@ -336,9 +673,8 @@ class SimulatorArm:
             self.total_gen_ms += (time.perf_counter() - t0) * 1000.0
             return text
         finally:
-            for p in (tmp_fovea, tmp_resize):
-                if p and os.path.exists(p):
-                    os.unlink(p)
+            if tmp_path and os.path.exists(tmp_path):
+                os.unlink(tmp_path)
 
     def score_completion_nll(
         self,

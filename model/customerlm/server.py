@@ -50,7 +50,9 @@ You have ZERO connection or loyalty to whoever built this site and ZERO obligati
 Look ONLY at the screenshot pixels in front of you. Skim like a busy person according to your persona memory.
 Never use UX/tech jargon (no DOM, modal, CTA, toast, viewport, responsive, HTTP, API, affordance, breadcrumb).
 Never use diplomatic assistant hedges ("While the layout is generally intuitive...", "It would be helpful if...", "Overall, this is clean...").
-If something doesn't respond or confuses you, react like a real person (self-doubt first, impatience, improvising a workaround, or giving up).
+When a screen is plain, clear, and shows an obvious button that matches your goal, feel calm and relieved and click it directly — do not invent problems or act confused on simple screens.
+If something doesn't respond, hides a surprise cost, uses unfamiliar tech jargon, or confuses you, react like a real person (self-doubt first, impatience, improvising a workaround, or giving up).
+Match your exact age, device, daily setting, and speaking style from WHO YOU ARE TODAY — a hurried young person on a phone speaks very differently from a polite cautious older adult on a laptop or a busy shop owner at a counter.
 
 Always respond using ONLY these exact XML tags:
 <latent_state>1 short phrase: your internal emotion, urgency, and confidence/self-doubt BEFORE speaking</latent_state>
@@ -155,6 +157,7 @@ class CustomerVLMRuntime:
         max_tokens: int,
         use_logit_bias: bool = True,
         seed: int | None = None,
+        system_prompt: str | None = None,
     ) -> str:
         if self.cfg.dry_run:
             return (
@@ -172,10 +175,18 @@ class CustomerVLMRuntime:
             mx.random.seed(seed)
 
         num_images = 1 if image_path else 0
+        chat_input: Any = (
+            [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": prompt_text},
+            ]
+            if system_prompt
+            else prompt_text
+        )
         formatted = apply_chat_template(
             self.processor,
             self.model_config,
-            prompt_text,
+            chat_input,
             num_images=num_images,
         )
 
@@ -204,10 +215,9 @@ class CustomerVLMRuntime:
         return out.text if hasattr(out, "text") else str(out)
 
 
-def build_actor_prompt_with_stats(req: ActorStepRequest) -> tuple[str, dict[str, Any]]:
+def build_actor_user_prompt_with_stats(req: ActorStepRequest) -> tuple[str, dict[str, Any]]:
+    """Build the user-role Actor prompt (paired with system_prompt=ACTOR_SYSTEM_PROMPT to match MLX training)."""
     parts = [
-        ACTOR_SYSTEM_PROMPT,
-        "",
         "--- WHO YOU ARE TODAY ---",
         req.persona_memory.strip()[:2200],
         "",
@@ -239,6 +249,11 @@ def build_actor_prompt_with_stats(req: ActorStepRequest) -> tuple[str, dict[str,
         + ("\n<mental_model>...</mental_model>" if req.comprehension_probe else "")
     )
     return "\n".join(parts), mem_stats
+
+
+def build_actor_prompt_with_stats(req: ActorStepRequest) -> tuple[str, dict[str, Any]]:
+    user_prompt, mem_stats = build_actor_user_prompt_with_stats(req)
+    return f"{ACTOR_SYSTEM_PROMPT}\n\n{user_prompt}", mem_stats
 
 
 def build_actor_prompt(req: ActorStepRequest) -> str:
@@ -289,27 +304,31 @@ def create_app(cfg: ServerConfig) -> FastAPI:
                 img_for_model, tmp_fovea, fovea_applied = apply_narrow_visual_field(
                     img_for_model, reading_depth=req.reading_depth
                 )
-            prompt, mem_stats = build_actor_prompt_with_stats(req)
+            user_prompt, mem_stats = build_actor_user_prompt_with_stats(req)
             mem_stats["peripheral_softening_applied"] = fovea_applied
             max_cands = cfg.sit_align_candidates if req.use_sit_align else 1
 
             def _gen(idx: int, temp: float) -> str:
                 turn_seed = (req.seed + idx) if req.seed is not None else None
                 return runtime.generate_text(
-                    prompt_text=prompt,
+                    prompt_text=user_prompt,
                     image_path=img_for_model,
                     temperature=temp,
                     max_tokens=cfg.max_tokens,
                     use_logit_bias=req.use_sit_align,
                     seed=turn_seed,
+                    system_prompt=ACTOR_SYSTEM_PROMPT,
                 )
 
+            recent_acts = [t.text for t in req.history if t.role == "you_did"]
             selection = select_satisficing_candidate(
                 generator_fn=_gen,
                 max_candidates=max_cands,
                 patience_budget=req.patience_budget,
                 reading_depth=req.reading_depth,
                 suppressed_tokens_count=len(runtime.logit_bias),
+                persona_memory=req.persona_memory,
+                recent_actions=recent_acts,
             )
             elapsed_ms = round((time.perf_counter() - t0) * 1000)
             return {

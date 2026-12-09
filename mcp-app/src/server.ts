@@ -594,7 +594,9 @@ server.registerTool(
       flags: z
         .record(z.string(), z.union([z.string(), z.number(), z.boolean()]))
         .optional()
-        .describe("Key-value CLI flags matching session-ledger.mjs (e.g., { type: 'bug', severity: 'high', quote: '...', summary: '...' })."),
+        .describe(
+          "Key-value CLI flags matching session-ledger.mjs (e.g., { type: 'workflow_mismatch'|'confusion'|'wording'|'design'|'missing_feature'|'bug', 'feedback-category': 'ui_navigation'|'copywriting'|'features'|'workflow', severity: 'high', location: '...', clicked: 'X', 'expected-outcome': 'Y', 'got-outcome': 'Z', 'copy-excerpt': '...', understood: 'no'|'partial'|'yes', 'missing-feature': '...', 'feature-status': 'missing'|'unfound', 'where-looked': '...', quote: '...', summary: '...' }).",
+        ),
     },
   },
   async (args) => {
