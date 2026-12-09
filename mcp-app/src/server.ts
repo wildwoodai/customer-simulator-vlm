@@ -13,6 +13,21 @@ import {
   warmupDaemon,
 } from "./customerlm-client.js";
 import { buildSafetyPolicy, evaluateActionSafety } from "./safety-guard.js";
+import {
+  bootIosSimulator,
+  captureIosScreenshot,
+  checkXcodeAvailable,
+  collectIosCrashesSince,
+  configureIosSimulatorUi,
+  executeSafeIosTouchAction,
+  getActiveIosBridge,
+  listInstalledIosApps,
+  listIosSimulators,
+  openIosUrl,
+  startOrReuseIosBridge,
+  stopAllIosBridges,
+  stopIosBridge,
+} from "./ios-driver.js";
 
 const APP_URI = "ui://customer-simulator/mirror.html";
 const APP_MIME = "text/html;profile=mcp-app";
@@ -206,7 +221,7 @@ async function buildDashboardSnapshot(requestedSessionFile?: string, includeImag
 
 const server = new McpServer({
   name: "customer-simulator",
-  version: "4.2.0",
+  version: "4.3.0",
 });
 
 // 1. Register the single-file MCP App UI resource
@@ -340,10 +355,14 @@ server.registerTool(
       "Initialize a live Customer Simulator session directory with fail-closed safety guardrails (allowlist-only email, no payments/deletions/code edits, host lock), build the ownership-blind PERSONA_MEMORY.md card (optionally ingesting real support tickets/reviews via groundingFile), and register it with the One-Way Mirror dashboard.",
     inputSchema: {
       outDir: z.string().describe("Directory where session.json, PERSONA_MEMORY.md, and screenshots/ will be stored."),
-      url: z.string().describe("Target web app URL."),
+      url: z
+        .string()
+        .optional()
+        .describe("Target web app URL (optional when iosBundleId is provided; defaults to ios://<bundleId>)."),
       preset: z
         .enum([
           "feedback-audit",
+          "ios-app",
           "signup",
           "full-suite",
           "panel",
@@ -356,7 +375,20 @@ server.registerTool(
       viewport: z.string().default("1440x900"),
       personaName: z.string().describe("Customer persona name (e.g., Maya Chen)."),
       personaRole: z.string().describe("Customer day job & archetype (e.g., Busy Solo Studio Owner - Skimmer)."),
-      driver: z.enum(["chrome-devtools", "browser-subagent"]).default("browser-subagent"),
+      driver: z.enum(["chrome-devtools", "browser-subagent", "ios-simulator"]).default("browser-subagent"),
+      iosUdid: z
+        .string()
+        .optional()
+        .describe("Explicit Xcode iOS/iPadOS Simulator UDID (from cs_ios_devices) when driver='ios-simulator'."),
+      iosBundleId: z
+        .string()
+        .optional()
+        .describe("Target iOS app bundle identifier (e.g., com.company.app or com.apple.mobilesafari)."),
+      iosDeviceName: z.string().optional().describe("Human-readable Simulator device name (e.g., iPhone 18 Pro)."),
+      allowedBundleIds: z
+        .array(z.string())
+        .default([])
+        .describe("Additional allowed iOS bundle IDs for Simulator touch runs (iosBundleId is automatically included)."),
       patienceBudget: z.number().min(30).max(100).default(70),
       trust: z.number().min(20).max(100).default(80),
       value: z.number().min(0).max(100).default(50),
@@ -385,11 +417,23 @@ server.registerTool(
     },
   },
   async (args) => {
+    const resolvedUrl =
+      (args.url || "").trim() || (args.iosBundleId ? `ios://${args.iosBundleId.trim()}` : "");
+    if (!resolvedUrl) {
+      throw new Error("cs_init_session requires either `url` or `iosBundleId`.");
+    }
+    const resolvedDriver =
+      args.driver === "browser-subagent" && (args.iosUdid || args.iosBundleId || args.preset === "ios-app")
+        ? "ios-simulator"
+        : args.driver;
+
     const policy = buildSafetyPolicy({
       allowEmail: args.allowEmail,
       approvedEmails: args.approvedEmails,
       allowedHosts: args.allowedHosts,
-      targetUrl: args.url,
+      allowedBundleIds: args.allowedBundleIds,
+      targetUrl: resolvedUrl,
+      targetBundleId: args.iosBundleId,
     });
     if (args.allowEmail && policy.approvedEmails.length === 0) {
       throw new Error(
@@ -403,16 +447,19 @@ server.registerTool(
     const initFlags = [
       "init",
       "--out", args.outDir,
-      "--url", args.url,
+      "--url", resolvedUrl,
       "--preset", args.preset,
       "--viewport", args.viewport,
       "--persona", `${args.personaName} — ${args.personaRole}`,
-      "--driver", args.driver,
+      "--driver", resolvedDriver,
       "--actor-isolation", isolationMode,
       "--patience-budget", String(args.patienceBudget),
       "--trust", String(args.trust),
       "--value", String(args.value),
     ];
+    if (args.iosUdid) initFlags.push("--ios-udid", args.iosUdid);
+    if (args.iosBundleId) initFlags.push("--ios-bundle-id", args.iosBundleId);
+    if (args.iosDeviceName) initFlags.push("--ios-device-name", args.iosDeviceName);
     if (args.variantLabel) initFlags.push("--variant-label", args.variantLabel);
     if (args.groundingSummary) initFlags.push("--grounding", args.groundingSummary);
     if (args.groundingFile) initFlags.push("--grounding-file", args.groundingFile);
@@ -421,6 +468,9 @@ server.registerTool(
     }
     if (policy.allowedHosts.length > 0) {
       initFlags.push("--allowed-hosts", policy.allowedHosts.join(","));
+    }
+    if (policy.allowedBundleIds.length > 0) {
+      initFlags.push("--allowed-bundle-ids", policy.allowedBundleIds.join(","));
     }
 
     const initRes = runLedger(initFlags) as { sessionFile: string; runDir: string; screenshotsDir: string };
@@ -689,17 +739,22 @@ server.registerTool(
   },
 );
 
-// 7B. cs_check_action_safety — Deterministic Pre-Flight Safety Gate Before ANY Browser Action
+// 7B. cs_check_action_safety — Deterministic Pre-Flight Safety Gate Before ANY Browser or iOS Touch Action
 server.registerTool(
   "cs_check_action_safety",
   {
-    title: "Pre-Flight Safety Check Before Executing Browser Action",
+    title: "Pre-Flight Safety Check Before Executing Browser or iOS Touch Action",
     description:
-      "Deterministically validate ANY planned browser click, form input, email send, or URL navigation against the session's fail-closed SafetyPolicy (blocks unauthorized emails, payments, deletions, code edits, SMS/social posts, public publishing, account/API-key changes, legal e-signs/refunds, PII, CAPTCHA bypasses, and off-domain navigation).",
+      "Deterministically validate ANY planned browser click, iOS touch gesture, form input, email send, URL navigation, or bundle launch against the session's fail-closed SafetyPolicy (blocks unauthorized emails, payments/StoreKit/Apple Pay, deletions, code edits, SMS/iMessage/social posts, public publishing, account/API-key changes, legal e-signs/refunds, PII, CAPTCHA bypasses, off-domain URLs, and out-of-scope iOS bundles).",
     inputSchema: {
       sessionFile: z.string().describe("Path to active session.json."),
-      action: z.string().describe("Planned browser action or button label to execute."),
+      action: z.string().describe("Planned browser click or iOS touch gesture / button label to execute."),
       targetUrl: z.string().optional().describe("Current or destination URL."),
+      targetBundleId: z.string().optional().describe("Target iOS bundle identifier."),
+      elementLabels: z
+        .array(z.string())
+        .optional()
+        .describe("Optional accessibility labels inspected under the target tap point."),
       recipientEmails: z
         .array(z.string())
         .optional()
@@ -718,11 +773,15 @@ server.registerTool(
       allowEmail: sessionData.safetyPolicy?.allowEmail,
       approvedEmails: sessionData.safetyPolicy?.approvedEmails,
       allowedHosts: sessionData.safetyPolicy?.allowedHosts,
+      allowedBundleIds: sessionData.safetyPolicy?.allowedBundleIds,
       targetUrl: sessionData.targetUrl,
+      targetBundleId: sessionData.iosTarget?.bundleId,
     });
     const res = evaluateActionSafety(args.action, {
       policy: sessionPolicy,
       targetUrl: args.targetUrl,
+      targetBundleId: args.targetBundleId,
+      elementLabels: args.elementLabels,
       recipientEmails: args.recipientEmails,
       inputText: args.inputText,
     });
@@ -743,6 +802,407 @@ server.registerTool(
     }
     return {
       content: [{ type: "text", text: JSON.stringify(res, null, 2) }],
+    };
+  },
+);
+
+// 7C. cs_ios_devices — Discover & Boot Xcode iOS/iPadOS Simulators (Explicit UDID)
+server.registerTool(
+  "cs_ios_devices",
+  {
+    title: "List or Boot Xcode iOS/iPadOS Simulators",
+    description:
+      "List available Xcode iOS & iPadOS Simulators with explicit UDIDs, check Xcode tooling, inspect installed user apps (+ Mobile Safari) on a specific UDID, or boot an explicit Simulator UDID.",
+    inputSchema: {
+      udid: z
+        .string()
+        .optional()
+        .describe("Optional explicit Simulator UDID to inspect installed apps or boot."),
+      listApps: z
+        .boolean()
+        .default(false)
+        .describe("If true and udid is provided, list installed user apps + com.apple.mobilesafari on that Simulator."),
+      boot: z
+        .boolean()
+        .default(false)
+        .describe("If true and udid is provided, boot that explicit Simulator UDID and wait until ready."),
+      openSimulatorApp: z
+        .boolean()
+        .default(false)
+        .describe("If true along with boot=true, bring Simulator.app GUI forward for the user to watch."),
+    },
+  },
+  async (args) => {
+    const xcode = checkXcodeAvailable();
+    if (!xcode.available) {
+      return { content: [{ type: "text", text: JSON.stringify({ xcode, devices: [] }, null, 2) }] };
+    }
+    let bootResult: Record<string, unknown> | null = null;
+    if (args.boot && args.udid) {
+      bootResult = await bootIosSimulator(args.udid, args.openSimulatorApp);
+    }
+    const devices = await listIosSimulators();
+    const installedApps = args.udid && args.listApps ? await listInstalledIosApps(args.udid, true) : undefined;
+    return {
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify(
+            {
+              xcode,
+              bootResult,
+              bootedCount: devices.filter((d) => d.state === "Booted").length,
+              devices,
+              installedApps,
+            },
+            null,
+            2,
+          ),
+        },
+      ],
+    };
+  },
+);
+
+// 7D. cs_ios_session_start — Start Zero-Target-Code-Mod XCUITest Touch Bridge on Explicit Simulator UDID
+server.registerTool(
+  "cs_ios_session_start",
+  {
+    title: "Start Xcode iOS Simulator Touch Bridge",
+    description:
+      "Boot an explicit Xcode iOS/iPadOS Simulator UDID, optionally apply appearance/Dynamic Type/status bar settings, launch our standalone zero-target-code-modification XCUITest Touch Bridge (supports real tap, double-tap, long-press, swipe/drag, pinch, two-finger rotate, iOS keyboard typing, and Observer-only 44pt/occlusion telemetry), and optionally launch/activate the target app or open a URL in Mobile Safari.",
+    inputSchema: {
+      udid: z.string().describe("Explicit Xcode Simulator UDID (from cs_ios_devices — never 'booted')."),
+      bundleId: z
+        .string()
+        .default("com.apple.mobilesafari")
+        .describe("Target iOS app bundle identifier (e.g., com.company.app or com.apple.mobilesafari)."),
+      openUrl: z
+        .string()
+        .optional()
+        .describe("Optional URL or Universal Link to open on the Simulator after starting."),
+      launchMode: z
+        .enum(["attach", "activate", "launch"])
+        .default("activate")
+        .describe("'attach' keeps existing state untouched, 'activate' brings already-running app foreground without resetting login, 'launch' fresh-launches the app."),
+      appearance: z.enum(["light", "dark"]).optional(),
+      contentSize: z
+        .string()
+        .optional()
+        .describe("Optional Dynamic Type category (e.g., 'L' standard or 'accessibility-extra-extra-extra-large' for AX5)."),
+      cleanStatusBar: z.boolean().default(false),
+      openSimulatorApp: z.boolean().default(false),
+      initialScreenshotPath: z
+        .string()
+        .optional()
+        .describe("Optional absolute PNG path to capture the initial above-the-fold Simulator screenshot."),
+      sessionFile: z
+        .string()
+        .optional()
+        .describe("Optional session.json path to refresh One-Way Mirror registration."),
+    },
+  },
+  async (args) => {
+    await bootIosSimulator(args.udid, args.openSimulatorApp);
+    const uiApplied = await configureIosSimulatorUi(args.udid, {
+      appearance: args.appearance,
+      contentSize: args.contentSize,
+      cleanStatusBar: args.cleanStatusBar,
+    });
+
+    if (args.openUrl) {
+      await openIosUrl(args.udid, args.openUrl);
+    }
+
+    const { bridge, reused, startupInfo } = await startOrReuseIosBridge({
+      udid: args.udid,
+      bundleId: args.bundleId,
+      pluginRoot: PLUGIN_ROOT,
+      dataDir: DATA_DIR,
+    });
+
+    let appAction: Record<string, unknown> | null = null;
+    if (args.launchMode === "launch") {
+      appAction = await bridge.sendCommand("launch_app", { bundleId: args.bundleId }, 20000);
+    } else if (args.launchMode === "activate") {
+      appAction = await bridge.sendCommand("activate_app", { bundleId: args.bundleId }, 15000);
+    }
+
+    let initialScreenshot: Record<string, unknown> | null = null;
+    if (args.initialScreenshotPath) {
+      await new Promise((r) => setTimeout(r, 450));
+      initialScreenshot = await captureIosScreenshot(args.udid, args.initialScreenshotPath);
+    }
+    if (args.sessionFile) registerSession(args.sessionFile);
+
+    return {
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify(
+            {
+              status: "ios_touch_bridge_ready",
+              reused,
+              udid: args.udid,
+              bundleId: args.bundleId,
+              uiApplied,
+              startupInfo,
+              appAction,
+              initialScreenshot,
+            },
+            null,
+            2,
+          ),
+        },
+      ],
+    };
+  },
+);
+
+// 7E. cs_ios_action — Fail-Closed Real Touch Gesture, Screenshot & Observer-Only AX Telemetry Tool
+server.registerTool(
+  "cs_ios_action",
+  {
+    title: "Execute Safe Touch Gesture or Capture Screenshot on Xcode iOS Simulator",
+    description:
+      "Execute one real iOS/iPadOS touch gesture (tap, double_tap, long_press, swipe, pinch, rotate_gesture, type_text, press_key, set_orientation), capture a native retina screenshot, inspect Observer-only accessibility/44pt/keyboard-occlusion telemetry (NEVER send snapshot_ax to the blindfolded Actor!), scan for Jetsam/crash .ips reports, or stop the bridge. Runs Layer-1 (intent/bundle/URL) + Layer-2 (pre-tap element inspection) fail-closed safety checks BEFORE touching the screen.",
+    inputSchema: {
+      udid: z.string().describe("Explicit Xcode Simulator UDID."),
+      action: z.enum([
+        "screenshot",
+        "tap",
+        "double_tap",
+        "long_press",
+        "swipe",
+        "pinch",
+        "rotate_gesture",
+        "type_text",
+        "press_key",
+        "set_orientation",
+        "open_url",
+        "launch_app",
+        "activate_app",
+        "terminate_app",
+        "snapshot_ax",
+        "collect_crashes",
+        "stop_bridge",
+      ]),
+      sessionFile: z
+        .string()
+        .optional()
+        .describe("Active session.json path (loads safetyPolicy, auto-logs SAFETY-NNN blocks, refreshes One-Way Mirror)."),
+      bundleId: z.string().optional().describe("Override target iOS bundle ID for this action."),
+      actorIntent: z
+        .string()
+        .optional()
+        .describe("Plain-English Actor action being executed (checked by Layer-1 & Layer-2 safety guards)."),
+      x: z.number().optional().describe("Tap X coordinate (normalized 0..1 by default when <=1, or iOS points)."),
+      y: z.number().optional().describe("Tap Y coordinate (normalized 0..1 by default when <=1, or iOS points)."),
+      normalized: z.boolean().optional().describe("Explicitly treat coordinates as 0..1 normalized screen ratios."),
+      label: z.string().optional().describe("Visible button/element label to tap or type into."),
+      identifier: z.string().optional().describe("Accessibility identifier (Observer fallback)."),
+      index: z.number().int().min(0).optional(),
+      direction: z
+        .enum(["up", "down", "left", "right", "edge-back", "pull-to-refresh"])
+        .optional()
+        .describe("Swipe shortcut direction (note: 'up' scrolls page content downward)."),
+      fromX: z.number().optional(),
+      fromY: z.number().optional(),
+      toX: z.number().optional(),
+      toY: z.number().optional(),
+      duration: z.number().optional().describe("Press/long-press duration in seconds."),
+      holdDuration: z.number().optional().describe("Initial hold before drag in seconds (use 0.35 for drag-and-drop)."),
+      scale: z.number().optional().describe("Pinch scale (>1 zoom in, <1 zoom out)."),
+      velocity: z.number().optional().describe("Pinch or rotate velocity."),
+      rotation: z.number().optional().describe("Two-finger rotation in radians."),
+      text: z.string().optional().describe("Text to type via the iOS software keyboard."),
+      clearFirst: z.boolean().optional(),
+      submit: z.boolean().optional(),
+      key: z.enum(["return", "delete", "escape", "tab", "space", "home"]).optional(),
+      orientation: z.enum(["portrait", "landscapeLeft", "landscapeRight", "portraitUpsideDown"]).optional(),
+      url: z.string().optional().describe("Destination URL for open_url."),
+      recipientEmails: z.array(z.string()).optional(),
+      screenshotPath: z
+        .string()
+        .optional()
+        .describe("PNG path for action='screenshot', OR optional post-action screenshot capture after any gesture!"),
+      settleMs: z.number().int().min(0).max(5000).default(450),
+    },
+  },
+  async (args) => {
+    const absSession = args.sessionFile ? path.resolve(args.sessionFile) : null;
+    let sessionData: any = null;
+    if (absSession && fs.existsSync(absSession)) {
+      sessionData = JSON.parse(fs.readFileSync(absSession, "utf8"));
+    }
+
+    const policy = buildSafetyPolicy({
+      allowEmail: sessionData?.safetyPolicy?.allowEmail,
+      approvedEmails: sessionData?.safetyPolicy?.approvedEmails,
+      allowedHosts: sessionData?.safetyPolicy?.allowedHosts,
+      allowedBundleIds: sessionData?.safetyPolicy?.allowedBundleIds,
+      targetUrl: sessionData?.targetUrl,
+      targetBundleId: sessionData?.iosTarget?.bundleId,
+    });
+
+    const logSafetyBlock = (categories: string[], reason: string, actionLabel: string) => {
+      if (!absSession) return;
+      try {
+        runLedger([
+          "log-safety-block",
+          "--session", absSession,
+          "--category", categories.join(","),
+          "--action", actionLabel,
+          "--reason", reason,
+          ...(args.url ? ["--url", args.url] : []),
+        ]);
+        registerSession(absSession);
+      } catch {
+        // non-fatal
+      }
+    };
+
+    if (args.action === "stop_bridge") {
+      const stopped = await stopIosBridge(args.udid);
+      return { content: [{ type: "text", text: JSON.stringify({ status: "stopped", udid: args.udid, stopped }, null, 2) }] };
+    }
+
+    if (args.action === "screenshot") {
+      const outPath =
+        args.screenshotPath ||
+        (absSession
+          ? path.join(path.dirname(absSession), "screenshots", `ios-${Date.now()}.png`)
+          : path.join(DATA_DIR, `ios-${Date.now()}.png`));
+      const shot = await captureIosScreenshot(args.udid, outPath);
+      if (absSession) registerSession(absSession);
+      return { content: [{ type: "text", text: JSON.stringify({ status: "captured", screenshot: shot }, null, 2) }] };
+    }
+
+    if (args.action === "collect_crashes") {
+      const bridge = getActiveIosBridge(args.udid);
+      const sinceMs = bridge ? bridge.startedAtMs : Date.now() - 3600_000;
+      const crashes = collectIosCrashesSince(sinceMs);
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify({ status: "ok", crashCount: crashes.length, crashes }, null, 2),
+          },
+        ],
+      };
+    }
+
+    if (args.action === "open_url") {
+      if (!args.url) throw new Error("cs_ios_action(action='open_url') requires `url`.");
+      const urlCheck = evaluateActionSafety(args.actorIntent || `Open URL ${args.url}`, {
+        policy,
+        targetUrl: args.url,
+        recipientEmails: args.recipientEmails,
+      });
+      if (urlCheck.blocked) {
+        logSafetyBlock(
+          urlCheck.categories,
+          urlCheck.violations.map((v) => v.reason).join(" | "),
+          args.actorIntent || `open_url ${args.url}`,
+        );
+        return { content: [{ type: "text", text: JSON.stringify({ blocked: true, safetyCheck: urlCheck }, null, 2) }] };
+      }
+      await openIosUrl(args.udid, args.url);
+      let shot: Record<string, unknown> | null = null;
+      if (args.screenshotPath) {
+        await new Promise((r) => setTimeout(r, args.settleMs));
+        shot = await captureIosScreenshot(args.udid, args.screenshotPath);
+      }
+      if (absSession) registerSession(absSession);
+      return {
+        content: [
+          { type: "text", text: JSON.stringify({ blocked: false, status: "opened_url", url: args.url, screenshot: shot }, null, 2) },
+        ],
+      };
+    }
+
+    // All remaining touch/AX actions go through our running XCUITest Touch Bridge
+    let bridge = getActiveIosBridge(args.udid);
+    if (!bridge || !bridge.isRunning()) {
+      const targetBid = args.bundleId || sessionData?.iosTarget?.bundleId || "com.apple.mobilesafari";
+      const started = await startOrReuseIosBridge({
+        udid: args.udid,
+        bundleId: targetBid,
+        pluginRoot: PLUGIN_ROOT,
+        dataDir: DATA_DIR,
+      });
+      bridge = started.bridge;
+    }
+
+    const params: Record<string, unknown> = {
+      ...(args.bundleId ? { bundleId: args.bundleId } : {}),
+      ...(args.x !== undefined ? { x: args.x } : {}),
+      ...(args.y !== undefined ? { y: args.y } : {}),
+      ...(args.normalized !== undefined ? { normalized: args.normalized } : {}),
+      ...(args.label !== undefined ? { label: args.label } : {}),
+      ...(args.identifier !== undefined ? { identifier: args.identifier } : {}),
+      ...(args.index !== undefined ? { index: args.index } : {}),
+      ...(args.direction !== undefined ? { direction: args.direction } : {}),
+      ...(args.fromX !== undefined ? { fromX: args.fromX } : {}),
+      ...(args.fromY !== undefined ? { fromY: args.fromY } : {}),
+      ...(args.toX !== undefined ? { toX: args.toX } : {}),
+      ...(args.toY !== undefined ? { toY: args.toY } : {}),
+      ...(args.duration !== undefined ? { duration: args.duration } : {}),
+      ...(args.holdDuration !== undefined ? { holdDuration: args.holdDuration } : {}),
+      ...(args.scale !== undefined ? { scale: args.scale } : {}),
+      ...(args.velocity !== undefined ? { velocity: args.velocity } : {}),
+      ...(args.rotation !== undefined ? { rotation: args.rotation } : {}),
+      ...(args.text !== undefined ? { text: args.text } : {}),
+      ...(args.clearFirst !== undefined ? { clearFirst: args.clearFirst } : {}),
+      ...(args.submit !== undefined ? { submit: args.submit } : {}),
+      ...(args.key !== undefined ? { key: args.key } : {}),
+      ...(args.orientation !== undefined ? { orientation: args.orientation } : {}),
+    };
+
+    const execRes = await executeSafeIosTouchAction({
+      bridge,
+      action: args.action,
+      params,
+      policy,
+      actorIntent: args.actorIntent,
+      recipientEmails: args.recipientEmails,
+      targetUrl: args.url,
+    });
+
+    if (execRes.blocked) {
+      logSafetyBlock(
+        execRes.safetyCheck.categories,
+        execRes.safetyCheck.violations.map((v) => v.reason).join(" | "),
+        args.actorIntent || `${args.action} ${args.label || ""}`.trim(),
+      );
+      return { content: [{ type: "text", text: JSON.stringify(execRes, null, 2) }] };
+    }
+
+    let postScreenshot: Record<string, unknown> | null = null;
+    if (args.screenshotPath && args.action !== "snapshot_ax") {
+      if (args.settleMs > 0) await new Promise((r) => setTimeout(r, args.settleMs));
+      postScreenshot = await captureIosScreenshot(args.udid, args.screenshotPath);
+    }
+    if (absSession) registerSession(absSession);
+
+    return {
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify(
+            {
+              blocked: false,
+              action: args.action,
+              result: execRes.result,
+              inspectedTarget: execRes.inspectedTarget,
+              screenshot: postScreenshot,
+              safetyCheck: execRes.safetyCheck,
+            },
+            null,
+            2,
+          ),
+        },
+      ],
     };
   },
 );
@@ -852,6 +1312,13 @@ server.registerTool(
     };
   },
 );
+
+process.on("SIGINT", () => {
+  void stopAllIosBridges().finally(() => process.exit(0));
+});
+process.on("SIGTERM", () => {
+  void stopAllIosBridges().finally(() => process.exit(0));
+});
 
 const transport = new StdioServerTransport();
 await server.connect(transport);

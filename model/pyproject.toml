@@ -1,7 +1,7 @@
 [project]
 name = "customerlm"
-version = "4.2.0"
-description = "Local Apple Silicon MLX CustomerVLM-v4.2 server (Exact QR-SVD LoRA soup, SITAlign satisficing decoder, CBUS cognitive bounds, 11 fail-closed runtime safety guardrails), dataset pipeline, QLoRA/DPO trainers, and HumanSim-Bench v1.1 evaluator for Antigravity Customer Simulator."
+version = "4.3.0"
+description = "Local Apple Silicon MLX CustomerVLM-v4.2 server (Exact QR-SVD LoRA soup, SITAlign satisficing decoder, CBUS cognitive bounds, Web + iOS fail-closed runtime safety guardrails), dataset pipeline, QLoRA/DPO trainers, and HumanSim-Bench v1.1 evaluator for Antigravity Customer Simulator."
 requires-python = ">=3.11"
 dependencies = [
   "fastapi>=0.115.0",

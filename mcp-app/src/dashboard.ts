@@ -33,7 +33,7 @@ interface DashboardState {
   latestScreenshot: { path: string; dataUri: string } | null;
 }
 
-const app = new App({ name: "Customer Simulator Mirror", version: "4.2.0" }, {});
+const app = new App({ name: "Customer Simulator Mirror", version: "4.3.0" }, {});
 
 let currentTab: TabId = "mirror";
 let currentCategoryFilter: CategoryFilter = "all";
@@ -458,6 +458,12 @@ function render() {
     ? `<span class="pill ok">MLX CustomerVLM · ${esc(d.modelId || "ready")}${d.sitAlignEnabled ? " · SITAlign" : ""}</span>`
     : `<span class="pill warn">Isolated Subagent Fallback (MLX offline)</span>`;
 
+  const ios = currentState.session?.iosTarget;
+  const iosPill =
+    currentState.session?.driver === "ios-simulator" || ios?.bundleId
+      ? `<span class="pill info">iOS Touch · ${esc(ios?.deviceName || "Xcode Simulator")}${ios?.bundleId ? ` · ${esc(ios.bundleId)}` : ""}</span>`
+      : "";
+
   const sp = currentState.session?.safetyPolicy;
   const safetyBlocks: any[] = Array.isArray(currentState.session?.safetyEvents) ? currentState.session.safetyEvents : [];
   const emailTag =
@@ -480,7 +486,7 @@ function render() {
     bodyHtml = `
       <div class="empty">
         <h3>No Active Customer Simulation Session Yet</h3>
-        <p>Ask Gemini: <code>Run /customer-simulator signup on http://localhost:3000</code></p>
+        <p>Ask Gemini: <code>Run /customer-simulator feedback-audit on https://your-app.com</code> or <code>Run /customer-simulator ios-app on my Xcode Simulator</code></p>
         ${d.hint ? `<p class="mono dim">${esc(d.hint)}</p>` : ""}
       </div>
     `;
@@ -499,6 +505,7 @@ function render() {
       <div class="brand">
         <span>Customer Simulator · One-Way Mirror</span>
         ${enginePill}
+        ${iosPill}
         ${safetyPill}
       </div>
       <div class="controls">

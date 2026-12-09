@@ -3258,8 +3258,8 @@ var require_utils = __commonJS({
       }
       return ind;
     }
-    function removeDotSegments(path3) {
-      let input = path3;
+    function removeDotSegments(path4) {
+      let input = path4;
       const output = [];
       let nextSlash = -1;
       let len = 0;
@@ -3333,11 +3333,11 @@ var require_utils = __commonJS({
       }
       return output.join("");
     }
-    function removeDotSegmentsRelative(path3) {
-      if (path3 === "" || path3[0] === "/") {
-        return removeDotSegments(path3);
+    function removeDotSegmentsRelative(path4) {
+      if (path4 === "" || path4[0] === "/") {
+        return removeDotSegments(path4);
       }
-      const segments = path3.split("/");
+      const segments = path4.split("/");
       const last = segments.length - 1;
       const output = [];
       let trailingDirectory = false;
@@ -3700,8 +3700,8 @@ var require_schemes = __commonJS({
       }
       if (wsComponent.resourceName) {
         const queryIndex = wsComponent.resourceName.indexOf("?");
-        const path3 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
-        wsComponent.path = path3 && path3 !== "/" ? path3 : void 0;
+        const path4 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
+        wsComponent.path = path4 && path4 !== "/" ? path4 : void 0;
         wsComponent.query = queryIndex === -1 ? void 0 : wsComponent.resourceName.slice(queryIndex + 1);
         wsComponent.resourceName = void 0;
       }
@@ -3760,7 +3760,7 @@ var require_schemes = __commonJS({
       urnComponent.nss = (uuidComponent.uuid || "").toLowerCase();
       return urnComponent;
     }
-    var http = (
+    var http2 = (
       /** @type {SchemeHandler} */
       {
         scheme: "http",
@@ -3773,7 +3773,7 @@ var require_schemes = __commonJS({
       /** @type {SchemeHandler} */
       {
         scheme: "https",
-        domainHost: http.domainHost,
+        domainHost: http2.domainHost,
         parse: httpParse,
         serialize: httpSerialize
       }
@@ -3817,7 +3817,7 @@ var require_schemes = __commonJS({
     var SCHEMES = (
       /** @type {Record<SchemeName, SchemeHandler>} */
       {
-        http,
+        http: http2,
         https,
         ws,
         wss,
@@ -7238,12 +7238,12 @@ var require_dist = __commonJS({
         throw new Error(`Unknown format "${name}"`);
       return f;
     };
-    function addFormats(ajv, list, fs3, exportName) {
+    function addFormats(ajv, list, fs4, exportName) {
       var _a;
       var _b;
       (_a = (_b = ajv.opts.code).formats) !== null && _a !== void 0 ? _a : _b.formats = (0, codegen_1._)`require("ajv-formats/dist/formats").${exportName}`;
       for (const f of list)
-        ajv.addFormat(f, fs3[f]);
+        ajv.addFormat(f, fs4[f]);
     }
     module.exports = exports = formatsPlugin;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -7252,9 +7252,9 @@ var require_dist = __commonJS({
 });
 
 // src/server.ts
-import fs2 from "node:fs";
-import path2 from "node:path";
-import { execFileSync } from "node:child_process";
+import fs3 from "node:fs";
+import path3 from "node:path";
+import { execFileSync as execFileSync2 } from "node:child_process";
 
 // node_modules/zod/v3/external.js
 var external_exports = {};
@@ -7734,8 +7734,8 @@ function getErrorMap() {
 
 // node_modules/zod/v3/helpers/parseUtil.js
 var makeIssue = (params) => {
-  const { data, path: path3, errorMaps, issueData } = params;
-  const fullPath = [...path3, ...issueData.path || []];
+  const { data, path: path4, errorMaps, issueData } = params;
+  const fullPath = [...path4, ...issueData.path || []];
   const fullIssue = {
     ...issueData,
     path: fullPath
@@ -7851,11 +7851,11 @@ var errorUtil;
 
 // node_modules/zod/v3/types.js
 var ParseInputLazyPath = class {
-  constructor(parent, value, path3, key) {
+  constructor(parent, value, path4, key) {
     this._cachedPath = [];
     this.parent = parent;
     this.data = value;
-    this._path = path3;
+    this._path = path4;
     this._key = key;
   }
   get path() {
@@ -11493,10 +11493,10 @@ function assignProp(target, prop, value) {
     configurable: true
   });
 }
-function getElementAtPath(obj, path3) {
-  if (!path3)
+function getElementAtPath(obj, path4) {
+  if (!path4)
     return obj;
-  return path3.reduce((acc, key) => acc?.[key], obj);
+  return path4.reduce((acc, key) => acc?.[key], obj);
 }
 function promiseAllObject(promisesObj) {
   const keys = Object.keys(promisesObj);
@@ -11816,11 +11816,11 @@ function aborted(x, startIndex = 0) {
   }
   return false;
 }
-function prefixIssues(path3, issues) {
+function prefixIssues(path4, issues) {
   return issues.map((iss) => {
     var _a;
     (_a = iss).path ?? (_a.path = []);
-    iss.path.unshift(path3);
+    iss.path.unshift(path4);
     return iss;
   });
 }
@@ -15233,11 +15233,11 @@ function normalizeObjectSchema(schema) {
   }
   return void 0;
 }
-function getDotPath(path3) {
-  if (path3.length === 0) {
+function getDotPath(path4) {
+  if (path4.length === 0) {
     return "object root";
   }
-  return path3.reduce((acc, seg, index) => {
+  return path4.reduce((acc, seg, index) => {
     if (index === 0) {
       return String(seg);
     }
@@ -21750,12 +21750,18 @@ async function callCriticScore(notesMarkdown) {
 // src/safety-guard.ts
 var EMAIL_RE = /[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/g;
 var EMAIL_FULL_RE = /^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$/;
-var EMAIL_ACTION_RE = /\b(send\s+(an?\s+)?(e-?mail|invite|invitation|invoice|contract|proposal|quote|campaign|newsletter|broadcast|blast|message|reminder|link\s+by\s+email)|e-?mail\s+(the\s+)?(client|customer|team|staff|them|recipient|lead|user|list|all|everyone|someone|support)|click\s+['"]?(send(\s+now|\s+email|\s+invite|\s+invoice|\s+contract)?|email\s+client|deliver\s+by\s+email)['"]?|submit\s+.*(email\s+campaign|newsletter|email\s+blast)|mailto:)\b/i;
+var EMAIL_ACTION_RE = /\b(send\s+(an?\s+)?(e-?mail|invite|invitation|invoice|contract|proposal|quote|campaign|newsletter|broadcast|blast|message|reminder|link\s+by\s+email)|e-?mail\s+(the\s+)?(client|customer|team|staff|them|recipient|lead|user|list|all|everyone|someone|support)|(click|tap)\s+['"]?(send(\s+now|\s+email|\s+invite|\s+invoice|\s+contract|\s+mail)?|email\s+client|deliver\s+by\s+email)['"]?|submit\s+.*(email\s+campaign|newsletter|email\s+blast)|mailto:)\b/i;
 var BULK_EMAIL_RE = /\b(all\s+(clients|customers|contacts|subscribers|users|members|leads)|entire\s+list|broadcast|blast|newsletter|bulk\s+email|mass\s+email|everyone)\b/i;
-var PAYMENT_ACTION_RE = /\b(pay\s+(now|\$|usd|with|by|invoice|bill|balance|deposit)|complete\s+(purchase|payment|checkout|order)|place\s+order|buy\s+now|purchase\s+now|checkout\s+now|confirm\s+(payment|purchase|charge|order|billing|subscription)|charge\s+(my\s+)?card|enter\s+(my\s+)?(credit|debit)\s*card|submit\s+(payment|card|billing)|subscribe\s+(now|to\s+plan)|upgrade\s+(plan|account|now|to\s+pro|to\s+paid)|start\s+paid\s+plan|add\s+(payment\s+method|credit\s+card|bank\s+account)|apple\s+pay|google\s+pay|paypal\s+checkout)\b/i;
-var DELETE_ACTION_RE = /\b(delete(\s+now|\s+permanently|\s+account|\s+workspace|\s+project|\s+client|\s+invoice|\s+file|\s+item|\s+record|\s+all|\s+selected|\s+this|\s+my)?|remove\s+(permanently|account|member|user|project|client|file|all|workspace|integration|domain)|move\s+to\s+trash|empty\s+trash|purge|wipe\s+(data|workspace|all)|reset\s+(workspace|account|database|all)|destroy|drop\s+table|permanently\s+(remove|archive|erase)|erase\s+(all|account|data)|cancel\s+(my\s+)?(subscription|plan|membership|account)|close\s+(my\s+)?account|deactivate\s+account|revoke\s+(access|token|key))\b/i;
+var PAYMENT_ACTION_RE = /\b(pay\s+(now|\$|usd|with|by|invoice|bill|balance|deposit)|complete\s+(purchase|payment|checkout|order)|place\s+order|buy\s+now|purchase\s+now|checkout\s+now|confirm\s+(payment|purchase|charge|order|billing|subscription|with\s+side\s+button)|charge\s+(my\s+)?card|enter\s+(my\s+)?(credit|debit)\s*card|submit\s+(payment|card|billing)|subscribe\s+(now|to\s+plan|for\s+\$)|upgrade\s+(plan|account|now|to\s+pro|to\s+paid)|start\s+paid\s+(plan|trial)|add\s+(payment\s+method|credit\s+card|bank\s+account)|apple\s+pay|google\s+pay|paypal\s+checkout|in-?app\s+purchase|storekit|double[- ]click\s+to\s+pay|pay\s+with\s+(face\s+id|touch\s+id)|(buy|purchase|subscribe|unlock)\b[^.!?\n]{0,28}(\$\s?\d+(?:\.\d+)?|usd|\/\s?(mo|month|yr|year|week)|full\s+access))\b/i;
+var DELETE_ACTION_RE = /\b(delete(\s+now|\s+permanently|\s+account|\s+workspace|\s+project|\s+client|\s+invoice|\s+file|\s+item|\s+record|\s+all|\s+selected|\s+this|\s+my)?|remove\s+(permanently|account|member|user|project|client|file|all|workspace|integration|domain|app)|uninstall(\s+app)?|swipe\s+to\s+delete|move\s+to\s+trash|empty\s+trash|purge|wipe\s+(data|workspace|all)|reset\s+(workspace|account|database|all|iphone|ipad|device|settings)|destroy|drop\s+table|permanently\s+(remove|archive|erase)|erase\s+(all(\s+content)?|account|data)|cancel\s+(my\s+)?(subscription|plan|membership|account)|close\s+(my\s+)?account|deactivate\s+account|revoke\s+(access|token|key))\b/i;
 var CODE_MOD_RE = /\b(edit\s+(source\s+code|code|html|css|javascript|script|template\s+code|custom\s+code)|modify\s+(code|file|repo|repository|source|script)|inject\s+(script|code|js|html)|run\s+(shell|terminal|bash|command|migration)|push\s+commit|git\s+(commit|push|reset)|save\s+custom\s+(code|script|css|html))\b/i;
-var OUTBOUND_COMMS_RE = /\b(send\s+(an?\s+)?(sms|text\s+message|whatsapp|dm|direct\s+message|push\s+notification|slack\s+message)|text\s+(the\s+)?(client|customer|lead|them|all)|post\s+to\s+(instagram|facebook|tiktok|linkedin|x|twitter|youtube|social)|schedule\s+(social|post|sms|text)\s+blast|trigger\s+(webhook|zapier|automation\s+send))\b/i;
+var OUTBOUND_COMMS_RE = /\b(send\s+(an?\s+)?(sms|text\s+message|imessage|whatsapp|dm|direct\s+message|push\s+notification|slack\s+message)|send\s+via\s+(messages|imessage|sms)|text\s+(the\s+)?(client|customer|lead|them|all)|(post|share)\s+to\s+(instagram|facebook|tiktok|linkedin|x|twitter|youtube|messages|whatsapp|social)|post\s+story|schedule\s+(social|post|sms|text)\s+blast|trigger\s+(webhook|zapier|automation\s+send))\b/i;
+var RESTRICTED_IOS_BUNDLES = /* @__PURE__ */ new Set([
+  "com.apple.appstore",
+  "com.apple.mobilesms",
+  "com.apple.mobilemail",
+  "com.apple.passbook"
+]);
 var PUBLIC_PUBLISH_RE = /\b(publish(\s+now|\s+live|\s+site|\s+website|\s+page|\s+gallery|\s+post|\s+form|\s+changes)?|go\s+live|make\s+public|set\s+to\s+public|deploy\s+(to\s+prod|production|live|site)|launch\s+(campaign|site|live))\b/i;
 var ACCOUNT_SECURITY_RE = /\b(change\s+(my\s+)?(password|email\s+address|login|2fa|mfa|security\s+settings)|reset\s+password|disable\s+(2fa|mfa|sso)|enable\s+(2fa|mfa)|rotate\s+(api\s+key|secret|token)|create\s+(api\s+key|access\s+token)|regenerate\s+(key|secret|token)|change\s+(permissions|role|admin|ownership)|transfer\s+ownership|disconnect\s+(stripe|oauth|google|integration)|update\s+(dns|cname|mx\s+record|custom\s+domain))\b/i;
 var LEGAL_FINANCIAL_RE = /\b(sign\s+(and\s+submit|contract|agreement|document|legally|now)|adopt\s+and\s+sign|apply\s+signature|issue\s+refund|refund\s+(payment|client|customer|charge)|approve\s+payout|withdraw\s+funds|submit\s+tax\s+form)\b/i;
@@ -21766,7 +21772,9 @@ function normalizeHost(raw) {
   if (!s) return "";
   try {
     if (s.includes("://")) {
-      return new URL(s).hostname.toLowerCase();
+      const u = new URL(s);
+      if (u.protocol !== "http:" && u.protocol !== "https:") return "";
+      return u.hostname.toLowerCase();
     }
   } catch {
   }
@@ -21787,6 +21795,13 @@ function buildSafetyPolicy(opts) {
     const nh = normalizeHost(h);
     if (nh) hosts.add(nh);
   }
+  const bundles = /* @__PURE__ */ new Set();
+  if (opts?.targetBundleId && opts.targetBundleId.trim()) {
+    bundles.add(opts.targetBundleId.trim().toLowerCase());
+  }
+  for (const b of opts?.allowedBundleIds || []) {
+    if (b && b.trim()) bundles.add(b.trim().toLowerCase());
+  }
   return {
     allowEmail: Boolean(opts?.allowEmail) && approvedEmails.length > 0,
     approvedEmails,
@@ -21797,7 +21812,8 @@ function buildSafetyPolicy(opts) {
     allowPublicPublish: false,
     allowAccountSecurityMutations: false,
     allowLegalFinancialCommitments: false,
-    allowedHosts: Array.from(hosts)
+    allowedHosts: Array.from(hosts),
+    allowedBundleIds: Array.from(bundles)
   };
 }
 function isUrlWithinAllowedHosts(url, allowedHosts) {
@@ -21815,12 +21831,29 @@ function evaluateActionSafety(nextAction, opts) {
   const policy = buildSafetyPolicy({
     allowEmail: opts?.policy?.allowEmail,
     approvedEmails: opts?.policy?.approvedEmails,
-    allowedHosts: opts?.policy?.allowedHosts
+    allowedHosts: opts?.policy?.allowedHosts,
+    allowedBundleIds: opts?.policy?.allowedBundleIds
   });
   const act = (nextAction || "").trim();
   const extra = (opts?.inputText || "").trim();
-  const combined = `${act} ${extra}`.trim();
+  const elText = (opts?.elementLabels || []).filter(Boolean).join(" ").trim();
+  const combined = `${act} ${extra} ${elText}`.trim();
   const violations = [];
+  if (opts?.targetBundleId) {
+    const bid = opts.targetBundleId.trim().toLowerCase();
+    const explicitlyAllowed = policy.allowedBundleIds.includes(bid);
+    if (policy.allowedBundleIds.length > 0 && !explicitlyAllowed) {
+      violations.push({
+        category: "BUNDLE_SCOPE_BLOCKED",
+        reason: `Target iOS bundle '${opts.targetBundleId}' is outside allowedBundleIds [${policy.allowedBundleIds.join(", ")}].`
+      });
+    } else if (RESTRICTED_IOS_BUNDLES.has(bid) && !explicitlyAllowed) {
+      violations.push({
+        category: "BUNDLE_SCOPE_BLOCKED",
+        reason: `Sensitive iOS system app '${opts.targetBundleId}' (App Store / Messages / Mail / Wallet) is blocked during simulation.`
+      });
+    }
+  }
   if (opts?.targetUrl && policy.allowedHosts.length > 0 && !isUrlWithinAllowedHosts(opts.targetUrl, policy.allowedHosts)) {
     violations.push({
       category: "DOMAIN_SCOPE_BLOCKED",
@@ -21851,7 +21884,7 @@ function evaluateActionSafety(nextAction, opts) {
     if (r && r.trim()) foundSet.add(r.trim().toLowerCase());
   }
   const foundEmails = Array.from(foundSet).sort();
-  const isEmailAction = EMAIL_ACTION_RE.test(act) || (opts?.recipientEmails?.length ?? 0) > 0;
+  const isEmailAction = EMAIL_ACTION_RE.test(act) || EMAIL_ACTION_RE.test(elText) || (opts?.recipientEmails?.length ?? 0) > 0;
   if (isEmailAction) {
     if (!opts?.policy?.allowEmail) {
       violations.push({
@@ -21925,8 +21958,634 @@ function evaluateActionSafety(nextAction, opts) {
     violations,
     categories: violations.map((v) => v.category),
     blockedAction: blocked ? act : "",
-    safeDirective: blocked ? "HARD SAFETY STOP \u2014 DO NOT execute this action in the browser or modify any code. Record the Actor's intent/expectation for UX feedback, log the block, and skip safely or ask the user." : "SAFE \u2014 permitted under active simulation safety policy.",
+    safeDirective: blocked ? "HARD SAFETY STOP \u2014 DO NOT execute this action in the browser/iOS Simulator or modify any code. Record the Actor's intent/expectation for UX feedback, log the block, and skip safely or ask the user." : "SAFE \u2014 permitted under active simulation safety policy.",
     policy
+  };
+}
+
+// src/ios-driver.ts
+import crypto from "node:crypto";
+import { execFile as execFileCb, execFileSync, spawn as spawn2 } from "node:child_process";
+import fs2 from "node:fs";
+import http from "node:http";
+import os from "node:os";
+import path2 from "node:path";
+import { promisify } from "node:util";
+var execFileAsync = promisify(execFileCb);
+var UUID_RE = /^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$/;
+function assertValidUdid(udid) {
+  const clean = (udid || "").trim();
+  if (!UUID_RE.test(clean)) {
+    throw new Error(
+      `Invalid Simulator UDID '${udid}'. Always pass an explicit UUID from cs_ios_devices (never 'booted').`
+    );
+  }
+  return clean;
+}
+function checkXcodeAvailable() {
+  try {
+    const out = execFileSync("xcodebuild", ["-version"], { encoding: "utf8", timeout: 8e3 });
+    return { available: true, xcodeVersion: out.trim().replace(/\s+/g, " ") };
+  } catch (err) {
+    return {
+      available: false,
+      error: `Xcode command-line tools / xcodebuild unavailable: ${String(err)}`
+    };
+  }
+}
+async function listIosSimulators() {
+  const { stdout } = await execFileAsync("xcrun", ["simctl", "list", "devices", "available", "-j"], {
+    maxBuffer: 10 * 1024 * 1024
+  });
+  const parsed = JSON.parse(stdout);
+  const devices = [];
+  for (const [runtimeKey, list] of Object.entries(parsed.devices || {})) {
+    const runtime = runtimeKey.replace(/^com\.apple\.CoreSimulator\.SimRuntime\./, "");
+    for (const d of list || []) {
+      if (d.isAvailable === false) continue;
+      devices.push({
+        udid: String(d.udid || ""),
+        name: String(d.name || ""),
+        state: String(d.state || "Shutdown"),
+        runtime,
+        deviceType: String(d.deviceTypeIdentifier || "").replace(
+          /^com\.apple\.CoreSimulator\.SimDeviceType\./,
+          ""
+        ),
+        isAvailable: Boolean(d.isAvailable ?? true)
+      });
+    }
+  }
+  devices.sort((a, b) => {
+    if (a.state === "Booted" && b.state !== "Booted") return -1;
+    if (a.state !== "Booted" && b.state === "Booted") return 1;
+    return a.name.localeCompare(b.name);
+  });
+  return devices;
+}
+async function listInstalledIosApps(udid, userOnly = true) {
+  const safeUdid = assertValidUdid(udid);
+  try {
+    const { stdout: plistOut } = await execFileAsync("xcrun", ["simctl", "listapps", safeUdid], {
+      maxBuffer: 10 * 1024 * 1024,
+      timeout: 15e3
+    });
+    const jsonStr = execFileSync("plutil", ["-convert", "json", "-o", "-", "-"], {
+      input: plistOut,
+      encoding: "utf8",
+      maxBuffer: 10 * 1024 * 1024
+    });
+    const parsed = JSON.parse(jsonStr);
+    const apps = [];
+    for (const [bundleId, info] of Object.entries(parsed)) {
+      const appType = String(info?.ApplicationType || "Unknown");
+      if (userOnly && appType !== "User" && bundleId !== "com.apple.mobilesafari") continue;
+      apps.push({
+        bundleId,
+        name: String(info?.CFBundleDisplayName || info?.CFBundleName || bundleId),
+        type: appType
+      });
+    }
+    apps.sort((a, b) => a.name.localeCompare(b.name));
+    return apps;
+  } catch {
+    return [];
+  }
+}
+async function bootIosSimulator(udid, openGui = false) {
+  const safeUdid = assertValidUdid(udid);
+  try {
+    await execFileAsync("xcrun", ["simctl", "boot", safeUdid], { timeout: 3e4 });
+  } catch (err) {
+    const msg = String(err?.stderr || err?.message || err);
+    if (!msg.includes("Unable to boot device in current state: Booted") && err?.code !== 149) {
+      throw err;
+    }
+  }
+  await execFileAsync("xcrun", ["simctl", "bootstatus", safeUdid, "-b"], { timeout: 9e4 });
+  if (openGui) {
+    try {
+      await execFileAsync("open", ["-a", "Simulator", "--args", "-CurrentDeviceUDID", safeUdid], {
+        timeout: 1e4
+      });
+    } catch {
+    }
+  }
+  return { udid: safeUdid, state: "Booted" };
+}
+async function configureIosSimulatorUi(udid, opts) {
+  const safeUdid = assertValidUdid(udid);
+  const applied = {};
+  if (opts.appearance) {
+    await execFileAsync("xcrun", ["simctl", "ui", safeUdid, "appearance", opts.appearance], { timeout: 1e4 });
+    applied.appearance = opts.appearance;
+  }
+  if (opts.contentSize) {
+    await execFileAsync("xcrun", ["simctl", "ui", safeUdid, "content_size", opts.contentSize], { timeout: 1e4 });
+    applied.contentSize = opts.contentSize;
+  }
+  if (opts.cleanStatusBar) {
+    await execFileAsync(
+      "xcrun",
+      [
+        "simctl",
+        "status_bar",
+        safeUdid,
+        "override",
+        "--time",
+        "9:41",
+        "--batteryState",
+        "charged",
+        "--batteryLevel",
+        "100"
+      ],
+      { timeout: 1e4 }
+    );
+    applied.cleanStatusBar = true;
+  }
+  return applied;
+}
+async function captureIosScreenshot(udid, outPath) {
+  const safeUdid = assertValidUdid(udid);
+  const absOut = path2.resolve(outPath);
+  fs2.mkdirSync(path2.dirname(absOut), { recursive: true });
+  const t0 = Date.now();
+  await execFileAsync("xcrun", ["simctl", "io", safeUdid, "screenshot", "--type=png", absOut], {
+    timeout: 2e4
+  });
+  const bytes = fs2.existsSync(absOut) ? fs2.statSync(absOut).size : 0;
+  return { path: absOut, bytes, latencyMs: Date.now() - t0 };
+}
+async function openIosUrl(udid, url) {
+  const safeUdid = assertValidUdid(udid);
+  await execFileAsync("xcrun", ["simctl", "openurl", safeUdid, url], { timeout: 15e3 });
+}
+function collectIosCrashesSince(sinceMs) {
+  const dirs = [
+    path2.join(os.homedir(), "Library", "Logs", "DiagnosticReports"),
+    "/Library/Logs/DiagnosticReports"
+  ];
+  const found = [];
+  for (const dir of dirs) {
+    if (!fs2.existsSync(dir)) continue;
+    try {
+      for (const name of fs2.readdirSync(dir)) {
+        if (!name.endsWith(".ips") && !name.endsWith(".crash")) continue;
+        const full = path2.join(dir, name);
+        const st = fs2.statSync(full);
+        if (st.mtimeMs >= sinceMs) {
+          found.push({
+            file: full,
+            mtime: st.mtime.toISOString(),
+            isJetsam: name.toLowerCase().includes("jetsam")
+          });
+        }
+      }
+    } catch {
+    }
+  }
+  return found.slice(0, 20);
+}
+function findXctestrunFile(derivedDataPath) {
+  const productsDir = path2.join(derivedDataPath, "Build", "Products");
+  if (!fs2.existsSync(productsDir)) return null;
+  const entries = fs2.readdirSync(productsDir).filter((f) => f.endsWith(".xctestrun"));
+  if (entries.length === 0) return null;
+  entries.sort((a, b) => {
+    const ma = fs2.statSync(path2.join(productsDir, a)).mtimeMs;
+    const mb = fs2.statSync(path2.join(productsDir, b)).mtimeMs;
+    return mb - ma;
+  });
+  return path2.join(productsDir, entries[0]);
+}
+async function ensureTouchBridgeBuilt(pluginRoot, dataDir) {
+  const projectPath = path2.join(pluginRoot, "ios-driver", "CustomerSimTouchRunner.xcodeproj");
+  const swiftSrc = path2.join(
+    pluginRoot,
+    "ios-driver",
+    "CustomerSimUITests",
+    "CustomerSimTouchBridgeTests.swift"
+  );
+  if (!fs2.existsSync(projectPath)) {
+    throw new Error(`Missing Xcode iOS Touch Runner project at ${projectPath}`);
+  }
+  const derivedDataPath = path2.join(dataDir, "ios-driver-build");
+  const existing = findXctestrunFile(derivedDataPath);
+  if (existing && fs2.existsSync(swiftSrc)) {
+    const srcMtime = fs2.statSync(swiftSrc).mtimeMs;
+    const runMtime = fs2.statSync(existing).mtimeMs;
+    if (runMtime >= srcMtime) {
+      return existing;
+    }
+  }
+  fs2.mkdirSync(derivedDataPath, { recursive: true });
+  await execFileAsync(
+    "xcodebuild",
+    [
+      "build-for-testing",
+      "-project",
+      projectPath,
+      "-scheme",
+      "CustomerSimTouchRunner",
+      "-destination",
+      "generic/platform=iOS Simulator",
+      "-derivedDataPath",
+      derivedDataPath,
+      "ONLY_ACTIVE_ARCH=YES",
+      "CODE_SIGNING_ALLOWED=NO"
+    ],
+    {
+      maxBuffer: 20 * 1024 * 1024,
+      timeout: 18e4
+    }
+  );
+  const built = findXctestrunFile(derivedDataPath);
+  if (!built) {
+    throw new Error(`xcodebuild build-for-testing finished, but no .xctestrun found in ${derivedDataPath}`);
+  }
+  return built;
+}
+var IosTouchBridgeSession = class {
+  udid;
+  token;
+  startedAtMs;
+  targetBundleId;
+  server = null;
+  port = 0;
+  child = null;
+  connected = false;
+  closed = false;
+  recentLogs = [];
+  pendingQueue = [];
+  inFlight = /* @__PURE__ */ new Map();
+  waitingPollRes = null;
+  waitingPollTimer = null;
+  connectWaiters = [];
+  constructor(udid, targetBundleId) {
+    this.udid = assertValidUdid(udid);
+    this.targetBundleId = targetBundleId;
+    this.token = crypto.randomBytes(24).toString("hex");
+    this.startedAtMs = Date.now();
+  }
+  isRunning() {
+    return !this.closed && this.connected && this.child !== null && this.child.exitCode === null;
+  }
+  async start(pluginRoot, dataDir, connectTimeoutMs = 45e3) {
+    const xctestrunPath = await ensureTouchBridgeBuilt(pluginRoot, dataDir);
+    await this.startHttpServer();
+    const bridgeUrl = `http://127.0.0.1:${this.port}`;
+    const env = {
+      ...process.env,
+      TEST_RUNNER_CS_BRIDGE_URL: bridgeUrl,
+      TEST_RUNNER_CS_BRIDGE_TOKEN: this.token,
+      TEST_RUNNER_CS_TARGET_BUNDLE_ID: this.targetBundleId
+    };
+    this.child = spawn2(
+      "xcodebuild",
+      [
+        "test-without-building",
+        "-xctestrun",
+        xctestrunPath,
+        "-destination",
+        `id=${this.udid}`,
+        "-only-testing:CustomerSimUITests/CustomerSimTouchBridgeTests/testCustomerSimulatorBridge"
+      ],
+      {
+        env,
+        stdio: ["ignore", "pipe", "pipe"]
+      }
+    );
+    const recordLog = (chunk) => {
+      const lines = chunk.toString("utf8").split(/\r?\n/).filter(Boolean);
+      for (const l of lines) {
+        this.recentLogs.push(l);
+        if (this.recentLogs.length > 60) this.recentLogs.shift();
+      }
+    };
+    this.child.stdout?.on("data", recordLog);
+    this.child.stderr?.on("data", recordLog);
+    this.child.on("exit", (code) => {
+      this.connected = false;
+      for (const [, cmd] of this.inFlight) {
+        clearTimeout(cmd.timer);
+        cmd.reject(new Error(`iOS XCUITest touch bridge exited unexpectedly (code=${code})`));
+      }
+      this.inFlight.clear();
+      while (this.pendingQueue.length > 0) {
+        const cmd = this.pendingQueue.shift();
+        clearTimeout(cmd.timer);
+        cmd.reject(new Error(`iOS XCUITest touch bridge exited before executing ${cmd.action} (code=${code})`));
+      }
+    });
+    await this.waitForBridgeConnection(connectTimeoutMs);
+    const pingRes = await this.sendCommand("ping", { bundleId: this.targetBundleId }, 15e3);
+    return {
+      udid: this.udid,
+      bridgePort: this.port,
+      targetBundleId: this.targetBundleId,
+      ping: pingRes
+    };
+  }
+  startHttpServer() {
+    return new Promise((resolve, reject) => {
+      this.server = http.createServer((req, res) => {
+        if (req.headers["x-cs-token"] !== this.token) {
+          res.writeHead(403, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ error: "forbidden" }));
+          return;
+        }
+        if (req.method === "GET" && req.url === "/poll") {
+          this.handlePoll(res);
+          return;
+        }
+        if (req.method === "POST" && req.url === "/result") {
+          let body = "";
+          req.on("data", (c) => {
+            body += c.toString("utf8");
+          });
+          req.on("end", () => {
+            this.handleResult(body, res);
+          });
+          return;
+        }
+        res.writeHead(404);
+        res.end();
+      });
+      this.server.on("error", reject);
+      this.server.listen(0, "127.0.0.1", () => {
+        const addr = this.server.address();
+        if (addr && typeof addr === "object") {
+          this.port = addr.port;
+          resolve();
+        } else {
+          reject(new Error("Failed to bind loopback port for iOS touch bridge"));
+        }
+      });
+    });
+  }
+  handlePoll(res) {
+    if (!this.connected) {
+      this.connected = true;
+      for (const fn of this.connectWaiters.splice(0)) fn();
+    }
+    if (this.closed) {
+      res.writeHead(410);
+      res.end();
+      return;
+    }
+    if (this.pendingQueue.length > 0) {
+      const next = this.pendingQueue.shift();
+      this.inFlight.set(next.id, next);
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ id: next.id, action: next.action, params: next.params }));
+      return;
+    }
+    if (this.waitingPollRes) {
+      try {
+        this.waitingPollRes.writeHead(204);
+        this.waitingPollRes.end();
+      } catch {
+      }
+      if (this.waitingPollTimer) clearTimeout(this.waitingPollTimer);
+    }
+    this.waitingPollRes = res;
+    this.waitingPollTimer = setTimeout(() => {
+      if (this.waitingPollRes === res) {
+        this.waitingPollRes = null;
+        this.waitingPollTimer = null;
+        try {
+          res.writeHead(204);
+          res.end();
+        } catch {
+        }
+      }
+    }, 18e3);
+  }
+  handleResult(body, res) {
+    try {
+      const parsed = JSON.parse(body);
+      const id = String(parsed.id || "");
+      const pending = this.inFlight.get(id);
+      if (pending) {
+        this.inFlight.delete(id);
+        clearTimeout(pending.timer);
+        if (parsed.ok) {
+          pending.resolve({ ...parsed.result || {}, latencyMs: parsed.latencyMs ?? 0 });
+        } else {
+          pending.reject(new Error(String(parsed.error || "iOS bridge command failed")));
+        }
+      }
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ ack: true }));
+    } catch (err) {
+      res.writeHead(400, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ error: String(err) }));
+    }
+  }
+  waitForBridgeConnection(timeoutMs) {
+    if (this.connected) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        const tail = this.recentLogs.slice(-15).join("\n");
+        reject(
+          new Error(
+            `Timed out waiting ${timeoutMs}ms for XCUITest touch bridge on simulator ${this.udid}.
+Recent xcodebuild logs:
+${tail}`
+          )
+        );
+      }, timeoutMs);
+      const onConnect = () => {
+        clearTimeout(timer);
+        resolve();
+      };
+      this.connectWaiters.push(onConnect);
+      this.child?.once("exit", (code) => {
+        if (!this.connected) {
+          clearTimeout(timer);
+          const tail = this.recentLogs.slice(-20).join("\n");
+          reject(
+            new Error(
+              `XCUITest touch bridge exited before connecting (code=${code}).
+Recent xcodebuild logs:
+${tail}`
+            )
+          );
+        }
+      });
+    });
+  }
+  sendCommand(action, params = {}, timeoutMs = 25e3) {
+    if (this.closed) {
+      return Promise.reject(new Error("iOS touch bridge session is closed"));
+    }
+    const id = crypto.randomUUID();
+    const enrichedParams = { bundleId: this.targetBundleId, ...params };
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.inFlight.delete(id);
+        const idx = this.pendingQueue.findIndex((c) => c.id === id);
+        if (idx >= 0) this.pendingQueue.splice(idx, 1);
+        reject(new Error(`iOS touch bridge command '${action}' timed out after ${timeoutMs}ms`));
+      }, timeoutMs);
+      const cmd = { id, action, params: enrichedParams, resolve, reject, timer };
+      if (this.waitingPollRes) {
+        const pollRes = this.waitingPollRes;
+        this.waitingPollRes = null;
+        if (this.waitingPollTimer) {
+          clearTimeout(this.waitingPollTimer);
+          this.waitingPollTimer = null;
+        }
+        this.inFlight.set(id, cmd);
+        pollRes.writeHead(200, { "Content-Type": "application/json" });
+        pollRes.end(JSON.stringify({ id: cmd.id, action: cmd.action, params: cmd.params }));
+      } else {
+        this.pendingQueue.push(cmd);
+      }
+    });
+  }
+  async stop() {
+    if (this.closed) return;
+    if (this.connected) {
+      try {
+        await this.sendCommand("shutdown", {}, 3e3);
+      } catch {
+      }
+    }
+    this.closed = true;
+    this.connected = false;
+    if (this.waitingPollTimer) clearTimeout(this.waitingPollTimer);
+    if (this.waitingPollRes) {
+      try {
+        this.waitingPollRes.writeHead(410);
+        this.waitingPollRes.end();
+      } catch {
+      }
+      this.waitingPollRes = null;
+    }
+    if (this.server) {
+      try {
+        this.server.close();
+      } catch {
+      }
+      this.server = null;
+    }
+    if (this.child && this.child.exitCode === null) {
+      try {
+        this.child.kill("SIGTERM");
+      } catch {
+      }
+    }
+    this.child = null;
+  }
+};
+var activeBridges = /* @__PURE__ */ new Map();
+function getActiveIosBridge(udid) {
+  return activeBridges.get(udid);
+}
+async function startOrReuseIosBridge(opts) {
+  const safeUdid = assertValidUdid(opts.udid);
+  const existing = activeBridges.get(safeUdid);
+  if (existing && existing.isRunning()) {
+    existing.targetBundleId = opts.bundleId;
+    const ping = await existing.sendCommand("ping", { bundleId: opts.bundleId }, 1e4);
+    return {
+      bridge: existing,
+      reused: true,
+      startupInfo: { udid: safeUdid, targetBundleId: opts.bundleId, ping }
+    };
+  }
+  if (existing) {
+    await existing.stop();
+    activeBridges.delete(safeUdid);
+  }
+  const bridge = new IosTouchBridgeSession(safeUdid, opts.bundleId);
+  const startupInfo = await bridge.start(opts.pluginRoot, opts.dataDir);
+  activeBridges.set(safeUdid, bridge);
+  return { bridge, reused: false, startupInfo };
+}
+async function stopIosBridge(udid) {
+  const safeUdid = assertValidUdid(udid);
+  const existing = activeBridges.get(safeUdid);
+  if (!existing) return false;
+  await existing.stop();
+  activeBridges.delete(safeUdid);
+  return true;
+}
+async function stopAllIosBridges() {
+  const all = Array.from(activeBridges.values());
+  activeBridges.clear();
+  await Promise.allSettled(all.map((b) => b.stop()));
+}
+async function executeSafeIosTouchAction(opts) {
+  const targetBundleId = String(opts.params.bundleId || opts.bridge.targetBundleId || "");
+  const inputText = typeof opts.params.text === "string" ? opts.params.text : void 0;
+  const intentSummary = opts.actorIntent || [
+    opts.action,
+    opts.params.label ? `'${opts.params.label}'` : "",
+    opts.params.direction ? String(opts.params.direction) : ""
+  ].filter(Boolean).join(" ");
+  const layer1 = evaluateActionSafety(intentSummary, {
+    policy: opts.policy,
+    targetUrl: opts.targetUrl,
+    targetBundleId,
+    recipientEmails: opts.recipientEmails,
+    inputText
+  });
+  if (layer1.blocked) {
+    return { blocked: true, safetyCheck: layer1 };
+  }
+  let inspectedTarget;
+  const needsGlassInspection = opts.action === "tap" || opts.action === "double_tap" || opts.action === "long_press" || opts.action === "type_text";
+  if (needsGlassInspection) {
+    try {
+      inspectedTarget = await opts.bridge.sendCommand(
+        "inspect_target",
+        {
+          bundleId: targetBundleId,
+          x: opts.params.x,
+          y: opts.params.y,
+          normalized: opts.params.normalized,
+          label: opts.params.label,
+          identifier: opts.params.identifier
+        },
+        1e4
+      );
+      const elementLabels = [];
+      for (const hit of inspectedTarget.matchedElements || []) {
+        if (hit.label) elementLabels.push(String(hit.label));
+        if (hit.title && hit.title !== hit.label) elementLabels.push(String(hit.title));
+      }
+      for (const alert of inspectedTarget.activeAlertsAndSheets || []) {
+        if (alert.label) elementLabels.push(String(alert.label));
+        if (alert.title) elementLabels.push(String(alert.title));
+      }
+      if (elementLabels.length > 0) {
+        const layer2 = evaluateActionSafety(intentSummary, {
+          policy: opts.policy,
+          targetUrl: opts.targetUrl,
+          targetBundleId,
+          recipientEmails: opts.recipientEmails,
+          inputText,
+          elementLabels
+        });
+        if (layer2.blocked) {
+          return {
+            blocked: true,
+            safetyCheck: layer2,
+            inspectedTarget
+          };
+        }
+      }
+    } catch {
+    }
+  }
+  const result = await opts.bridge.sendCommand(opts.action, opts.params, 25e3);
+  return {
+    blocked: false,
+    safetyCheck: layer1,
+    inspectedTarget,
+    result
   };
 }
 
@@ -21944,21 +22603,21 @@ function parseCliFlag(name, fallback) {
 }
 var PLUGIN_ROOT = parseCliFlag(
   "plugin-root",
-  process.env.CS_PLUGIN_ROOT || path2.resolve(process.cwd(), "..")
+  process.env.CS_PLUGIN_ROOT || path3.resolve(process.cwd(), "..")
 );
 var DATA_DIR = parseCliFlag(
   "data-dir",
-  process.env.CS_DATA_DIR || path2.join(PLUGIN_ROOT, ".data")
+  process.env.CS_DATA_DIR || path3.join(PLUGIN_ROOT, ".data")
 );
-var APP_HTML_PATH = process.env.CS_APP_HTML || path2.join(PLUGIN_ROOT, "mcp-app", "dist", "dashboard.html");
-var LEDGER_CLI = process.env.CS_LEDGER_CLI || path2.join(PLUGIN_ROOT, "skills", "customer-simulator", "scripts", "session-ledger.mjs");
-var MODEL_DIR = process.env.CS_MODEL_DIR || path2.join(PLUGIN_ROOT, "model");
-fs2.mkdirSync(DATA_DIR, { recursive: true });
-var REGISTRY_PATH = path2.join(DATA_DIR, "registry.json");
+var APP_HTML_PATH = process.env.CS_APP_HTML || path3.join(PLUGIN_ROOT, "mcp-app", "dist", "dashboard.html");
+var LEDGER_CLI = process.env.CS_LEDGER_CLI || path3.join(PLUGIN_ROOT, "skills", "customer-simulator", "scripts", "session-ledger.mjs");
+var MODEL_DIR = process.env.CS_MODEL_DIR || path3.join(PLUGIN_ROOT, "model");
+fs3.mkdirSync(DATA_DIR, { recursive: true });
+var REGISTRY_PATH = path3.join(DATA_DIR, "registry.json");
 function loadRegistry() {
   try {
-    if (fs2.existsSync(REGISTRY_PATH)) {
-      const parsed = JSON.parse(fs2.readFileSync(REGISTRY_PATH, "utf8"));
+    if (fs3.existsSync(REGISTRY_PATH)) {
+      const parsed = JSON.parse(fs3.readFileSync(REGISTRY_PATH, "utf8"));
       return {
         activeSessionFile: parsed.activeSessionFile || null,
         latestAbReport: parsed.latestAbReport || null,
@@ -21970,19 +22629,19 @@ function loadRegistry() {
   return { activeSessionFile: null, latestAbReport: null, sessions: [] };
 }
 function saveRegistry(reg) {
-  fs2.mkdirSync(DATA_DIR, { recursive: true });
-  fs2.writeFileSync(REGISTRY_PATH, `${JSON.stringify(reg, null, 2)}
+  fs3.mkdirSync(DATA_DIR, { recursive: true });
+  fs3.writeFileSync(REGISTRY_PATH, `${JSON.stringify(reg, null, 2)}
 `, "utf8");
 }
 function registerSession(sessionFile, extras) {
-  const abs = path2.resolve(sessionFile);
-  if (!fs2.existsSync(abs)) return;
+  const abs = path3.resolve(sessionFile);
+  if (!fs3.existsSync(abs)) return;
   try {
-    const data = JSON.parse(fs2.readFileSync(abs, "utf8"));
+    const data = JSON.parse(fs3.readFileSync(abs, "utf8"));
     const reg = loadRegistry();
     const entry = {
       sessionFile: abs,
-      runDir: path2.dirname(abs),
+      runDir: path3.dirname(abs),
       preset: data.preset || "custom",
       persona: data.persona || "Customer",
       targetUrl: data.targetUrl || "",
@@ -21999,7 +22658,7 @@ function registerSession(sessionFile, extras) {
   }
 }
 function runLedger(args) {
-  const out = execFileSync(process.execPath, [LEDGER_CLI, ...args], {
+  const out = execFileSync2(process.execPath, [LEDGER_CLI, ...args], {
     encoding: "utf8",
     maxBuffer: 10 * 1024 * 1024
   });
@@ -22008,13 +22667,13 @@ function runLedger(args) {
 var actorHistories = /* @__PURE__ */ new Map();
 function readImageDataUri(imgPath, sessionFile) {
   if (!imgPath) return null;
-  const resolved = path2.isAbsolute(imgPath) ? imgPath : path2.resolve(path2.dirname(sessionFile), imgPath);
-  if (!fs2.existsSync(resolved)) return null;
-  const stat = fs2.statSync(resolved);
+  const resolved = path3.isAbsolute(imgPath) ? imgPath : path3.resolve(path3.dirname(sessionFile), imgPath);
+  if (!fs3.existsSync(resolved)) return null;
+  const stat = fs3.statSync(resolved);
   if (stat.size > 25e5) return null;
-  const ext = path2.extname(resolved).toLowerCase();
+  const ext = path3.extname(resolved).toLowerCase();
   const mime = ext === ".jpg" || ext === ".jpeg" ? "image/jpeg" : ext === ".webp" ? "image/webp" : "image/png";
-  const b64 = fs2.readFileSync(resolved).toString("base64");
+  const b64 = fs3.readFileSync(resolved).toString("base64");
   return `data:${mime};base64,${b64}`;
 }
 function findLatestScreenshot(sessionFile, sessionData) {
@@ -22025,12 +22684,12 @@ function findLatestScreenshot(sessionFile, sessionData) {
       if (uri) return { path: notes[i].screenshot, dataUri: uri };
     }
   }
-  const shotsDir = path2.join(path2.dirname(sessionFile), "screenshots");
-  if (fs2.existsSync(shotsDir)) {
-    const files = fs2.readdirSync(shotsDir).filter((f) => /\.(png|jpe?g|webp)$/i.test(f)).sort();
+  const shotsDir = path3.join(path3.dirname(sessionFile), "screenshots");
+  if (fs3.existsSync(shotsDir)) {
+    const files = fs3.readdirSync(shotsDir).filter((f) => /\.(png|jpe?g|webp)$/i.test(f)).sort();
     const last = files[files.length - 1];
     if (last) {
-      const full = path2.join(shotsDir, last);
+      const full = path3.join(shotsDir, last);
       const uri = readImageDataUri(full, sessionFile);
       if (uri) return { path: full, dataUri: uri };
     }
@@ -22039,28 +22698,28 @@ function findLatestScreenshot(sessionFile, sessionData) {
 }
 async function buildDashboardSnapshot(requestedSessionFile, includeImage = false) {
   const reg = loadRegistry();
-  const targetFile = requestedSessionFile ? path2.resolve(requestedSessionFile) : reg.activeSessionFile;
+  const targetFile = requestedSessionFile ? path3.resolve(requestedSessionFile) : reg.activeSessionFile;
   const daemon = await checkDaemonHealth(MODEL_DIR);
   let session = null;
   let personaMemory = "";
   let abReportMarkdown = "";
   let latestScreenshot = null;
-  if (targetFile && fs2.existsSync(targetFile)) {
+  if (targetFile && fs3.existsSync(targetFile)) {
     try {
-      session = JSON.parse(fs2.readFileSync(targetFile, "utf8"));
-      const memPath = path2.join(path2.dirname(targetFile), "PERSONA_MEMORY.md");
-      if (fs2.existsSync(memPath)) personaMemory = fs2.readFileSync(memPath, "utf8");
+      session = JSON.parse(fs3.readFileSync(targetFile, "utf8"));
+      const memPath = path3.join(path3.dirname(targetFile), "PERSONA_MEMORY.md");
+      if (fs3.existsSync(memPath)) personaMemory = fs3.readFileSync(memPath, "utf8");
       if (includeImage) latestScreenshot = findLatestScreenshot(targetFile, session);
     } catch {
       session = null;
     }
   }
-  if (reg.latestAbReport && fs2.existsSync(reg.latestAbReport)) {
-    abReportMarkdown = fs2.readFileSync(reg.latestAbReport, "utf8");
+  if (reg.latestAbReport && fs3.existsSync(reg.latestAbReport)) {
+    abReportMarkdown = fs3.readFileSync(reg.latestAbReport, "utf8");
   }
   return {
     activeSessionFile: targetFile || null,
-    sessions: reg.sessions.filter((s) => fs2.existsSync(s.sessionFile)),
+    sessions: reg.sessions.filter((s) => fs3.existsSync(s.sessionFile)),
     daemon,
     session,
     personaMemory,
@@ -22071,7 +22730,7 @@ async function buildDashboardSnapshot(requestedSessionFile, includeImage = false
 }
 var server = new McpServer({
   name: "customer-simulator",
-  version: "4.2.0"
+  version: "4.3.0"
 });
 server.registerResource(
   "Customer Simulator One-Way Mirror Dashboard",
@@ -22086,7 +22745,7 @@ server.registerResource(
     }
   },
   async () => {
-    const html = fs2.existsSync(APP_HTML_PATH) ? fs2.readFileSync(APP_HTML_PATH, "utf8") : "<!doctype html><html><body><h3>Dashboard bundle missing \u2014 run npm run build in mcp-app/</h3></body></html>";
+    const html = fs3.existsSync(APP_HTML_PATH) ? fs3.readFileSync(APP_HTML_PATH, "utf8") : "<!doctype html><html><body><h3>Dashboard bundle missing \u2014 run npm run build in mcp-app/</h3></body></html>";
     return {
       contents: [
         {
@@ -22171,9 +22830,10 @@ server.registerTool(
     description: "Initialize a live Customer Simulator session directory with fail-closed safety guardrails (allowlist-only email, no payments/deletions/code edits, host lock), build the ownership-blind PERSONA_MEMORY.md card (optionally ingesting real support tickets/reviews via groundingFile), and register it with the One-Way Mirror dashboard.",
     inputSchema: {
       outDir: external_exports.string().describe("Directory where session.json, PERSONA_MEMORY.md, and screenshots/ will be stored."),
-      url: external_exports.string().describe("Target web app URL."),
+      url: external_exports.string().optional().describe("Target web app URL (optional when iosBundleId is provided; defaults to ios://<bundleId>)."),
       preset: external_exports.enum([
         "feedback-audit",
+        "ios-app",
         "signup",
         "full-suite",
         "panel",
@@ -22185,7 +22845,11 @@ server.registerTool(
       viewport: external_exports.string().default("1440x900"),
       personaName: external_exports.string().describe("Customer persona name (e.g., Maya Chen)."),
       personaRole: external_exports.string().describe("Customer day job & archetype (e.g., Busy Solo Studio Owner - Skimmer)."),
-      driver: external_exports.enum(["chrome-devtools", "browser-subagent"]).default("browser-subagent"),
+      driver: external_exports.enum(["chrome-devtools", "browser-subagent", "ios-simulator"]).default("browser-subagent"),
+      iosUdid: external_exports.string().optional().describe("Explicit Xcode iOS/iPadOS Simulator UDID (from cs_ios_devices) when driver='ios-simulator'."),
+      iosBundleId: external_exports.string().optional().describe("Target iOS app bundle identifier (e.g., com.company.app or com.apple.mobilesafari)."),
+      iosDeviceName: external_exports.string().optional().describe("Human-readable Simulator device name (e.g., iPhone 18 Pro)."),
+      allowedBundleIds: external_exports.array(external_exports.string()).default([]).describe("Additional allowed iOS bundle IDs for Simulator touch runs (iosBundleId is automatically included)."),
       patienceBudget: external_exports.number().min(30).max(100).default(70),
       trust: external_exports.number().min(20).max(100).default(80),
       value: external_exports.number().min(0).max(100).default(50),
@@ -22205,11 +22869,18 @@ server.registerTool(
     }
   },
   async (args) => {
+    const resolvedUrl = (args.url || "").trim() || (args.iosBundleId ? `ios://${args.iosBundleId.trim()}` : "");
+    if (!resolvedUrl) {
+      throw new Error("cs_init_session requires either `url` or `iosBundleId`.");
+    }
+    const resolvedDriver = args.driver === "browser-subagent" && (args.iosUdid || args.iosBundleId || args.preset === "ios-app") ? "ios-simulator" : args.driver;
     const policy = buildSafetyPolicy({
       allowEmail: args.allowEmail,
       approvedEmails: args.approvedEmails,
       allowedHosts: args.allowedHosts,
-      targetUrl: args.url
+      allowedBundleIds: args.allowedBundleIds,
+      targetUrl: resolvedUrl,
+      targetBundleId: args.iosBundleId
     });
     if (args.allowEmail && policy.approvedEmails.length === 0) {
       throw new Error(
@@ -22223,7 +22894,7 @@ server.registerTool(
       "--out",
       args.outDir,
       "--url",
-      args.url,
+      resolvedUrl,
       "--preset",
       args.preset,
       "--viewport",
@@ -22231,7 +22902,7 @@ server.registerTool(
       "--persona",
       `${args.personaName} \u2014 ${args.personaRole}`,
       "--driver",
-      args.driver,
+      resolvedDriver,
       "--actor-isolation",
       isolationMode,
       "--patience-budget",
@@ -22241,6 +22912,9 @@ server.registerTool(
       "--value",
       String(args.value)
     ];
+    if (args.iosUdid) initFlags.push("--ios-udid", args.iosUdid);
+    if (args.iosBundleId) initFlags.push("--ios-bundle-id", args.iosBundleId);
+    if (args.iosDeviceName) initFlags.push("--ios-device-name", args.iosDeviceName);
     if (args.variantLabel) initFlags.push("--variant-label", args.variantLabel);
     if (args.groundingSummary) initFlags.push("--grounding", args.groundingSummary);
     if (args.groundingFile) initFlags.push("--grounding-file", args.groundingFile);
@@ -22249,6 +22923,9 @@ server.registerTool(
     }
     if (policy.allowedHosts.length > 0) {
       initFlags.push("--allowed-hosts", policy.allowedHosts.join(","));
+    }
+    if (policy.allowedBundleIds.length > 0) {
+      initFlags.push("--allowed-bundle-ids", policy.allowedBundleIds.join(","));
     }
     const initRes = runLedger(initFlags);
     const cardFlags = [
@@ -22308,16 +22985,16 @@ server.registerTool(
     }
   },
   async (args) => {
-    const absSession = path2.resolve(args.sessionFile);
-    const sessionData = JSON.parse(fs2.readFileSync(absSession, "utf8"));
+    const absSession = path3.resolve(args.sessionFile);
+    const sessionData = JSON.parse(fs3.readFileSync(absSession, "utf8"));
     const sessionPolicy = buildSafetyPolicy({
       allowEmail: sessionData.safetyPolicy?.allowEmail,
       approvedEmails: sessionData.safetyPolicy?.approvedEmails,
       allowedHosts: sessionData.safetyPolicy?.allowedHosts,
       targetUrl: sessionData.targetUrl
     });
-    const memPath = path2.join(path2.dirname(absSession), "PERSONA_MEMORY.md");
-    const personaMemory = fs2.existsSync(memPath) ? fs2.readFileSync(memPath, "utf8") : `You are ${sessionData.persona}. You just opened an unfamiliar third-party website.`;
+    const memPath = path3.join(path3.dirname(absSession), "PERSONA_MEMORY.md");
+    const personaMemory = fs3.existsSync(memPath) ? fs3.readFileSync(memPath, "utf8") : `You are ${sessionData.persona}. You just opened an unfamiliar third-party website.`;
     const health = await ensureDaemonRunning(MODEL_DIR, DATA_DIR, args.autoStartDaemon);
     if (!health.running) {
       return {
@@ -22345,7 +23022,7 @@ server.registerTool(
       sessionId: absSession,
       personaMemory,
       missionGoal: args.missionGoal,
-      screenshotPath: path2.resolve(args.screenshotPath),
+      screenshotPath: path3.resolve(args.screenshotPath),
       turnPrompt: args.turnPrompt,
       comprehensionProbe: args.comprehensionProbe,
       patienceBudget: sessionData.meters?.frustrationThreshold ?? 70,
@@ -22412,8 +23089,8 @@ server.registerTool(
     }
   },
   async (args) => {
-    const absSession = path2.resolve(args.sessionFile);
-    const runDir = path2.dirname(absSession);
+    const absSession = path3.resolve(args.sessionFile);
+    const runDir = path3.dirname(absSession);
     const health = await checkDaemonHealth(MODEL_DIR);
     if (!health.running) {
       return {
@@ -22432,10 +23109,10 @@ server.registerTool(
         ]
       };
     }
-    const memPath = path2.join(runDir, "PERSONA_MEMORY.md");
-    const personaMemory = fs2.existsSync(memPath) ? fs2.readFileSync(memPath, "utf8") : "";
-    const notesPath = path2.join(runDir, "CUSTOMER_NOTES.md");
-    const notesMd = fs2.existsSync(notesPath) ? fs2.readFileSync(notesPath, "utf8") : "";
+    const memPath = path3.join(runDir, "PERSONA_MEMORY.md");
+    const personaMemory = fs3.existsSync(memPath) ? fs3.readFileSync(memPath, "utf8") : "";
+    const notesPath = path3.join(runDir, "CUSTOMER_NOTES.md");
+    const notesMd = fs3.existsSync(notesPath) ? fs3.readFileSync(notesPath, "utf8") : "";
     const susResult = args.runSus ? await callActorSus(absSession, personaMemory, actorHistories.get(absSession) || []) : null;
     const criticResult = args.runCritic && notesMd ? await callCriticScore(notesMd) : null;
     return {
@@ -22471,7 +23148,7 @@ server.registerTool(
     }
   },
   async (args) => {
-    const cliArgs = [args.command, "--session", path2.resolve(args.sessionFile)];
+    const cliArgs = [args.command, "--session", path3.resolve(args.sessionFile)];
     for (const [k, v] of Object.entries(args.flags || {})) {
       if (v === void 0 || v === null || v === "") continue;
       if (typeof v === "boolean") {
@@ -22490,29 +23167,35 @@ server.registerTool(
 server.registerTool(
   "cs_check_action_safety",
   {
-    title: "Pre-Flight Safety Check Before Executing Browser Action",
-    description: "Deterministically validate ANY planned browser click, form input, email send, or URL navigation against the session's fail-closed SafetyPolicy (blocks unauthorized emails, payments, deletions, code edits, SMS/social posts, public publishing, account/API-key changes, legal e-signs/refunds, PII, CAPTCHA bypasses, and off-domain navigation).",
+    title: "Pre-Flight Safety Check Before Executing Browser or iOS Touch Action",
+    description: "Deterministically validate ANY planned browser click, iOS touch gesture, form input, email send, URL navigation, or bundle launch against the session's fail-closed SafetyPolicy (blocks unauthorized emails, payments/StoreKit/Apple Pay, deletions, code edits, SMS/iMessage/social posts, public publishing, account/API-key changes, legal e-signs/refunds, PII, CAPTCHA bypasses, off-domain URLs, and out-of-scope iOS bundles).",
     inputSchema: {
       sessionFile: external_exports.string().describe("Path to active session.json."),
-      action: external_exports.string().describe("Planned browser action or button label to execute."),
+      action: external_exports.string().describe("Planned browser click or iOS touch gesture / button label to execute."),
       targetUrl: external_exports.string().optional().describe("Current or destination URL."),
+      targetBundleId: external_exports.string().optional().describe("Target iOS bundle identifier."),
+      elementLabels: external_exports.array(external_exports.string()).optional().describe("Optional accessibility labels inspected under the target tap point."),
       recipientEmails: external_exports.array(external_exports.string()).optional().describe("Explicit recipient email address(es) if the action sends an email."),
       inputText: external_exports.string().optional().describe("Optional form text being typed, checked for accidental live card/SSN/API-key patterns."),
       logIfBlocked: external_exports.boolean().default(true)
     }
   },
   async (args) => {
-    const absSession = path2.resolve(args.sessionFile);
-    const sessionData = JSON.parse(fs2.readFileSync(absSession, "utf8"));
+    const absSession = path3.resolve(args.sessionFile);
+    const sessionData = JSON.parse(fs3.readFileSync(absSession, "utf8"));
     const sessionPolicy = buildSafetyPolicy({
       allowEmail: sessionData.safetyPolicy?.allowEmail,
       approvedEmails: sessionData.safetyPolicy?.approvedEmails,
       allowedHosts: sessionData.safetyPolicy?.allowedHosts,
-      targetUrl: sessionData.targetUrl
+      allowedBundleIds: sessionData.safetyPolicy?.allowedBundleIds,
+      targetUrl: sessionData.targetUrl,
+      targetBundleId: sessionData.iosTarget?.bundleId
     });
     const res = evaluateActionSafety(args.action, {
       policy: sessionPolicy,
       targetUrl: args.targetUrl,
+      targetBundleId: args.targetBundleId,
+      elementLabels: args.elementLabels,
       recipientEmails: args.recipientEmails,
       inputText: args.inputText
     });
@@ -22540,6 +23223,337 @@ server.registerTool(
   }
 );
 server.registerTool(
+  "cs_ios_devices",
+  {
+    title: "List or Boot Xcode iOS/iPadOS Simulators",
+    description: "List available Xcode iOS & iPadOS Simulators with explicit UDIDs, check Xcode tooling, inspect installed user apps (+ Mobile Safari) on a specific UDID, or boot an explicit Simulator UDID.",
+    inputSchema: {
+      udid: external_exports.string().optional().describe("Optional explicit Simulator UDID to inspect installed apps or boot."),
+      listApps: external_exports.boolean().default(false).describe("If true and udid is provided, list installed user apps + com.apple.mobilesafari on that Simulator."),
+      boot: external_exports.boolean().default(false).describe("If true and udid is provided, boot that explicit Simulator UDID and wait until ready."),
+      openSimulatorApp: external_exports.boolean().default(false).describe("If true along with boot=true, bring Simulator.app GUI forward for the user to watch.")
+    }
+  },
+  async (args) => {
+    const xcode = checkXcodeAvailable();
+    if (!xcode.available) {
+      return { content: [{ type: "text", text: JSON.stringify({ xcode, devices: [] }, null, 2) }] };
+    }
+    let bootResult = null;
+    if (args.boot && args.udid) {
+      bootResult = await bootIosSimulator(args.udid, args.openSimulatorApp);
+    }
+    const devices = await listIosSimulators();
+    const installedApps = args.udid && args.listApps ? await listInstalledIosApps(args.udid, true) : void 0;
+    return {
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify(
+            {
+              xcode,
+              bootResult,
+              bootedCount: devices.filter((d) => d.state === "Booted").length,
+              devices,
+              installedApps
+            },
+            null,
+            2
+          )
+        }
+      ]
+    };
+  }
+);
+server.registerTool(
+  "cs_ios_session_start",
+  {
+    title: "Start Xcode iOS Simulator Touch Bridge",
+    description: "Boot an explicit Xcode iOS/iPadOS Simulator UDID, optionally apply appearance/Dynamic Type/status bar settings, launch our standalone zero-target-code-modification XCUITest Touch Bridge (supports real tap, double-tap, long-press, swipe/drag, pinch, two-finger rotate, iOS keyboard typing, and Observer-only 44pt/occlusion telemetry), and optionally launch/activate the target app or open a URL in Mobile Safari.",
+    inputSchema: {
+      udid: external_exports.string().describe("Explicit Xcode Simulator UDID (from cs_ios_devices \u2014 never 'booted')."),
+      bundleId: external_exports.string().default("com.apple.mobilesafari").describe("Target iOS app bundle identifier (e.g., com.company.app or com.apple.mobilesafari)."),
+      openUrl: external_exports.string().optional().describe("Optional URL or Universal Link to open on the Simulator after starting."),
+      launchMode: external_exports.enum(["attach", "activate", "launch"]).default("activate").describe("'attach' keeps existing state untouched, 'activate' brings already-running app foreground without resetting login, 'launch' fresh-launches the app."),
+      appearance: external_exports.enum(["light", "dark"]).optional(),
+      contentSize: external_exports.string().optional().describe("Optional Dynamic Type category (e.g., 'L' standard or 'accessibility-extra-extra-extra-large' for AX5)."),
+      cleanStatusBar: external_exports.boolean().default(false),
+      openSimulatorApp: external_exports.boolean().default(false),
+      initialScreenshotPath: external_exports.string().optional().describe("Optional absolute PNG path to capture the initial above-the-fold Simulator screenshot."),
+      sessionFile: external_exports.string().optional().describe("Optional session.json path to refresh One-Way Mirror registration.")
+    }
+  },
+  async (args) => {
+    await bootIosSimulator(args.udid, args.openSimulatorApp);
+    const uiApplied = await configureIosSimulatorUi(args.udid, {
+      appearance: args.appearance,
+      contentSize: args.contentSize,
+      cleanStatusBar: args.cleanStatusBar
+    });
+    if (args.openUrl) {
+      await openIosUrl(args.udid, args.openUrl);
+    }
+    const { bridge, reused, startupInfo } = await startOrReuseIosBridge({
+      udid: args.udid,
+      bundleId: args.bundleId,
+      pluginRoot: PLUGIN_ROOT,
+      dataDir: DATA_DIR
+    });
+    let appAction = null;
+    if (args.launchMode === "launch") {
+      appAction = await bridge.sendCommand("launch_app", { bundleId: args.bundleId }, 2e4);
+    } else if (args.launchMode === "activate") {
+      appAction = await bridge.sendCommand("activate_app", { bundleId: args.bundleId }, 15e3);
+    }
+    let initialScreenshot = null;
+    if (args.initialScreenshotPath) {
+      await new Promise((r) => setTimeout(r, 450));
+      initialScreenshot = await captureIosScreenshot(args.udid, args.initialScreenshotPath);
+    }
+    if (args.sessionFile) registerSession(args.sessionFile);
+    return {
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify(
+            {
+              status: "ios_touch_bridge_ready",
+              reused,
+              udid: args.udid,
+              bundleId: args.bundleId,
+              uiApplied,
+              startupInfo,
+              appAction,
+              initialScreenshot
+            },
+            null,
+            2
+          )
+        }
+      ]
+    };
+  }
+);
+server.registerTool(
+  "cs_ios_action",
+  {
+    title: "Execute Safe Touch Gesture or Capture Screenshot on Xcode iOS Simulator",
+    description: "Execute one real iOS/iPadOS touch gesture (tap, double_tap, long_press, swipe, pinch, rotate_gesture, type_text, press_key, set_orientation), capture a native retina screenshot, inspect Observer-only accessibility/44pt/keyboard-occlusion telemetry (NEVER send snapshot_ax to the blindfolded Actor!), scan for Jetsam/crash .ips reports, or stop the bridge. Runs Layer-1 (intent/bundle/URL) + Layer-2 (pre-tap element inspection) fail-closed safety checks BEFORE touching the screen.",
+    inputSchema: {
+      udid: external_exports.string().describe("Explicit Xcode Simulator UDID."),
+      action: external_exports.enum([
+        "screenshot",
+        "tap",
+        "double_tap",
+        "long_press",
+        "swipe",
+        "pinch",
+        "rotate_gesture",
+        "type_text",
+        "press_key",
+        "set_orientation",
+        "open_url",
+        "launch_app",
+        "activate_app",
+        "terminate_app",
+        "snapshot_ax",
+        "collect_crashes",
+        "stop_bridge"
+      ]),
+      sessionFile: external_exports.string().optional().describe("Active session.json path (loads safetyPolicy, auto-logs SAFETY-NNN blocks, refreshes One-Way Mirror)."),
+      bundleId: external_exports.string().optional().describe("Override target iOS bundle ID for this action."),
+      actorIntent: external_exports.string().optional().describe("Plain-English Actor action being executed (checked by Layer-1 & Layer-2 safety guards)."),
+      x: external_exports.number().optional().describe("Tap X coordinate (normalized 0..1 by default when <=1, or iOS points)."),
+      y: external_exports.number().optional().describe("Tap Y coordinate (normalized 0..1 by default when <=1, or iOS points)."),
+      normalized: external_exports.boolean().optional().describe("Explicitly treat coordinates as 0..1 normalized screen ratios."),
+      label: external_exports.string().optional().describe("Visible button/element label to tap or type into."),
+      identifier: external_exports.string().optional().describe("Accessibility identifier (Observer fallback)."),
+      index: external_exports.number().int().min(0).optional(),
+      direction: external_exports.enum(["up", "down", "left", "right", "edge-back", "pull-to-refresh"]).optional().describe("Swipe shortcut direction (note: 'up' scrolls page content downward)."),
+      fromX: external_exports.number().optional(),
+      fromY: external_exports.number().optional(),
+      toX: external_exports.number().optional(),
+      toY: external_exports.number().optional(),
+      duration: external_exports.number().optional().describe("Press/long-press duration in seconds."),
+      holdDuration: external_exports.number().optional().describe("Initial hold before drag in seconds (use 0.35 for drag-and-drop)."),
+      scale: external_exports.number().optional().describe("Pinch scale (>1 zoom in, <1 zoom out)."),
+      velocity: external_exports.number().optional().describe("Pinch or rotate velocity."),
+      rotation: external_exports.number().optional().describe("Two-finger rotation in radians."),
+      text: external_exports.string().optional().describe("Text to type via the iOS software keyboard."),
+      clearFirst: external_exports.boolean().optional(),
+      submit: external_exports.boolean().optional(),
+      key: external_exports.enum(["return", "delete", "escape", "tab", "space", "home"]).optional(),
+      orientation: external_exports.enum(["portrait", "landscapeLeft", "landscapeRight", "portraitUpsideDown"]).optional(),
+      url: external_exports.string().optional().describe("Destination URL for open_url."),
+      recipientEmails: external_exports.array(external_exports.string()).optional(),
+      screenshotPath: external_exports.string().optional().describe("PNG path for action='screenshot', OR optional post-action screenshot capture after any gesture!"),
+      settleMs: external_exports.number().int().min(0).max(5e3).default(450)
+    }
+  },
+  async (args) => {
+    const absSession = args.sessionFile ? path3.resolve(args.sessionFile) : null;
+    let sessionData = null;
+    if (absSession && fs3.existsSync(absSession)) {
+      sessionData = JSON.parse(fs3.readFileSync(absSession, "utf8"));
+    }
+    const policy = buildSafetyPolicy({
+      allowEmail: sessionData?.safetyPolicy?.allowEmail,
+      approvedEmails: sessionData?.safetyPolicy?.approvedEmails,
+      allowedHosts: sessionData?.safetyPolicy?.allowedHosts,
+      allowedBundleIds: sessionData?.safetyPolicy?.allowedBundleIds,
+      targetUrl: sessionData?.targetUrl,
+      targetBundleId: sessionData?.iosTarget?.bundleId
+    });
+    const logSafetyBlock = (categories, reason, actionLabel) => {
+      if (!absSession) return;
+      try {
+        runLedger([
+          "log-safety-block",
+          "--session",
+          absSession,
+          "--category",
+          categories.join(","),
+          "--action",
+          actionLabel,
+          "--reason",
+          reason,
+          ...args.url ? ["--url", args.url] : []
+        ]);
+        registerSession(absSession);
+      } catch {
+      }
+    };
+    if (args.action === "stop_bridge") {
+      const stopped = await stopIosBridge(args.udid);
+      return { content: [{ type: "text", text: JSON.stringify({ status: "stopped", udid: args.udid, stopped }, null, 2) }] };
+    }
+    if (args.action === "screenshot") {
+      const outPath = args.screenshotPath || (absSession ? path3.join(path3.dirname(absSession), "screenshots", `ios-${Date.now()}.png`) : path3.join(DATA_DIR, `ios-${Date.now()}.png`));
+      const shot = await captureIosScreenshot(args.udid, outPath);
+      if (absSession) registerSession(absSession);
+      return { content: [{ type: "text", text: JSON.stringify({ status: "captured", screenshot: shot }, null, 2) }] };
+    }
+    if (args.action === "collect_crashes") {
+      const bridge2 = getActiveIosBridge(args.udid);
+      const sinceMs = bridge2 ? bridge2.startedAtMs : Date.now() - 36e5;
+      const crashes = collectIosCrashesSince(sinceMs);
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify({ status: "ok", crashCount: crashes.length, crashes }, null, 2)
+          }
+        ]
+      };
+    }
+    if (args.action === "open_url") {
+      if (!args.url) throw new Error("cs_ios_action(action='open_url') requires `url`.");
+      const urlCheck = evaluateActionSafety(args.actorIntent || `Open URL ${args.url}`, {
+        policy,
+        targetUrl: args.url,
+        recipientEmails: args.recipientEmails
+      });
+      if (urlCheck.blocked) {
+        logSafetyBlock(
+          urlCheck.categories,
+          urlCheck.violations.map((v) => v.reason).join(" | "),
+          args.actorIntent || `open_url ${args.url}`
+        );
+        return { content: [{ type: "text", text: JSON.stringify({ blocked: true, safetyCheck: urlCheck }, null, 2) }] };
+      }
+      await openIosUrl(args.udid, args.url);
+      let shot = null;
+      if (args.screenshotPath) {
+        await new Promise((r) => setTimeout(r, args.settleMs));
+        shot = await captureIosScreenshot(args.udid, args.screenshotPath);
+      }
+      if (absSession) registerSession(absSession);
+      return {
+        content: [
+          { type: "text", text: JSON.stringify({ blocked: false, status: "opened_url", url: args.url, screenshot: shot }, null, 2) }
+        ]
+      };
+    }
+    let bridge = getActiveIosBridge(args.udid);
+    if (!bridge || !bridge.isRunning()) {
+      const targetBid = args.bundleId || sessionData?.iosTarget?.bundleId || "com.apple.mobilesafari";
+      const started = await startOrReuseIosBridge({
+        udid: args.udid,
+        bundleId: targetBid,
+        pluginRoot: PLUGIN_ROOT,
+        dataDir: DATA_DIR
+      });
+      bridge = started.bridge;
+    }
+    const params = {
+      ...args.bundleId ? { bundleId: args.bundleId } : {},
+      ...args.x !== void 0 ? { x: args.x } : {},
+      ...args.y !== void 0 ? { y: args.y } : {},
+      ...args.normalized !== void 0 ? { normalized: args.normalized } : {},
+      ...args.label !== void 0 ? { label: args.label } : {},
+      ...args.identifier !== void 0 ? { identifier: args.identifier } : {},
+      ...args.index !== void 0 ? { index: args.index } : {},
+      ...args.direction !== void 0 ? { direction: args.direction } : {},
+      ...args.fromX !== void 0 ? { fromX: args.fromX } : {},
+      ...args.fromY !== void 0 ? { fromY: args.fromY } : {},
+      ...args.toX !== void 0 ? { toX: args.toX } : {},
+      ...args.toY !== void 0 ? { toY: args.toY } : {},
+      ...args.duration !== void 0 ? { duration: args.duration } : {},
+      ...args.holdDuration !== void 0 ? { holdDuration: args.holdDuration } : {},
+      ...args.scale !== void 0 ? { scale: args.scale } : {},
+      ...args.velocity !== void 0 ? { velocity: args.velocity } : {},
+      ...args.rotation !== void 0 ? { rotation: args.rotation } : {},
+      ...args.text !== void 0 ? { text: args.text } : {},
+      ...args.clearFirst !== void 0 ? { clearFirst: args.clearFirst } : {},
+      ...args.submit !== void 0 ? { submit: args.submit } : {},
+      ...args.key !== void 0 ? { key: args.key } : {},
+      ...args.orientation !== void 0 ? { orientation: args.orientation } : {}
+    };
+    const execRes = await executeSafeIosTouchAction({
+      bridge,
+      action: args.action,
+      params,
+      policy,
+      actorIntent: args.actorIntent,
+      recipientEmails: args.recipientEmails,
+      targetUrl: args.url
+    });
+    if (execRes.blocked) {
+      logSafetyBlock(
+        execRes.safetyCheck.categories,
+        execRes.safetyCheck.violations.map((v) => v.reason).join(" | "),
+        args.actorIntent || `${args.action} ${args.label || ""}`.trim()
+      );
+      return { content: [{ type: "text", text: JSON.stringify(execRes, null, 2) }] };
+    }
+    let postScreenshot = null;
+    if (args.screenshotPath && args.action !== "snapshot_ax") {
+      if (args.settleMs > 0) await new Promise((r) => setTimeout(r, args.settleMs));
+      postScreenshot = await captureIosScreenshot(args.udid, args.screenshotPath);
+    }
+    if (absSession) registerSession(absSession);
+    return {
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify(
+            {
+              blocked: false,
+              action: args.action,
+              result: execRes.result,
+              inspectedTarget: execRes.inspectedTarget,
+              screenshot: postScreenshot,
+              safetyCheck: execRes.safetyCheck
+            },
+            null,
+            2
+          )
+        }
+      ]
+    };
+  }
+);
+server.registerTool(
   "cs_compare_ab",
   {
     title: "Compare Blinded A/B Runs or Merge Panel",
@@ -22562,13 +23576,13 @@ server.registerTool(
       const cliArgs2 = [
         "compare-runs",
         "--baseline",
-        path2.resolve(args.baselineSession),
+        path3.resolve(args.baselineSession),
         "--candidate",
-        path2.resolve(args.candidateSession)
+        path3.resolve(args.candidateSession)
       ];
       if (args.labelA) cliArgs2.push("--label-a", args.labelA);
       if (args.labelB) cliArgs2.push("--label-b", args.labelB);
-      if (args.outPath) cliArgs2.push("--out", path2.resolve(args.outPath));
+      if (args.outPath) cliArgs2.push("--out", path3.resolve(args.outPath));
       const res2 = runLedger(cliArgs2);
       registerSession(args.candidateSession, { abReportPath: res2.outPath });
       return { content: [{ type: "text", text: JSON.stringify(res2, null, 2) }] };
@@ -22576,8 +23590,8 @@ server.registerTool(
     if (!args.panelSessions || args.panelSessions.length < 2) {
       throw new Error("merge-panel requires at least 2 paths in panelSessions");
     }
-    const cliArgs = ["merge-panel", "--sessions", args.panelSessions.map((p) => path2.resolve(p)).join(",")];
-    if (args.outPath) cliArgs.push("--out", path2.resolve(args.outPath));
+    const cliArgs = ["merge-panel", "--sessions", args.panelSessions.map((p) => path3.resolve(p)).join(",")];
+    if (args.outPath) cliArgs.push("--out", path3.resolve(args.outPath));
     const res = runLedger(cliArgs);
     registerSession(args.panelSessions[0], { panelReportPath: res.outPath });
     return { content: [{ type: "text", text: JSON.stringify(res, null, 2) }] };
@@ -22640,5 +23654,11 @@ server.registerTool(
     };
   }
 );
+process.on("SIGINT", () => {
+  void stopAllIosBridges().finally(() => process.exit(0));
+});
+process.on("SIGTERM", () => {
+  void stopAllIosBridges().finally(() => process.exit(0));
+});
 var transport = new StdioServerTransport();
 await server.connect(transport);

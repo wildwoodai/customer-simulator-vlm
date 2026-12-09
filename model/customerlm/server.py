@@ -269,7 +269,7 @@ def build_actor_prompt(req: ActorStepRequest) -> str:
 
 
 def create_app(cfg: ServerConfig) -> FastAPI:
-    app = FastAPI(title="CustomerVLM-v4.2 Local MLX Server", version="4.2.0")
+    app = FastAPI(title="CustomerVLM-v4.2 Local MLX Server", version="4.3.0")
     runtime = CustomerVLMRuntime(cfg)
 
     @app.get("/health")

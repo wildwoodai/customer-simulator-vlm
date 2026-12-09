@@ -1,26 +1,29 @@
 ---
 name: customer-simulator
 description: >-
-  Antigravity Plugin + Local MLX CustomerVLM-v4.2 simulator with 11 fail-closed
-  runtime safety guardrails: Gemini acts as Silent Observer, Browser Driver,
-  and Read-Only Phase 4 Planner while a blindfolded local Apple Silicon
+  Antigravity Plugin + Local MLX CustomerVLM-v4.2 simulator for Web apps AND
+  Xcode iOS/iPadOS Simulator touch apps with fail-closed runtime safety
+  guardrails: Gemini acts as Silent Observer, Browser/iOS Touch Driver, and
+  Read-Only Phase 4 Planner while a blindfolded local Apple Silicon
   CustomerVLM-v4.2 (lossless 154 MB Exact QR-SVD LoRA soup on Qwen2.5-VL-7B
   with Psych-101, WildChat, HumanLM latent states, cognitive bounds & SITAlign
-  satisficing decoding — 0 benchmark red flags, 4.88 OOD PPL) or an isolated
-  read-only subagent fallback tests any web app live in the One-Way Mirror side
-  pane. Supports 8 presets (feedback-audit, signup, full-suite, panel, ab-test,
-  single-feature, mobile-customer, return-visit), structured 4-category reports
-  (FEEDBACK_BY_CATEGORY.md: UI & Navigation, Copywriting & Directions,
-  Missing/Unfound Features, Workflow Clicked X→Expected Y→Got Z), pre-click
-  mental-model probes, 10-item SUS + post-task SEQ, blinded A/B diffing, and
-  hard safety locks (allowlist-only email, no payments, no deletions, zero code
-  edits, host lock via cs_check_action_safety). Use whenever the user invokes
-  /customer-simulator or asks to test an app like a real human customer.
+  — 0 benchmark red flags, 4.88 OOD PPL) or an isolated read-only subagent
+  tests any web app or Xcode iOS/iPadOS Simulator app live in the One-Way
+  Mirror side pane. Supports 9 presets (feedback-audit, ios-app, signup,
+  full-suite, panel, ab-test, single-feature, mobile-customer, return-visit),
+  real iOS multi-touch (tap, swipe/drag, pinch, rotate, iOS keyboard, 44pt/AX5
+  checks via cs_ios_devices / cs_ios_session_start / cs_ios_action with zero
+  target code edits), structured 4-category reports (FEEDBACK_BY_CATEGORY.md:
+  UI & Navigation, Copywriting, Missing/Unfound Features, Workflow X→Y→Z),
+  10-item SUS + SEQ, blinded A/B diffing, and double-layer fail-closed safety
+  locks (allowlist-only email, no payments/StoreKit/Apple Pay, no deletions,
+  zero code edits, host/bundle lock). Use whenever the user invokes
+  /customer-simulator or asks to test a web or iOS app like a real customer.
 ---
 
-# Customer Simulator (v4.2 — Local MLX `CustomerVLM-v4.2` QR-SVD LoRA Soup + 4-Category Feedback + Fail-Closed Safety Guardrails)
+# Customer Simulator (v4.3 — Local MLX `CustomerVLM-v4.2` + Web & Xcode iOS Touch Simulator + 4-Category Feedback + Fail-Closed Safety)
 
-You (**Gemini**) act as the **Silent Observer, Browser Operator, and Read-Only Phase 4 Planner (zero code edits)**, while our **Customer Simulator MCP Server (`customer-simulator_cs`)** runs the **blindfolded Customer Actor** inside a local Apple Silicon MLX **`CustomerVLM-v4.2`** model (lossless `154 MB` Exact QR-SVD LoRA soup on `Qwen2.5-VL-7B-Instruct-4bit`, **`SITAlign`** satisficing decoding, and bounded working memory — seamlessly falling back to the physically isolated **`customer-actor`** read-only subagent if local MLX is not installed), enforces **11 fail-closed runtime safety guardrails** (`cs_check_action_safety`), generates structured **4-category feedback** (`FEEDBACK_BY_CATEGORY.md`), and streams the entire live session into Antigravity's native **"Customer Mirror" Side-Pane Dashboard**!
+You (**Gemini**) act as the **Silent Observer, Browser / Xcode iOS Touch Operator, and Read-Only Phase 4 Planner (zero code edits)**, while our **Customer Simulator MCP Server (`customer-simulator_cs`)** runs the **blindfolded Customer Actor** inside a local Apple Silicon MLX **`CustomerVLM-v4.2`** model (lossless `154 MB` Exact QR-SVD LoRA soup on `Qwen2.5-VL-7B-Instruct-4bit`, **`SITAlign`** satisficing decoding, and bounded working memory — seamlessly falling back to the physically isolated **`customer-actor`** read-only subagent if local MLX is not installed), drives either **web browsers** OR **native Xcode iOS/iPadOS Simulators** via our zero-target-code-mod multi-touch XCUITest bridge, enforces **fail-closed runtime safety guardrails** (`cs_check_action_safety` + pre-tap glass inspection), generates structured **4-category feedback** (`FEEDBACK_BY_CATEGORY.md`), and streams the live session into Antigravity's **"Customer Mirror" Side-Pane Dashboard**!
 
 *(Research lineage: Park & Bernstein, Lu & Wang `UXAgent`/`Agent A/B`, Zhong et al. `Synthetic Cognitive Walkthrough`, Wu/Yang/Zou `HumanLM`, Naous/Laban/Gul/Neville `UserLM`/`UserLM-2.0`, Binz & Schulz `Centaur`/`Psych-101`, Chehade et al. `SITAlign`, Cheng/Jurafsky `ELEPHANT`, Wang/Morgenstern/Dickerson, and Hu & Collier `SimBench` — see [references/research-foundations.md](./references/research-foundations.md).)*
 
@@ -36,7 +39,10 @@ Always prefer the plugin's MCP tools when `customer-simulator_cs` is attached (t
 | **`cs_model_status`** | Checks (and optionally `autoStart: true` / `warmup: true`) the local Apple Silicon MLX `CustomerVLM-7B` daemon (`127.0.0.1:8787`). |
 | **`cs_init_session`** | Initializes `session.json`, builds the ownership-blind `PERSONA_MEMORY.md` (with optional `groundingFile` from real support tickets/reviews), and registers the run in the dashboard. |
 | **`cs_actor_step`** | **Sends ONLY viewport screenshot PNG + `PERSONA_MEMORY.md` + plain-English mission** to local MLX `CustomerVLM-7B` (+ `SITAlign` satisficing decoder), then runs the fail-closed **`safetyCheck`** before returning `{ latentState, thinkAloud, nextAction, mentalModel, safetyCheck, sitAlignStats }`. *(Automatically returns `isolated-subagent-fallback` instructions + active `safetyPolicy` if MLX isn't running!)* |
-| **`cs_check_action_safety`** | Deterministic pre-flight gate validating ANY planned browser click, form input, email recipient, or URL navigation against the session's fail-closed `safetyPolicy` (auto-logs intercepted actions as `SAFETY-NNN`). |
+| **`cs_check_action_safety`** | Deterministic pre-flight gate validating ANY planned browser click, iOS touch gesture, form input, email recipient, URL, or bundle ID against the session's fail-closed `safetyPolicy` (auto-logs intercepted actions as `SAFETY-NNN`). |
+| **`cs_ios_devices`** | Lists available Xcode iOS & iPadOS Simulators with explicit UDIDs, inspects installed user apps (+ Mobile Safari), or boots an explicit UDID. |
+| **`cs_ios_session_start`** | Boots explicit Simulator UDID, configures appearance/Dynamic Type (`AX5`), launches our standalone zero-target-code-mod XCUITest Touch Bridge, and captures Screen 0. |
+| **`cs_ios_action`** | Executes safe real multi-touch gestures (`tap`, `double_tap`, `long_press`, `swipe`, `pinch`, `rotate_gesture`, `type_text`, `set_orientation`), native retina screenshots, Observer-only `snapshot_ax` (`< 44pt` / keyboard occlusion), and `collect_crashes` with Layer-1 + Layer-2 pre-tap glass safety inspection. |
 | **`cs_log_observation`** | Persists `start-mission`, `log-note`, `log-turn`, `log-safety-block`, `log-service`, `set-scores`, `render-report`, and `validate` directly into the session ledger and refreshes dashboard state. |
 | **`cs_actor_sus_and_critic`** | Collects the 10 canonical Brooke SUS Likert ratings from local `CustomerVLM` and runs the Adversarial Naturalness Critic on `CUSTOMER_NOTES.md`. |
 | **`cs_compare_ab`** | Runs `compare-runs` (Blinded Variant A vs. B / Before vs. After) or `merge-panel` (2+ isolated panelists) and loads the diff into the dashboard's **A/B Diff** tab! |
@@ -45,8 +51,8 @@ Always prefer the plugin's MCP tools when `customer-simulator_cs` is attached (t
 
 ## Presets, Modules & Profiles
 
-- **Presets (`presets/`):** [`feedback-audit`](./presets/feedback-audit.md) _(4-category UI / Copywriting / Features / Workflow X→Y→Z report)_ · [`signup`](./presets/signup.md) · [`full-suite`](./presets/full-suite.md) · [`panel`](./presets/panel.md) · [`ab-test`](./presets/ab-test.md) · [`single-feature`](./presets/single-feature.md) · [`mobile-customer`](./presets/mobile-customer.md) · [`return-visit`](./presets/return-visit.md)
-- **Modules (`modules/`):** [persona-engine.md](./modules/persona-engine.md) · [ux-clarity-audit.md](./modules/ux-clarity-audit.md) · [bug-hunter.md](./modules/bug-hunter.md) · [feature-gap-radar.md](./modules/feature-gap-radar.md) · [session-recorder.md](./modules/session-recorder.md) · [browser-drivers.md](./modules/browser-drivers.md) · [plan-handoff.md](./modules/plan-handoff.md)
+- **Presets (`presets/`):** [`feedback-audit`](./presets/feedback-audit.md) _(4-category UI / Copywriting / Features / Workflow X→Y→Z report)_ · [`ios-app`](./presets/ios-app.md) _(Xcode iOS/iPadOS Simulator real touch audit)_ · [`signup`](./presets/signup.md) · [`full-suite`](./presets/full-suite.md) · [`panel`](./presets/panel.md) · [`ab-test`](./presets/ab-test.md) · [`single-feature`](./presets/single-feature.md) · [`mobile-customer`](./presets/mobile-customer.md) · [`return-visit`](./presets/return-visit.md)
+- **Modules (`modules/`):** [persona-engine.md](./modules/persona-engine.md) · [ux-clarity-audit.md](./modules/ux-clarity-audit.md) · [bug-hunter.md](./modules/bug-hunter.md) · [feature-gap-radar.md](./modules/feature-gap-radar.md) · [session-recorder.md](./modules/session-recorder.md) · [browser-drivers.md](./modules/browser-drivers.md) · [ios-simulator-driver.md](./modules/ios-simulator-driver.md) · [plan-handoff.md](./modules/plan-handoff.md)
 - **App Profiles (`profiles/` — Observer-Only Post-Discovery!):** [generic-auto-discover.md](./profiles/generic-auto-discover.md) *(or add your own app-specific profile here)*
 
 ---

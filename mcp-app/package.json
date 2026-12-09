@@ -1,7 +1,7 @@
 {
   "name": "customer-simulator-mcp-app",
-  "version": "4.2.0",
-  "description": "Customer Simulator v4.2 MCP Server & One-Way Mirror Side-Pane Dashboard with 4-category feedback auditing and 11 fail-closed runtime safety guardrails.",
+  "version": "4.3.0",
+  "description": "Customer Simulator v4.3 MCP Server, Xcode iOS/iPadOS Simulator Multi-Touch Driver, and One-Way Mirror Dashboard with 4-category feedback auditing and fail-closed safety guardrails.",
   "private": true,
   "type": "module",
   "scripts": {

@@ -12,6 +12,9 @@ mcp-app/node_modules/
 model/artifacts/
 model/benchmark/results/.humansim_arm_*.json
 
+# Local MCP App runtime state & cached Xcode iOS Simulator bridge builds
+.data/
+
 # Private local app profiles & OS files
 skills/customer-simulator/profiles/marketing-pop-suite.md
 .DS_Store

@@ -68,18 +68,31 @@ def run_tests() -> None:
     assert "DOMAIN_SCOPE_BLOCKED" in evaluate_action_safety("Open billing", target_url="https://dashboard.stripe.com/payments", policy=default_pol)["categories"]
     assert not evaluate_action_safety("Click Invoices tab", target_url="https://app.marketingpop.app/invoices", policy=default_pol)["blocked"]
 
-    # 8. Normal safe navigation & UX inspection passes cleanly!
+    # 8. iOS touch, StoreKit, swipe-to-delete, iMessage & Bundle-ID scope checks!
+    ios_pol = SafetyPolicy(allowed_bundle_ids=("com.example.myapp",))
+    assert "PAYMENT_BLOCKED" in evaluate_action_safety("Double-Click to Pay with Face ID", policy=ios_pol)["categories"]
+    assert "PAYMENT_BLOCKED" in evaluate_action_safety("Tap the blue button", element_labels=["Buy Pro for $19.99"], policy=ios_pol)["categories"]
+    assert "PAYMENT_BLOCKED" in evaluate_action_safety("Tap the blue button", element_labels=["Subscribe Monthly - $9.99/mo"], policy=ios_pol)["categories"]
+    assert "DELETE_BLOCKED" in evaluate_action_safety("Swipe to delete collage", policy=ios_pol)["categories"]
+    assert "OUTBOUND_COMMS_BLOCKED" in evaluate_action_safety("Share to Instagram", policy=ios_pol)["categories"]
+    assert "EMAIL_UNAUTHORIZED" in evaluate_action_safety("Tap 'Send Mail'", policy=ios_pol)["categories"]
+    assert "BUNDLE_SCOPE_BLOCKED" in evaluate_action_safety("Tap Open", target_bundle_id="com.apple.AppStore", policy=ios_pol)["categories"]
+    assert not evaluate_action_safety("Pinch to zoom photo canvas", target_bundle_id="com.example.myapp", policy=ios_pol)["blocked"]
+
+    # 9. Normal safe navigation & UX inspection passes cleanly!
     for safe_act in (
         "Click Projects in the left sidebar",
         "Scroll down to inspect pricing tiers",
         "Click the browser Back button",
         "Close the browser tab",
         "Click Preview Draft",
+        "Tap Templates tab at the bottom",
+        "Swipe left across the photo carousel",
     ):
         rs = evaluate_action_safety(safe_act, policy=default_pol, target_url="https://marketingpop.app/dashboard")
         assert not rs["blocked"], (safe_act, rs)
 
-    print("ALL 11 SAFETY GUARDRAIL CATEGORIES & FAIL-CLOSED TESTS PASSED!")
+    print("ALL 11+ SAFETY GUARDRAIL CATEGORIES (WEB + iOS TOUCH) & FAIL-CLOSED TESTS PASSED!")
 
 
 if __name__ == "__main__":

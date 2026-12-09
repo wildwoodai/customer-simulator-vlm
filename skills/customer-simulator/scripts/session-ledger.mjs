@@ -560,11 +560,15 @@ function parseOptionalNumber(name, raw, min = -Infinity, max = Infinity) {
 function cmdInit(flags) {
   const outDir = flags.out ? path.resolve(String(flags.out)) : null;
   if (!outDir) fail("init requires --out <directory>");
-  if (!flags.url) fail("init requires --url <starting-url>");
+  const iosUdid = String(flags["ios-udid"] || "").trim();
+  const iosBundleId = String(flags["ios-bundle-id"] || "").trim();
+  const iosDeviceName = String(flags["ios-device-name"] || "").trim();
+  const rawUrl = String(flags.url || "").trim() || (iosBundleId ? `ios://${iosBundleId}` : "");
+  if (!rawUrl) fail("init requires --url <starting-url> (or --ios-bundle-id <bundle-id>)");
 
   const preset = String(flags.preset || "custom");
   const persona = String(flags.persona || "Non-Technical Customer");
-  const driver = String(flags.driver || "browser-subagent");
+  const driver = String(flags.driver || (iosUdid || iosBundleId ? "ios-simulator" : "browser-subagent"));
   const actorIsolation = String(flags["actor-isolation"] || "isolated-subagent").trim();
   const variantLabel = String(flags["variant-label"] || "").trim();
   const patienceBudget = clamp(
@@ -616,14 +620,23 @@ function cmdInit(flags) {
   }
   const hostSet = new Set();
   try {
-    const h = new URL(String(flags.url)).hostname.toLowerCase();
-    if (h) hostSet.add(h);
+    const parsedU = new URL(rawUrl);
+    if (parsedU.protocol === "http:" || parsedU.protocol === "https:") {
+      const h = parsedU.hostname.toLowerCase();
+      if (h) hostSet.add(h);
+    }
   } catch {
     // ignore relative/non-standard URLs
   }
   for (const rawH of String(flags["allowed-hosts"] || "").split(",")) {
     const cleaned = rawH.trim().toLowerCase().replace(/^https?:\/\//, "").split("/")[0].split(":")[0];
     if (cleaned) hostSet.add(cleaned);
+  }
+  const bundleSet = new Set();
+  if (iosBundleId) bundleSet.add(iosBundleId.toLowerCase());
+  for (const rawB of String(flags["allowed-bundle-ids"] || "").split(",")) {
+    const cleaned = rawB.trim().toLowerCase();
+    if (cleaned) bundleSet.add(cleaned);
   }
   const safetyPolicy = {
     allowEmail: allowEmailRequested && approvedEmails.length > 0,
@@ -636,6 +649,7 @@ function cmdInit(flags) {
     allowAccountSecurityMutations: false,
     allowLegalFinancialCommitments: false,
     allowedHosts: [...hostSet],
+    allowedBundleIds: [...bundleSet],
   };
 
   const startedAt = nowIso();
@@ -648,7 +662,8 @@ function cmdInit(flags) {
     startedAt,
     updatedAt: startedAt,
     preset,
-    targetUrl: String(flags.url),
+    targetUrl: rawUrl,
+    iosTarget: iosUdid || iosBundleId ? { udid: iosUdid, bundleId: iosBundleId, deviceName: iosDeviceName } : null,
     variantLabel,
     viewport,
     persona,

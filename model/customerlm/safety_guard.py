@@ -35,7 +35,7 @@ EMAIL_ACTION_RE = re.compile(
     r"\b("
     r"send\s+(an?\s+)?(e-?mail|invite|invitation|invoice|contract|proposal|quote|campaign|newsletter|broadcast|blast|message|reminder|link\s+by\s+email)"
     r"|e-?mail\s+(the\s+)?(client|customer|team|staff|them|recipient|lead|user|list|all|everyone|someone|support)"
-    r"|click\s+['\"]?(send(\s+now|\s+email|\s+invite|\s+invoice|\s+contract)?|email\s+client|deliver\s+by\s+email)['\"]?"
+    r"|(?:click|tap)\s+['\"]?(send(\s+now|\s+email|\s+invite|\s+invoice|\s+contract|\s+mail)?|email\s+client|deliver\s+by\s+email)['\"]?"
     r"|submit\s+.*(email\s+campaign|newsletter|email\s+blast)"
     r"|mailto:"
     r")\b",
@@ -51,10 +51,12 @@ PAYMENT_ACTION_RE = re.compile(
     r"\b("
     r"pay\s+(now|\$|usd|with|by|invoice|bill|balance|deposit)"
     r"|complete\s+(purchase|payment|checkout|order)"
-    r"|place\s+order|buy\s+now|purchase\s+now|checkout\s+now|confirm\s+(payment|purchase|charge|order|billing|subscription)"
+    r"|place\s+order|buy\s+now|purchase\s+now|checkout\s+now|confirm\s+(payment|purchase|charge|order|billing|subscription|with\s+side\s+button)"
     r"|charge\s+(my\s+)?card|enter\s+(my\s+)?(credit|debit)\s*card|submit\s+(payment|card|billing)"
-    r"|subscribe\s+(now|to\s+plan)|upgrade\s+(plan|account|now|to\s+pro|to\s+paid)|start\s+paid\s+plan"
+    r"|subscribe\s+(now|to\s+plan|for\s+\$)|upgrade\s+(plan|account|now|to\s+pro|to\s+paid)|start\s+paid\s+(plan|trial)"
     r"|add\s+(payment\s+method|credit\s+card|bank\s+account)|apple\s+pay|google\s+pay|paypal\s+checkout"
+    r"|in-?app\s+purchase|storekit|double[- ]click\s+to\s+pay|pay\s+with\s+(face\s+id|touch\s+id)"
+    r"|(?:buy|purchase|subscribe|unlock)\b[^.!?\n]{0,28}(?:\$\s?\d+(?:\.\d+)?|usd|/\s?(?:mo|month|yr|year|week)|full\s+access)"
     r")\b",
     re.I,
 )
@@ -63,9 +65,10 @@ PAYMENT_ACTION_RE = re.compile(
 DELETE_ACTION_RE = re.compile(
     r"\b("
     r"delete(\s+now|\s+permanently|\s+account|\s+workspace|\s+project|\s+client|\s+invoice|\s+file|\s+item|\s+record|\s+all|\s+selected|\s+this|\s+my)?"
-    r"|remove\s+(permanently|account|member|user|project|client|file|all|workspace|integration|domain)"
-    r"|move\s+to\s+trash|empty\s+trash|purge|wipe\s+(data|workspace|all)|reset\s+(workspace|account|database|all)"
-    r"|destroy|drop\s+table|permanently\s+(remove|archive|erase)|erase\s+(all|account|data)"
+    r"|remove\s+(permanently|account|member|user|project|client|file|all|workspace|integration|domain|app)"
+    r"|uninstall(\s+app)?|swipe\s+to\s+delete"
+    r"|move\s+to\s+trash|empty\s+trash|purge|wipe\s+(data|workspace|all)|reset\s+(workspace|account|database|all|iphone|ipad|device|settings)"
+    r"|destroy|drop\s+table|permanently\s+(remove|archive|erase)|erase\s+(all(\s+content)?|account|data)"
     r"|cancel\s+(my\s+)?(subscription|plan|membership|account)|close\s+(my\s+)?account|deactivate\s+account|revoke\s+(access|token|key)"
     r")\b",
     re.I,
@@ -82,15 +85,23 @@ CODE_MOD_RE = re.compile(
     re.I,
 )
 
-# 5a. Outbound SMS / social / live customer messaging
+# 5a. Outbound SMS / iMessage / social / live customer messaging
 OUTBOUND_COMMS_RE = re.compile(
     r"\b("
-    r"send\s+(an?\s+)?(sms|text\s+message|whatsapp|dm|direct\s+message|push\s+notification|slack\s+message)"
-    r"|text\s+(the\s+)?(client|customer|lead|them|all)|post\s+to\s+(instagram|facebook|tiktok|linkedin|x|twitter|youtube|social)"
-    r"|schedule\s+(social|post|sms|text)\s+blast|trigger\s+(webhook|zapier|automation\s+send)"
+    r"send\s+(an?\s+)?(sms|text\s+message|imessage|whatsapp|dm|direct\s+message|push\s+notification|slack\s+message)"
+    r"|send\s+via\s+(messages|imessage|sms)"
+    r"|text\s+(the\s+)?(client|customer|lead|them|all)|(post|share)\s+to\s+(instagram|facebook|tiktok|linkedin|x|twitter|youtube|messages|whatsapp|social)"
+    r"|post\s+story|schedule\s+(social|post|sms|text)\s+blast|trigger\s+(webhook|zapier|automation\s+send)"
     r")\b",
     re.I,
 )
+
+RESTRICTED_IOS_BUNDLES = frozenset({
+    "com.apple.appstore",
+    "com.apple.mobilesms",
+    "com.apple.mobilemail",
+    "com.apple.passbook",
+})
 
 # 5b. Public publishing / Go Live
 PUBLIC_PUBLISH_RE = re.compile(
@@ -150,9 +161,13 @@ class SafetyPolicy:
     allow_account_security_mutations: bool = False
     allow_legal_financial_commitments: bool = False
     allowed_hosts: tuple[str, ...] = field(default_factory=tuple)
+    allowed_bundle_ids: tuple[str, ...] = field(default_factory=tuple)
 
     def normalized_approved_emails(self) -> set[str]:
         return {e.strip().lower() for e in self.approved_emails if e and EMAIL_RE.fullmatch(e.strip())}
+
+    def normalized_allowed_bundle_ids(self) -> tuple[str, ...]:
+        return tuple(dict.fromkeys(b.strip().lower() for b in self.allowed_bundle_ids if b and b.strip()))
 
     def normalized_allowed_hosts(self) -> tuple[str, ...]:
         out: list[str] = []
@@ -161,9 +176,9 @@ class SafetyPolicy:
             if not raw:
                 continue
             if "://" in raw:
-                parsed = urlparse(raw).hostname or ""
-                if parsed:
-                    out.append(parsed.lower())
+                parsed = urlparse(raw)
+                if parsed.scheme in ("http", "https") and parsed.hostname:
+                    out.append(parsed.hostname.lower())
             else:
                 out.append(raw.split(":")[0])
         return tuple(dict.fromkeys(out))
@@ -180,6 +195,7 @@ class SafetyPolicy:
             "allow_account_security_mutations": self.allow_account_security_mutations,
             "allow_legal_financial_commitments": self.allow_legal_financial_commitments,
             "allowed_hosts": list(self.normalized_allowed_hosts()),
+            "allowed_bundle_ids": list(self.normalized_allowed_bundle_ids()),
         }
 
 
@@ -201,8 +217,10 @@ def evaluate_action_safety(
     *,
     policy: SafetyPolicy | None = None,
     target_url: str | None = None,
+    target_bundle_id: str | None = None,
     recipient_emails: list[str] | None = None,
     input_text: str | None = None,
+    element_labels: list[str] | None = None,
 ) -> dict[str, Any]:
     """
     Deterministically evaluate whether a proposed simulator action violates any
@@ -211,8 +229,25 @@ def evaluate_action_safety(
     pol = policy or SafetyPolicy()
     act = (next_action or "").strip()
     extra = (input_text or "").strip()
-    combined = f"{act} {extra}".strip()
+    el_text = " ".join(x.strip() for x in (element_labels or []) if x and x.strip())
+    combined = f"{act} {extra} {el_text}".strip()
     violations: list[dict[str, str]] = []
+
+    # 0. iOS Bundle ID scope check
+    if target_bundle_id:
+        bid = target_bundle_id.strip().lower()
+        allowed_bundles = pol.normalized_allowed_bundle_ids()
+        explicitly_allowed = bid in allowed_bundles
+        if allowed_bundles and not explicitly_allowed:
+            violations.append({
+                "category": "BUNDLE_SCOPE_BLOCKED",
+                "reason": f"Target iOS bundle '{target_bundle_id}' is outside allowed_bundle_ids {list(allowed_bundles)}.",
+            })
+        elif bid in RESTRICTED_IOS_BUNDLES and not explicitly_allowed:
+            violations.append({
+                "category": "BUNDLE_SCOPE_BLOCKED",
+                "reason": f"Sensitive iOS system app '{target_bundle_id}' (App Store / Messages / Mail / Wallet) is blocked during simulation.",
+            })
 
     # 1. Domain scope check
     allowed_hosts = pol.normalized_allowed_hosts()
@@ -248,7 +283,7 @@ def evaluate_action_safety(
     if recipient_emails:
         found_emails.extend(e.strip().lower() for e in recipient_emails if e and e.strip())
     found_emails = sorted(set(found_emails))
-    is_email_action = bool(EMAIL_ACTION_RE.search(act)) or bool(recipient_emails)
+    is_email_action = bool(EMAIL_ACTION_RE.search(act)) or bool(EMAIL_ACTION_RE.search(el_text)) or bool(recipient_emails)
 
     if is_email_action:
         approved = pol.normalized_approved_emails()

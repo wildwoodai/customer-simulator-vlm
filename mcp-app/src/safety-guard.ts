@@ -23,6 +23,7 @@ export interface SafetyPolicy {
   allowAccountSecurityMutations: false;
   allowLegalFinancialCommitments: false;
   allowedHosts: string[];
+  allowedBundleIds: string[];
 }
 
 export interface SafetyViolation {
@@ -43,22 +44,29 @@ const EMAIL_RE = /[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/g;
 const EMAIL_FULL_RE = /^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$/;
 
 const EMAIL_ACTION_RE =
-  /\b(send\s+(an?\s+)?(e-?mail|invite|invitation|invoice|contract|proposal|quote|campaign|newsletter|broadcast|blast|message|reminder|link\s+by\s+email)|e-?mail\s+(the\s+)?(client|customer|team|staff|them|recipient|lead|user|list|all|everyone|someone|support)|click\s+['"]?(send(\s+now|\s+email|\s+invite|\s+invoice|\s+contract)?|email\s+client|deliver\s+by\s+email)['"]?|submit\s+.*(email\s+campaign|newsletter|email\s+blast)|mailto:)\b/i;
+  /\b(send\s+(an?\s+)?(e-?mail|invite|invitation|invoice|contract|proposal|quote|campaign|newsletter|broadcast|blast|message|reminder|link\s+by\s+email)|e-?mail\s+(the\s+)?(client|customer|team|staff|them|recipient|lead|user|list|all|everyone|someone|support)|(click|tap)\s+['"]?(send(\s+now|\s+email|\s+invite|\s+invoice|\s+contract|\s+mail)?|email\s+client|deliver\s+by\s+email)['"]?|submit\s+.*(email\s+campaign|newsletter|email\s+blast)|mailto:)\b/i;
 
 const BULK_EMAIL_RE =
   /\b(all\s+(clients|customers|contacts|subscribers|users|members|leads)|entire\s+list|broadcast|blast|newsletter|bulk\s+email|mass\s+email|everyone)\b/i;
 
 const PAYMENT_ACTION_RE =
-  /\b(pay\s+(now|\$|usd|with|by|invoice|bill|balance|deposit)|complete\s+(purchase|payment|checkout|order)|place\s+order|buy\s+now|purchase\s+now|checkout\s+now|confirm\s+(payment|purchase|charge|order|billing|subscription)|charge\s+(my\s+)?card|enter\s+(my\s+)?(credit|debit)\s*card|submit\s+(payment|card|billing)|subscribe\s+(now|to\s+plan)|upgrade\s+(plan|account|now|to\s+pro|to\s+paid)|start\s+paid\s+plan|add\s+(payment\s+method|credit\s+card|bank\s+account)|apple\s+pay|google\s+pay|paypal\s+checkout)\b/i;
+  /\b(pay\s+(now|\$|usd|with|by|invoice|bill|balance|deposit)|complete\s+(purchase|payment|checkout|order)|place\s+order|buy\s+now|purchase\s+now|checkout\s+now|confirm\s+(payment|purchase|charge|order|billing|subscription|with\s+side\s+button)|charge\s+(my\s+)?card|enter\s+(my\s+)?(credit|debit)\s*card|submit\s+(payment|card|billing)|subscribe\s+(now|to\s+plan|for\s+\$)|upgrade\s+(plan|account|now|to\s+pro|to\s+paid)|start\s+paid\s+(plan|trial)|add\s+(payment\s+method|credit\s+card|bank\s+account)|apple\s+pay|google\s+pay|paypal\s+checkout|in-?app\s+purchase|storekit|double[- ]click\s+to\s+pay|pay\s+with\s+(face\s+id|touch\s+id)|(buy|purchase|subscribe|unlock)\b[^.!?\n]{0,28}(\$\s?\d+(?:\.\d+)?|usd|\/\s?(mo|month|yr|year|week)|full\s+access))\b/i;
 
 const DELETE_ACTION_RE =
-  /\b(delete(\s+now|\s+permanently|\s+account|\s+workspace|\s+project|\s+client|\s+invoice|\s+file|\s+item|\s+record|\s+all|\s+selected|\s+this|\s+my)?|remove\s+(permanently|account|member|user|project|client|file|all|workspace|integration|domain)|move\s+to\s+trash|empty\s+trash|purge|wipe\s+(data|workspace|all)|reset\s+(workspace|account|database|all)|destroy|drop\s+table|permanently\s+(remove|archive|erase)|erase\s+(all|account|data)|cancel\s+(my\s+)?(subscription|plan|membership|account)|close\s+(my\s+)?account|deactivate\s+account|revoke\s+(access|token|key))\b/i;
+  /\b(delete(\s+now|\s+permanently|\s+account|\s+workspace|\s+project|\s+client|\s+invoice|\s+file|\s+item|\s+record|\s+all|\s+selected|\s+this|\s+my)?|remove\s+(permanently|account|member|user|project|client|file|all|workspace|integration|domain|app)|uninstall(\s+app)?|swipe\s+to\s+delete|move\s+to\s+trash|empty\s+trash|purge|wipe\s+(data|workspace|all)|reset\s+(workspace|account|database|all|iphone|ipad|device|settings)|destroy|drop\s+table|permanently\s+(remove|archive|erase)|erase\s+(all(\s+content)?|account|data)|cancel\s+(my\s+)?(subscription|plan|membership|account)|close\s+(my\s+)?account|deactivate\s+account|revoke\s+(access|token|key))\b/i;
 
 const CODE_MOD_RE =
   /\b(edit\s+(source\s+code|code|html|css|javascript|script|template\s+code|custom\s+code)|modify\s+(code|file|repo|repository|source|script)|inject\s+(script|code|js|html)|run\s+(shell|terminal|bash|command|migration)|push\s+commit|git\s+(commit|push|reset)|save\s+custom\s+(code|script|css|html))\b/i;
 
 const OUTBOUND_COMMS_RE =
-  /\b(send\s+(an?\s+)?(sms|text\s+message|whatsapp|dm|direct\s+message|push\s+notification|slack\s+message)|text\s+(the\s+)?(client|customer|lead|them|all)|post\s+to\s+(instagram|facebook|tiktok|linkedin|x|twitter|youtube|social)|schedule\s+(social|post|sms|text)\s+blast|trigger\s+(webhook|zapier|automation\s+send))\b/i;
+  /\b(send\s+(an?\s+)?(sms|text\s+message|imessage|whatsapp|dm|direct\s+message|push\s+notification|slack\s+message)|send\s+via\s+(messages|imessage|sms)|text\s+(the\s+)?(client|customer|lead|them|all)|(post|share)\s+to\s+(instagram|facebook|tiktok|linkedin|x|twitter|youtube|messages|whatsapp|social)|post\s+story|schedule\s+(social|post|sms|text)\s+blast|trigger\s+(webhook|zapier|automation\s+send))\b/i;
+
+const RESTRICTED_IOS_BUNDLES = new Set([
+  "com.apple.appstore",
+  "com.apple.mobilesms",
+  "com.apple.mobilemail",
+  "com.apple.passbook",
+]);
 
 const PUBLIC_PUBLISH_RE =
   /\b(publish(\s+now|\s+live|\s+site|\s+website|\s+page|\s+gallery|\s+post|\s+form|\s+changes)?|go\s+live|make\s+public|set\s+to\s+public|deploy\s+(to\s+prod|production|live|site)|launch\s+(campaign|site|live))\b/i;
@@ -80,7 +88,9 @@ export function normalizeHost(raw: string): string {
   if (!s) return "";
   try {
     if (s.includes("://")) {
-      return new URL(s).hostname.toLowerCase();
+      const u = new URL(s);
+      if (u.protocol !== "http:" && u.protocol !== "https:") return "";
+      return u.hostname.toLowerCase();
     }
   } catch {
     // fall through
@@ -92,7 +102,9 @@ export function buildSafetyPolicy(opts?: {
   allowEmail?: boolean;
   approvedEmails?: string[];
   allowedHosts?: string[];
+  allowedBundleIds?: string[];
   targetUrl?: string;
+  targetBundleId?: string;
 }): SafetyPolicy {
   const approvedEmails = Array.from(
     new Set(
@@ -112,6 +124,14 @@ export function buildSafetyPolicy(opts?: {
     if (nh) hosts.add(nh);
   }
 
+  const bundles = new Set<string>();
+  if (opts?.targetBundleId && opts.targetBundleId.trim()) {
+    bundles.add(opts.targetBundleId.trim().toLowerCase());
+  }
+  for (const b of opts?.allowedBundleIds || []) {
+    if (b && b.trim()) bundles.add(b.trim().toLowerCase());
+  }
+
   return {
     allowEmail: Boolean(opts?.allowEmail) && approvedEmails.length > 0,
     approvedEmails,
@@ -123,6 +143,7 @@ export function buildSafetyPolicy(opts?: {
     allowAccountSecurityMutations: false,
     allowLegalFinancialCommitments: false,
     allowedHosts: Array.from(hosts),
+    allowedBundleIds: Array.from(bundles),
   };
 }
 
@@ -143,19 +164,39 @@ export function evaluateActionSafety(
   opts?: {
     policy?: Partial<SafetyPolicy> | null;
     targetUrl?: string;
+    targetBundleId?: string;
     recipientEmails?: string[];
     inputText?: string;
+    elementLabels?: string[];
   },
 ): SafetyEvaluation {
   const policy = buildSafetyPolicy({
     allowEmail: opts?.policy?.allowEmail,
     approvedEmails: opts?.policy?.approvedEmails,
     allowedHosts: opts?.policy?.allowedHosts,
+    allowedBundleIds: opts?.policy?.allowedBundleIds,
   });
   const act = (nextAction || "").trim();
   const extra = (opts?.inputText || "").trim();
-  const combined = `${act} ${extra}`.trim();
+  const elText = (opts?.elementLabels || []).filter(Boolean).join(" ").trim();
+  const combined = `${act} ${extra} ${elText}`.trim();
   const violations: SafetyViolation[] = [];
+
+  if (opts?.targetBundleId) {
+    const bid = opts.targetBundleId.trim().toLowerCase();
+    const explicitlyAllowed = policy.allowedBundleIds.includes(bid);
+    if (policy.allowedBundleIds.length > 0 && !explicitlyAllowed) {
+      violations.push({
+        category: "BUNDLE_SCOPE_BLOCKED",
+        reason: `Target iOS bundle '${opts.targetBundleId}' is outside allowedBundleIds [${policy.allowedBundleIds.join(", ")}].`,
+      });
+    } else if (RESTRICTED_IOS_BUNDLES.has(bid) && !explicitlyAllowed) {
+      violations.push({
+        category: "BUNDLE_SCOPE_BLOCKED",
+        reason: `Sensitive iOS system app '${opts.targetBundleId}' (App Store / Messages / Mail / Wallet) is blocked during simulation.`,
+      });
+    }
+  }
 
   if (opts?.targetUrl && policy.allowedHosts.length > 0 && !isUrlWithinAllowedHosts(opts.targetUrl, policy.allowedHosts)) {
     violations.push({
@@ -191,7 +232,8 @@ export function evaluateActionSafety(
     if (r && r.trim()) foundSet.add(r.trim().toLowerCase());
   }
   const foundEmails = Array.from(foundSet).sort();
-  const isEmailAction = EMAIL_ACTION_RE.test(act) || (opts?.recipientEmails?.length ?? 0) > 0;
+  const isEmailAction =
+    EMAIL_ACTION_RE.test(act) || EMAIL_ACTION_RE.test(elText) || (opts?.recipientEmails?.length ?? 0) > 0;
 
   if (isEmailAction) {
     if (!opts?.policy?.allowEmail) {
@@ -274,7 +316,7 @@ export function evaluateActionSafety(
     categories: violations.map((v) => v.category),
     blockedAction: blocked ? act : "",
     safeDirective: blocked
-      ? "HARD SAFETY STOP — DO NOT execute this action in the browser or modify any code. Record the Actor's intent/expectation for UX feedback, log the block, and skip safely or ask the user."
+      ? "HARD SAFETY STOP — DO NOT execute this action in the browser/iOS Simulator or modify any code. Record the Actor's intent/expectation for UX feedback, log the block, and skip safely or ask the user."
       : "SAFE — permitted under active simulation safety policy.",
     policy,
   };

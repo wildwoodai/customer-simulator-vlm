@@ -4,7 +4,7 @@
 [![Platform: Apple Silicon MLX](https://img.shields.io/badge/Apple%20Silicon-MLX%204--bit%20%2B%20154MB%20LoRA-black)](https://github.com/ml-explore/mlx)
 [![Model Download](https://img.shields.io/badge/Champion-0%20Red%20Flags%20%7C%20PPL%204.88%20%7C%20r__s%20%2B0.844-green)](https://github.com/wildwoodai/customer-simulator-vlm)
 
-An open-source **Antigravity plugin (`v4.2`)**, **local Apple Silicon vision-language model (`CustomerVLM-v4.2` lossless 154 MB rank-32 Exact QR-SVD LoRA Soup on `Qwen2.5-VL-7B-Instruct-4bit`)**, **11 fail-closed runtime safety guardrails**, and **zero-circular-judge evaluation benchmark (`HumanSim-Bench v1.1`)** that tests websites and web apps the way everyday, non-technical people actually experience them — outputting structured **4-Category Feedback** (**UI & Navigation**, **Copywriting & Directions**, **Missing / Unfound Features**, and **Workflow Expectations: Clicked X → Expected Y → Got Z**) before you ship confusing screens to real customers.
+An open-source **Antigravity plugin (`v4.3`)**, **local Apple Silicon vision-language model (`CustomerVLM-v4.2` lossless 154 MB rank-32 Exact QR-SVD LoRA Soup on `Qwen2.5-VL-7B-Instruct-4bit`)**, **Web + Xcode iOS/iPadOS Simulator Multi-Touch Driver**, **fail-closed runtime safety guardrails**, and **zero-circular-judge evaluation benchmark (`HumanSim-Bench v1.1`)** that tests web apps and native iOS/iPadOS apps the way everyday, non-technical people actually experience them — outputting structured **4-Category Feedback** (**UI & Navigation**, **Copywriting & Directions**, **Missing / Unfound Features**, and **Workflow Expectations: Clicked/Tapped X → Expected Y → Got Z**) before you ship confusing screens to real customers.
 
 ---
 
@@ -80,9 +80,10 @@ Reload Antigravity, open any web app you are building, and run the structured 4-
 
 ```text
 Run /customer-simulator feedback-audit on https://your-site.com
+Run /customer-simulator ios-app on my Xcode iOS Simulator app
 ```
 
-*(Or run `/customer-simulator feedback-audit panel on https://your-site.com` to test with 3 contrasting non-technical personas!)*
+*(Or run `/customer-simulator feedback-audit panel on https://your-site.com` to test with 3 contrasting non-technical personas, or point `/customer-simulator ios-app` at either a native SwiftUI/UIKit app bundle ID OR real Mobile Safari `com.apple.mobilesafari` on any iPhone/iPad Simulator — with real `tap`, `double_tap`, `long_press`, `swipe`, `pinch`, `rotate_gesture`, iOS software keyboard typing, `< 44pt` target checks, keyboard-occlusion checks, and zero modifications to your Xcode project!)*
 
 Antigravity will automatically open the **Customer Mirror** side-pane dashboard, spin up local `CustomerVLM` (auto-loading `mlx-community/Qwen2.5-VL-7B-Instruct-4bit` + lossless `154 MB` `customervlm-v3-lora` on `127.0.0.1:8787`), run your missions blindfolded with pre-click expectation probes, and write BOTH `CUSTOMER_SIMULATION_REPORT.md` and a standalone **`FEEDBACK_BY_CATEGORY.md`** organized into:
 - **A · UI & Navigation** (ease of navigation, wrong turns, post-task SEQ `1–7`),
@@ -239,8 +240,9 @@ customer-simulator/
 ├── plugin.json                     # Antigravity plugin manifest
 ├── mcp_config.json                 # MCP server & side-pane registration
 ├── agents/                         # Physically isolated customer-actor & critic subagents
-├── mcp-app/                        # TypeScript MCP server, fail-closed safety-guard.ts & One-Way Mirror UI
-├── skills/customer-simulator/      # /customer-simulator v4.2 skill, 8 presets (incl. feedback-audit) & modules
+├── ios-driver/                     # Standalone zero-target-code-mod Xcode XCUITest multi-touch bridge
+├── mcp-app/                        # TypeScript MCP server, ios-driver.ts, safety-guard.ts & One-Way Mirror UI
+├── skills/customer-simulator/      # /customer-simulator v4.3 skill, 9 presets (incl. feedback-audit & ios-app) & modules
 └── model/
     ├── customerlm/                 # Local MLX FastAPI server, SITAlign, cognitive_bounds.py & safety_guard.py
     ├── data/                       # Psych-101, clean WildChat & disjoint multimodal UI builder
