@@ -232,8 +232,47 @@ def run_all() -> None:
     assert not PARENTAL_GATE_BYPASS_RE.search("Tap Back to Kid Game")
     assert PARENTAL_GATE_BOUNCE_RE.search("I don't know 8 times 7, I'll ask my parents and tap Back to Kid Game")
 
+    # 11. HumanSim-Bench v1.3 External Real-Human Humanness Anchor math
+    from benchmark.suite_external_humanness import (
+        compile_external_scorecard,
+        compute_prospect_reflection_metrics,
+        compute_simbench_metrics,
+        jensen_shannon_distance,
+        shannon_entropy,
+        total_variation_distance,
+    )
+
+    assert abs(total_variation_distance([0.5, 0.5], [0.5, 0.5])) < 1e-9
+    assert abs(total_variation_distance([1.0, 0.0], [0.0, 1.0]) - 1.0) < 1e-9
+    assert abs(jensen_shannon_distance([0.5, 0.5], [0.5, 0.5])) < 1e-9
+    assert abs(shannon_entropy([0.5, 0.5]) - 1.0) < 1e-6
+
+    sb_good = compute_simbench_metrics([
+        {"dataset": "Choices13k", "options": ["A", "B"], "human_probs": {"A": 60, "B": 40}, "sim_probs": {"A": 0.58, "B": 0.42}},
+    ])
+    assert sb_good["tv_alignment"] > 0.95 and sb_good["entropy_ratio"] > 0.90, sb_good
+
+    sb_collapsed = compute_simbench_metrics([
+        {"dataset": "Choices13k", "options": ["A", "B"], "human_probs": {"A": 55, "B": 45}, "sim_probs": {"A": 0.999, "B": 0.001}},
+    ])
+    assert sb_collapsed["entropy_ratio"] < 0.10, sb_collapsed
+
+    pt = compute_prospect_reflection_metrics([
+        {"p_certain_gain": 0.72, "p_certain_loss": 0.31},
+        {"p_certain_gain": 0.68, "p_certain_loss": 0.38},
+    ])
+    assert pt["prospect_reflection_delta"] > 0.30 and pt["framing_pair_win_rate"] == 1.0, pt
+
+    sc_ext = compile_external_scorecard(
+        sb_collapsed,
+        {"pair_count": 2, "mean_p_certain_gain": 0.3, "mean_p_certain_loss": 0.7, "prospect_reflection_delta": -0.4, "framing_pair_win_rate": 0.0},
+        {"turn_count": 2, "token_weighted_nll": 3.2, "token_weighted_ppl": 24.5},
+    )
+    ext_codes = {rf["code"] for rf in sc_ext["red_flags"]}
+    assert {"POPULATION_MODE_COLLAPSE", "INVERTED_PROSPECT_FRAMING", "HIGH_EXTERNAL_HUMAN_PPL"}.issubset(ext_codes), sc_ext
+
     print(
-        f"ALL HUMANSIM-BENCH v1.2 (ADULT + AGE-7 KIDS iPAD) MATH UNIT TESTS PASSED! "
+        f"ALL HUMANSIM-BENCH v1.3 (ADULT + AGE-7 KIDS iPAD + EXTERNAL REAL-HUMAN) MATH UNIT TESTS PASSED! "
         f"(PPI++ 200-trial coverage={coverage:.1%}, mean_est={mean_est:.4f}, mean_ESS={np.mean(ess_vals):.1f})"
     )
 

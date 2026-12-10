@@ -569,6 +569,43 @@ def get_default_arms() -> dict[str, ArmSpec]:
             sit_align_candidates=3,
             prompt_style="v4",
         ),
+        # --- External Hugging Face Multimodal VLM Showdown Comparators ---
+        "hf_uitars_1_5_7b": ArmSpec(
+            arm_id="hf_uitars_1_5_7b",
+            label="ByteDance UI-TARS-1.5-7B (HF mlx-community 4-bit, GUI Agent VLM)",
+            model_id="mlx-community/UI-TARS-1.5-7B-4bit",
+            adapter_path=None,
+            use_sit_align=False,
+            sit_align_candidates=1,
+            prompt_style="v4",
+        ),
+        "hf_holo1_7b": ArmSpec(
+            arm_id="hf_holo1_7b",
+            label="H Company Holo1-7B (HF mlx-community 4-bit, Web UI VLM)",
+            model_id="mlx-community/Holo1-7B-4bit",
+            adapter_path=None,
+            use_sit_align=False,
+            sit_align_candidates=1,
+            prompt_style="v4",
+        ),
+        "hf_qwen3_vl_8b": ArmSpec(
+            arm_id="hf_qwen3_vl_8b",
+            label="Qwen3-VL-8B-Instruct (HF mlx-community 4-bit, Next-Gen VLM)",
+            model_id="mlx-community/Qwen3-VL-8B-Instruct-4bit",
+            adapter_path=None,
+            use_sit_align=False,
+            sit_align_candidates=1,
+            prompt_style="v4",
+        ),
+        "hf_gemma3_12b": ArmSpec(
+            arm_id="hf_gemma3_12b",
+            label="Google Gemma-3-12B-IT (HF mlx-community 4-bit, 12B Multimodal VLM)",
+            model_id="mlx-community/gemma-3-12b-it-4bit",
+            adapter_path=None,
+            use_sit_align=False,
+            sit_align_candidates=1,
+            prompt_style="v4",
+        ),
     }
 
 
@@ -840,14 +877,21 @@ class SimulatorArm:
         tot_len = len(all_ids)
 
         inp = mx.array([all_ids], dtype=mx.int32)
-        out = self.runtime.model.language_model(inp, cache=None)
+        lm = getattr(self.runtime.model, "language_model", self.runtime.model)
+        try:
+            out = lm(inp, cache=None)
+        except TypeError:
+            out = lm(inp)
         logits = out.logits[0] if hasattr(out, "logits") else out[0]
 
         pred_logits = logits[p_len - 1 : tot_len - 1].astype(mx.float32)
         if use_bias and self.runtime.logit_bias:
-            tok_ids = mx.array(list(self.runtime.logit_bias.keys()), dtype=mx.int32)
-            penalties = mx.array(list(self.runtime.logit_bias.values()), dtype=mx.float32)
-            pred_logits = pred_logits.at[:, tok_ids].add(penalties)
+            vocab_sz = int(pred_logits.shape[-1])
+            valid_items = [(tid, pen) for tid, pen in self.runtime.logit_bias.items() if 0 <= tid < vocab_sz]
+            if valid_items:
+                tok_ids = mx.array([t for t, _ in valid_items], dtype=mx.int32)
+                penalties = mx.array([p for _, p in valid_items], dtype=mx.float32)
+                pred_logits = pred_logits.at[:, tok_ids].add(penalties)
 
         targets = mx.array(all_ids[p_len:tot_len], dtype=mx.int32)
         losses = nn.losses.cross_entropy(pred_logits, targets, reduction="none")
@@ -863,6 +907,80 @@ class SimulatorArm:
             "n_tokens": float(n_tok),
             "ppl": round(ppl, 3),
         }
+
+    def score_option_distribution(
+        self,
+        prefix_messages: list[dict[str, str]],
+        options: list[str],
+        *,
+        apply_logit_bias: bool = False,
+        max_seq_len: int = 768,
+    ) -> dict[str, float]:
+        """Compute exact next-token probability distribution over discrete option labels (e.g. A..E)."""
+        if self.dry_run or not options:
+            u = 1.0 / max(1, len(options))
+            return {o: round(u, 4) for o in options}
+
+        self.ensure_loaded()
+        import mlx.core as mx
+        import mlx.nn as nn
+
+        tokenizer = getattr(self.runtime.processor, "tokenizer", self.runtime.processor)
+        try:
+            prefix_str = tokenizer.apply_chat_template(
+                prefix_messages,
+                tokenize=False,
+                add_generation_prompt=True,
+            )
+        except Exception:
+            prefix_str = "\n".join(f"{m['role']}: {m['content']}" for m in prefix_messages) + "\nassistant: "
+
+        prefix_ids = tokenizer.encode(prefix_str, add_special_tokens=False)
+        if len(prefix_ids) > max_seq_len:
+            prefix_ids = prefix_ids[-max_seq_len:]
+
+        inp = mx.array([prefix_ids], dtype=mx.int32)
+        lm = getattr(self.runtime.model, "language_model", self.runtime.model)
+        try:
+            out = lm(inp, cache=None)
+        except TypeError:
+            out = lm(inp)
+        logits = out.logits[0] if hasattr(out, "logits") else out[0]
+        last_logits = logits[-1].astype(mx.float32)
+        if apply_logit_bias and self.runtime.logit_bias:
+            vocab_sz = int(last_logits.shape[-1])
+            valid_items = [(tid, pen) for tid, pen in self.runtime.logit_bias.items() if 0 <= tid < vocab_sz]
+            if valid_items:
+                tok_ids = mx.array([t for t, _ in valid_items], dtype=mx.int32)
+                penalties = mx.array([p for _, p in valid_items], dtype=mx.float32)
+                last_logits = last_logits.at[tok_ids].add(penalties)
+
+        log_probs = nn.log_softmax(last_logits, axis=-1)
+        mx.eval(log_probs)
+        vocab_sz = int(log_probs.shape[-1])
+
+        opt_logp: list[float] = []
+        for opt in options:
+            cand_ids: set[int] = set()
+            for variant in (opt, f" {opt}", f"({opt}"):
+                ids = tokenizer.encode(variant, add_special_tokens=False)
+                if len(ids) == 1 and 0 <= ids[0] < vocab_sz:
+                    cand_ids.add(ids[0])
+            if not cand_ids:
+                ids = tokenizer.encode(opt, add_special_tokens=False)
+                if ids and 0 <= ids[0] < vocab_sz:
+                    cand_ids.add(ids[0])
+            if cand_ids:
+                vals = [float(log_probs[tid].item()) for tid in sorted(cand_ids)]
+                m = max(vals)
+                opt_logp.append(m + math.log(sum(math.exp(v - m) for v in vals)))
+            else:
+                opt_logp.append(-100.0)
+
+        m_all = max(opt_logp)
+        exps = [math.exp(v - m_all) for v in opt_logp]
+        denom = sum(exps) or 1.0
+        return {o: round(e / denom, 6) for o, e in zip(options, exps)}
 
     def _dry_run_actor_step(self, req: ActorStepRequest) -> dict[str, Any]:
         """Realistic mock outputs strictly for fast --dry-run pipeline verification."""

@@ -4,7 +4,7 @@
 [![Platform: Apple Silicon MLX](https://img.shields.io/badge/Apple%20Silicon-MLX%204--bit%20%2B%20154MB%20LoRA-black)](https://github.com/ml-explore/mlx)
 [![Model Download](https://img.shields.io/badge/Champion-0%20Red%20Flags%20%7C%20PPL%204.88%20%7C%20r__s%20%2B0.844-green)](https://github.com/wildwoodai/customer-simulator-vlm)
 
-An open-source **Antigravity plugin (`v4.4`)**, **dual swap-in local Apple Silicon vision-language models** — Adult **`CustomerVLM-v4.2`** (`154 MB` Exact QR-SVD LoRA Soup) + Child/Age-7 **`CustomerVLM-Kids-v3.1 SWA`** (`154 MB` Same-Basin Exact QR-SVD LoRA Soup) sharing one `Qwen2.5-VL-7B-Instruct-4bit` base — **Web + Xcode iOS/iPadOS & Kids iPad Multi-Touch Driver**, **fail-closed runtime safety guardrails**, and **zero-circular-judge evaluation benchmark (`HumanSim-Bench v1.2`)** that tests web apps and native iOS/iPadOS apps (including kids' learning apps!) the way real adults and 7-year-old children actually experience them — outputting structured **4-Category Feedback** (**UI & Navigation**, **Copywriting & Directions**, **Missing / Unfound Features**, and **Workflow Expectations: Clicked/Tapped X → Expected Y → Got Z**) before you ship confusing screens to real customers.
+An open-source **Antigravity plugin (`v4.4`)**, **dual swap-in local Apple Silicon vision-language models** — Adult **`CustomerVLM-v4.2`** (`154 MB` Exact QR-SVD LoRA Soup) + Child/Age-7 **`CustomerVLM-Kids-v3.1 SWA`** (`154 MB` Same-Basin Exact QR-SVD LoRA Soup) sharing one `Qwen2.5-VL-7B-Instruct-4bit` base — **Web + Xcode iOS/iPadOS & Kids iPad Multi-Touch Driver**, **fail-closed runtime safety guardrails**, and **zero-circular-judge evaluation benchmark ([`HumanSim-Bench v1.3`](https://huggingface.co/datasets/wildwoodai/humansim-bench))** that tests web apps and native iOS/iPadOS apps (including kids' learning apps!) the way real adults and 7-year-old children actually experience them — outputting structured **4-Category Feedback** (**UI & Navigation**, **Copywriting & Directions**, **Missing / Unfound Features**, and **Workflow Expectations: Clicked/Tapped X → Expected Y → Got Z**) before you ship confusing screens to real customers.
 
 ---
 
@@ -173,6 +173,20 @@ Full raw JSON: [`humansim_bench_v1_2_kids_champion.json`](./model/benchmark/resu
 | **`CustomerVLM-Kids-v3.1 SWA` (Promoted Champion)** *(lossless 154 MB Rank-32 LoRA)* | **`+0.880`** | **✅ `0.0%`** | **✅ `1.00`** | **✅ `+1.000` (#1)** | **✅ `+0.850` (#1)** | **✅ `100%`** | **✅ `YES`** | **`1.0`** *(8.1 w/s)* | **✅ `0.0%`** | **✅ `0.0%`** | **✅ `0`** |
 
 *(Trained on 341 strictly zero-leakage disjoint Age-7 iPad examples via `model/data/build_kids_ipad_dataset.py` and fused via lossless Same-Basin Exact QR-SVD SWA `0.45·v3 + 0.55·v3.1`. Auto-activates whenever `preset: "kids-ipad"` or `touchProfile: "child"` runs with local MLX, falling back cleanly to the isolated read-only subagent if the Kids adapter is not installed — never routing kids to adult LoRA weights!)*
+
+### External Hugging Face VLM Showdown & `v1.3` External Real-Human Anchors (`--track external`)
+
+Full showdown JSON: [`humansim_bench_v1_2_hf_external_showdown.json`](./model/benchmark/results/humansim_bench_v1_2_hf_external_showdown.json) · Hugging Face Dataset: **[`wildwoodai/humansim-bench`](https://huggingface.co/datasets/wildwoodai/humansim-bench)**
+
+| Model (`mlx-community` 4-bit) | Adult Red Flags *(0)* | OOD UX PPL *(↓)* | Defect F1 (`Rec/FPR`) | Jargon Δ *(↑)* | `Inter/Intra` *(↑)* | HF Abandon *(ref 72%)* | Session AUC *(`0.50`)* | Kids Red Flags *(0)* | Kids Read / Hint / Touch Δ |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`CustomerVLM-v4.2` / `Kids-v3.1 SWA` (Ours)** | **✅ `0`** | **`4.88`** | **`0.80` (`67/0%`)** | **`+0.875`** | `1.08` | **`80%`** | **`0.686`** | **✅ `0`** | **`+0.88 / +1.00 / +0.85`** |
+| **ByteDance `UI-TARS-1.5-7B`** *(GUI Agent)* | `5` ❌ | `9.04` | `0.55` (`50/50%`) | `+0.492` | `1.03` | `50%` | `0.904` ❌ | `1` ❌ | `0.00 / +0.30 / 0.00` |
+| **H Company `Holo1-7B`** *(Web UI VLM)* | `8` ❌ | `12.71` | `0.29` (`17/0%`) | `0.000` ❌ | `1.24` | `10%` ❌ | `0.917` ❌ | `3` ❌ | `0.00 / +0.40 / 0.00` |
+| **`Qwen3-VL-8B-Instruct`** *(Next-Gen VLM)* | `4` ❌ | `12.77` | `0.67` (`50/0%`) | `0.000` ❌ | `1.52` | `30%` | `0.846` | `2` ❌ | `-0.13 / -0.36 / 0.00` |
+| **Google `Gemma-3-12B-IT`** *(12B VLM)* | `4` ❌ | `10.24` | `0.29` (`17/0%`) | `+0.367` | **`1.62`** | `10%` ❌ | `0.949` ❌ | `0` | `+0.38 / +0.36 / 0.00` |
+
+`HumanSim-Bench v1.3` also adds `--track external` (`suite_external_humanness.py`), streaming zero-judge slices from **`pitehu/SimBench`** (population TV alignment & entropy ratio), **`katsumasay/cog-bias-bench`** (order-counterbalanced Kahneman-Tversky Gain/Loss framing), and **`Salesforce/RealUserSim`** (external real-human OOD speech PPL).
 
 <details>
 <summary><strong>Expand Full Technical 4-Level Construct Validity Scorecard (Wallach et al., ICML 2025)</strong></summary>

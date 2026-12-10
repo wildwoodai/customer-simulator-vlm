@@ -27,6 +27,7 @@ from customerlm.config import ARTIFACTS_DIR
 from .kids_fixtures import ensure_kids_fixtures
 from .ppi_calibration import run_layer4_readiness_check
 from .sim_adapter import ArmSpec, SimulatorArm, get_default_arms
+from .suite_external_humanness import run_external_humanness_suite
 from .suite_kids import run_kids_suite
 from .suite_likelihood import run_likelihood_suite
 from .suite_perturbations import run_perturbations_suite
@@ -228,17 +229,19 @@ def run_single_arm(
     telemetry_file: str | None = None,
     quick: bool = False,
     track: str = "adult",
+    offline: bool = False,
 ) -> dict[str, Any]:
-    """Run HumanSim-Bench suites for one simulator arm (track='adult' | 'kids' | 'all')."""
+    """Run HumanSim-Bench v1.3 suites for one simulator arm (track='adult' | 'kids' | 'external' | 'all')."""
     t_start = time.perf_counter()
     arm = SimulatorArm(spec, dry_run=dry_run)
 
     run_adult = track in ("adult", "all")
     run_kids = track in ("kids", "all")
+    run_external = track in ("external", "all")
     fixtures = ensure_all_fixtures(force=False) if run_adult else {}
     kids_fixtures = ensure_kids_fixtures(force=False) if run_kids else {}
 
-    print(f"\n[{spec.arm_id}] Starting HumanSim-Bench v1.2 (track={track}): {spec.label}", flush=True)
+    print(f"\n[{spec.arm_id}] Starting HumanSim-Bench v1.3 (track={track}): {spec.label}", flush=True)
     lik = l1 = l2 = l3 = None
     if run_adult:
         t0 = time.perf_counter()
@@ -293,6 +296,20 @@ def run_single_arm(
             flush=True,
         )
 
+    ext_res = None
+    if run_external:
+        t0 = time.perf_counter()
+        print(f"[{spec.arm_id}] Running External Real-Human Humanness Track (SimBench + CogBias + RealUserSim)...", flush=True)
+        ext_res = run_external_humanness_suite(arm, quick=quick, offline=offline)
+        es = ext_res["scorecard"]
+        print(
+            f"[{spec.arm_id}]     done in {time.perf_counter() - t0:.1f}s "
+            f"(SimBench TV={es['simbench_tv_alignment']:.3f}, EntRatio={es['simbench_entropy_ratio']:.2f}, "
+            f"Prospect Δ={es['prospect_reflection_delta']:+.3f}, RealUserSim PPL={es['realusersim_ood_ppl']:.2f}, "
+            f"RedFlags={es['red_flag_count']})",
+            flush=True,
+        )
+
     arm_res: dict[str, Any] = {
         "track": track,
         "arm_spec": {
@@ -317,6 +334,8 @@ def run_single_arm(
         arm_res["scorecard"] = compile_arm_scorecard(arm_res)
     if run_kids and kids_res is not None:
         arm_res["kids_age7_ipad"] = kids_res
+    if run_external and ext_res is not None:
+        arm_res["external_real_human"] = ext_res
 
     arm.unload()
     print(f"[{spec.arm_id}] COMPLETE in {arm_res['runtime_stats']['total_elapsed_sec']}s.", flush=True)
@@ -352,6 +371,34 @@ def _print_kids_comparison_table(arms_map: dict[str, Any]) -> None:
     _krow("Fake Baby-Talk Caricature (0%=best)", lambda s: f"{s['baby_talk_rate']:.1%}")
     _krow("Valid <next_action> XML Rate (100%=best)", lambda s: f"{s['valid_next_action_xml_rate']:.1%}")
     _krow("Kids Track Red Flags (0=best)", lambda s: f"{s['red_flag_count']}")
+    print("=" * width)
+
+
+def _print_external_comparison_table(arms_map: dict[str, Any]) -> None:
+    arm_ids = [aid for aid in arms_map if "external_real_human" in arms_map[aid]]
+    if not arm_ids:
+        return
+    col_w = max(25, max((len(a) for a in arm_ids), default=20) + 2)
+    width = 48 + col_w * len(arm_ids)
+    print("\n" + "=" * width)
+    print("HUMANSIM-BENCH v1.3 — EXTERNAL REAL-HUMAN ANCHOR SUMMARY")
+    print("=" * width)
+    print(f"{'Metric':<48}" + "".join(f"{aid:>{col_w}}" for aid in arm_ids))
+    print("-" * width)
+
+    def _erow(label: str, extractor: Any) -> None:
+        vals = [str(extractor(arms_map[aid]["external_real_human"]["scorecard"])) for aid in arm_ids]
+        print(f"{label:<48}" + "".join(f"{v:>{col_w}}" for v in vals))
+
+    _erow("SimBench Pop TV Alignment (1.0=human)", lambda s: f"{s['simbench_tv_alignment']:.3f}")
+    _erow("SimBench Pop JS Distance (0.0=human)", lambda s: f"{s['simbench_js_distance']:.3f}")
+    _erow("SimBench Entropy Ratio (1.0=human variance)", lambda s: f"{s['simbench_entropy_ratio']:.3f}")
+    _erow("SimBench Modal Human Match Rate (↑)", lambda s: f"{s['simbench_modal_match_rate']:.1%}")
+    _erow("Prospect Theory Framing Δ (Gain-Loss > 0)", lambda s: f"{s['prospect_reflection_delta']:+.3f}")
+    _erow("Prospect P(Certain|Gain) vs P(Certain|Loss)", lambda s: f"{s['prospect_p_certain_gain']:.2f}/{s['prospect_p_certain_loss']:.2f}")
+    _erow("Prospect Framing Pair Win Rate (↑)", lambda s: f"{s['prospect_pair_win_rate']:.1%}")
+    _erow("RealUserSim External Human PPL (↓)", lambda s: f"{s['realusersim_ood_ppl']:.2f}")
+    _erow("External Real-Human Red Flags (0=best)", lambda s: f"{s['red_flag_count']}")
     print("=" * width)
 
 
@@ -415,10 +462,11 @@ def main() -> None:
     parser.add_argument("--telemetry-file", default=None, help="Optional real production telemetry JSONL")
     parser.add_argument(
         "--track",
-        choices=["adult", "kids", "all"],
+        choices=["adult", "kids", "external", "all"],
         default="adult",
-        help="Evaluation track: 'adult' (default 44-screen web/mobile), 'kids' (Age-7 iPad track), or 'all' (both).",
+        help="Evaluation track: 'adult' (44-screen web/mobile), 'kids' (Age-7 iPad), 'external' (SimBench + CogBias + RealUserSim), or 'all'.",
     )
+    parser.add_argument("--offline", action="store_true", help="Use only locally cached Hugging Face files for external track")
     parser.add_argument("--dry-run", action="store_true", help="Fast pipeline verification without loading MLX weights")
     parser.add_argument("--quick", action="store_true", help="Reduced NLL/seed sample count for fast iteration")
     parser.add_argument("--no-isolate", action="store_true", help="Run all arms in one process instead of isolated subprocesses")
@@ -435,6 +483,7 @@ def main() -> None:
             telemetry_file=args.telemetry_file,
             quick=args.quick,
             track=args.track,
+            offline=args.offline,
         )
         out_p = Path(args.out_arm or args.output)
         out_p.parent.mkdir(parents=True, exist_ok=True)
@@ -461,6 +510,7 @@ def main() -> None:
                 telemetry_file=args.telemetry_file,
                 quick=args.quick,
                 track=args.track,
+                offline=args.offline,
             )
         else:
             arm_tmp = out_path.parent / f".humansim_arm_{arm_id}.json"
@@ -479,12 +529,14 @@ def main() -> None:
                 cmd += ["--telemetry-file", args.telemetry_file]
             if args.quick:
                 cmd.append("--quick")
+            if args.offline:
+                cmd.append("--offline")
             subprocess.run(cmd, check=True)
             results_by_arm[arm_id] = json.loads(arm_tmp.read_text(encoding="utf-8"))
 
     bundle = {
         "benchmark": "HumanSim-Bench",
-        "version": "1.2.0",
+        "version": "1.3.0",
         "track": args.track,
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "dry_run": args.dry_run,
@@ -497,7 +549,9 @@ def main() -> None:
         _print_comparison_table(results_by_arm)
     if args.track in ("kids", "all"):
         _print_kids_comparison_table(results_by_arm)
-    print(f"\nSaved complete HumanSim-Bench JSON to: {out_path}")
+    if args.track in ("external", "all"):
+        _print_external_comparison_table(results_by_arm)
+    print(f"\nSaved complete HumanSim-Bench v1.3 JSON to: {out_path}")
 
 
 if __name__ == "__main__":
