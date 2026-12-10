@@ -569,6 +569,43 @@ def get_default_arms() -> dict[str, ArmSpec]:
             sit_align_candidates=3,
             prompt_style="v4",
         ),
+        # --- On-Policy Multimodal VLM GRPO RL & WARP Candidates ---
+        "customervlm_v4_5_grpo": ArmSpec(
+            arm_id="customervlm_v4_5_grpo",
+            label="CustomerVLM-v4.5 On-Policy Dr.GRPO + SITAlign (Rank-32 LoRA)",
+            model_id=DEFAULT_MODEL_ID,
+            adapter_path=str(ARTIFACTS_DIR / "adapters" / "customervlm-v4-5-grpo"),
+            use_sit_align=True,
+            sit_align_candidates=3,
+            prompt_style="v4",
+        ),
+        "customervlm_v4_5_warp": ArmSpec(
+            arm_id="customervlm_v4_5_warp",
+            label="CustomerVLM-v4.5 WARP Same-Basin GRPO Soup + SITAlign (Rank-32 LoRA)",
+            model_id=DEFAULT_MODEL_ID,
+            adapter_path=str(ARTIFACTS_DIR / "adapters" / "customervlm-v4-5-warp"),
+            use_sit_align=True,
+            sit_align_candidates=3,
+            prompt_style="v4",
+        ),
+        "customervlm_kids_v3_2_grpo": ArmSpec(
+            arm_id="customervlm_kids_v3_2_grpo",
+            label="CustomerVLM-Kids-v3.2 On-Policy Dr.GRPO + SITAlign (Rank-32 LoRA)",
+            model_id=DEFAULT_MODEL_ID,
+            adapter_path=str(ARTIFACTS_DIR / "adapters" / "customervlm-kids-v3-2-grpo"),
+            use_sit_align=True,
+            sit_align_candidates=3,
+            prompt_style="v4",
+        ),
+        "customervlm_kids_v3_2_warp": ArmSpec(
+            arm_id="customervlm_kids_v3_2_warp",
+            label="CustomerVLM-Kids-v3.2 WARP Same-Basin GRPO Soup + SITAlign (Rank-32 LoRA)",
+            model_id=DEFAULT_MODEL_ID,
+            adapter_path=str(ARTIFACTS_DIR / "adapters" / "customervlm-kids-v3-2-warp"),
+            use_sit_align=True,
+            sit_align_candidates=3,
+            prompt_style="v4",
+        ),
         # --- External Hugging Face Multimodal VLM Showdown Comparators ---
         "hf_uitars_1_5_7b": ArmSpec(
             arm_id="hf_uitars_1_5_7b",

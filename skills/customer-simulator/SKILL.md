@@ -1,14 +1,15 @@
 ---
 name: customer-simulator
 description: >-
-  Antigravity Plugin + Dual Swap-In Local MLX CustomerVLM-v4.2 (Adult) &
+  Antigravity Plugin + Dual Swap-In Local MLX CustomerVLM-v4.5-GRPO (Adult) &
   CustomerVLM-Kids-v3.1 SWA (Age-7 Child) simulator for Web apps AND Xcode
   iOS/iPadOS Simulator touch apps with fail-closed runtime safety guardrails:
   Gemini acts as Silent Observer, Browser/iOS Touch Driver, and Read-Only Phase
   4 Planner while a blindfolded local Apple Silicon CustomerVLM (lossless 154 MB
-  Exact QR-SVD LoRA soups on Qwen2.5-VL-7B — Adult: 0 red flags, 4.88 OOD PPL;
-  Kids: 0 red flags, +1.000 Hint Δ, +0.850 Touch Δ, +0.880 Read Δ, 0% bleed) or
-  an isolated read-only subagent tests any web app or Xcode iOS/iPadOS Simulator
+  on-policy multimodal Dr.GRPO & Exact QR-SVD LoRA adapters on Qwen2.5-VL-7B —
+  Adult: 0 red flags across Adult + External tracks, 0.91 Defect F1, 0.545
+  human-parity Session AUC, 4.96 OOD PPL, 15.62 RealUserSim PPL; Kids: 0 red
+  flags, +1.000 Hint Δ, +0.850 Touch Δ, +0.880 Read Δ, 0% bleed) or an isolated read-only subagent tests any web app or Xcode iOS/iPadOS Simulator
   app live in the One-Way mirror side pane. Supports 10 presets (feedback-audit, ios-app, kids-ipad,
   signup, full-suite, panel, ab-test, single-feature, mobile-customer,
   return-visit), real iOS multi-touch (tap, rapid_tap, swipe/drag with

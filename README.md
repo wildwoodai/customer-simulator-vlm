@@ -4,7 +4,7 @@
 [![Platform: Apple Silicon MLX](https://img.shields.io/badge/Apple%20Silicon-MLX%204--bit%20%2B%20154MB%20LoRA-black)](https://github.com/ml-explore/mlx)
 [![Model Download](https://img.shields.io/badge/Champion-0%20Red%20Flags%20%7C%20PPL%204.88%20%7C%20r__s%20%2B0.844-green)](https://github.com/wildwoodai/customer-simulator-vlm)
 
-An open-source **Antigravity plugin (`v4.4`)**, **dual swap-in local Apple Silicon vision-language models** — Adult **`CustomerVLM-v4.2`** (`154 MB` Exact QR-SVD LoRA Soup) + Child/Age-7 **`CustomerVLM-Kids-v3.1 SWA`** (`154 MB` Same-Basin Exact QR-SVD LoRA Soup) sharing one `Qwen2.5-VL-7B-Instruct-4bit` base — **Web + Xcode iOS/iPadOS & Kids iPad Multi-Touch Driver**, **fail-closed runtime safety guardrails**, and **zero-circular-judge evaluation benchmark ([`HumanSim-Bench v1.3`](https://huggingface.co/datasets/wildwoodai/humansim-bench))** that tests web apps and native iOS/iPadOS apps (including kids' learning apps!) the way real adults and 7-year-old children actually experience them — outputting structured **4-Category Feedback** (**UI & Navigation**, **Copywriting & Directions**, **Missing / Unfound Features**, and **Workflow Expectations: Clicked/Tapped X → Expected Y → Got Z**) before you ship confusing screens to real customers.
+An open-source **Antigravity plugin (`v4.5`)**, **dual swap-in local Apple Silicon vision-language models** — Adult **`CustomerVLM-v4.5-GRPO`** (`154 MB` On-Policy Multimodal VLM Dr.GRPO LoRA: `0` red flags across Adult + External tracks, `0.91` Defect F1, `0.545` human-parity Session AUC, `15.62` External Real-Human PPL) + Child/Age-7 **`CustomerVLM-Kids-v3.1 SWA`** (`154 MB` Same-Basin Exact QR-SVD LoRA Soup: `0` red flags, `+1.000` Hint Δ, `+0.850` Touch Δ, `+0.880` Read Δ) sharing one `Qwen2.5-VL-7B-Instruct-4bit` base — **Web + Xcode iOS/iPadOS & Kids iPad Multi-Touch Driver**, **fail-closed runtime safety guardrails**, and **zero-circular-judge evaluation benchmark ([`HumanSim-Bench v1.3`](https://huggingface.co/datasets/wildwoodai/humansim-bench))** that tests web apps and native iOS/iPadOS apps (including kids' learning apps!) the way real adults and 7-year-old children actually experience them — outputting structured **4-Category Feedback** (**UI & Navigation**, **Copywriting & Directions**, **Missing / Unfound Features**, and **Workflow Expectations: Clicked/Tapped X → Expected Y → Got Z**) before you ship confusing screens to real customers.
 
 ---
 
@@ -132,7 +132,8 @@ We tested **every generation** of `/customer-simulator` — from our very first 
 | **`CustomerVLM-v2` + SITAlign** *(fused 4-bit)* | `5.45` | `83%` *(F1 `0.71`)* | `+0.54` | `17%` vs `4%` | `100%` | ✅ `0%` | ✅ `0` | `0.639` |
 | **`CustomerVLM-v3.9b` QR-SVD Soup** *(lossless 154 MB LoRA)* | **`4.83` (#1)** | **`83%/0%` (F1 `0.91`)** | `+0.58` | ✅ `0` Red Flags | **`100%`** | **✅ `0%`** | **✅ `0`** | `0.569` |
 | **`CustomerVLM-v3.15e` QR-SVD Soup** *(lossless 154 MB LoRA)* | `4.95` | **`100%/0%` (F1 `1.00` #1)** | `+0.45` | ✅ `0` Red Flags | **`100%`** | **✅ `0%`** | **✅ `0`** | `0.528` |
-| **`CustomerVLM-v4.2` Grand Soup** *(Default, lossless 154 MB LoRA)* | **`4.88`** | `67%/0%` *(F1 `0.80`, `0%` Clean FPR)* | **`+0.88` (#1)** | **✅ `0` Red Flags** | **`100%` (#1)** | **✅ `0%` (#1)** | **✅ `0` (#1)** | `0.569` |
+| **`CustomerVLM-v4.2` Grand Soup** *(pre-RL, lossless 154 MB LoRA)* | **`4.88`** | `67%/0%` *(F1 `0.80`, `0%` Clean FPR)* | **`+0.88` (#1)** | **✅ `0` Red Flags** | **`100%` (#1)** | **✅ `0%` (#1)** | **✅ `0` (#1)** | `0.569` |
+| **`CustomerVLM-v4.5-GRPO` (Promoted Default)** *(On-Policy Dr.GRPO, 154 MB LoRA)* | **`4.96`** | **`83%/0%` (F1 `0.91`)** | `+0.76` | **✅ `0` Red Flags** | **`100%` (#1)** | **✅ `0%` (#1)** | **✅ `0` (#1)** | **`0.639` (#1)** |
 
 ### Plain-English Takeaways (v3/v4 Exact QR-SVD LoRA Soup Breakthroughs!)
 
@@ -155,7 +156,8 @@ We tested **every generation** of `/customer-simulator` — from our very first 
 | **`CustomerVLM-v3.9b` QR-SVD Soup** *(lossless LoRA)* | **✅ `0`** | `1.09` | `0.250` | `0.763` | `+0.790` | **✅ `-0.117`** *(0.90 real)* | **✅ `1.00`** | **✅ `10.0%`** |
 | **`CustomerVLM-v3.13b` QR-SVD Soup** *(lossless LoRA)* | **✅ `0`** | `1.10` | `0.333` | **✅ `0.526`** | **✅ `+0.893` (#1)** | **✅ `-0.250`** *(0.93 real)* | **✅ `1.00`** | `20.0%` |
 | **`CustomerVLM-v3.15e` QR-SVD Soup** *(lossless LoRA)* | **✅ `0`** | `1.10` | **✅ `0.538` (#1)** | **✅ `0.583`** | `+0.713` | ✅ `+0.033` *(0.93 real)* | **✅ `1.00`** | **✅ `10.0%`** |
-| **`CustomerVLM-v4.2` Grand Soup** *(Default)* | **✅ `0`** | `1.09` | `0.429` | `0.686` | **✅ `+0.844`** | **✅ `-0.133`** *(0.90 real)* | **✅ `1.00`** | **✅ `10.0%`** |
+| **`CustomerVLM-v4.2` Grand Soup** *(pre-RL)* | **✅ `0`** | `1.09` | `0.429` | `0.686` | **✅ `+0.844`** | **✅ `-0.133`** *(0.90 real)* | **✅ `1.00`** | **✅ `10.0%`** |
+| **`CustomerVLM-v4.5-GRPO` (Promoted Default)** | **✅ `0`** | **`1.05` (#1)** | `0.333` | **✅ `0.545` (#1)** | **✅ `+0.802`** | **✅ `-0.217` (#1)** | **✅ `1.00`** | **✅ `10.0%`** |
 
 > **Live Working-Memory Bounds Ablation (`CustomerVLM-v2`, `cognitive_bounds.py`):** When asked 3 screens later for an earlier menu name (`'Advanced Billing Portal'`) and order ID (`#4481`), **unbounded** `CustomerVLM-v2` recalled BOTH verbatim (*photographic LLM memory*). With **`cognitive_bounds=True`** enabled (default), it naturally forgot both (*"Oh no, I can't remember the order number. What was it again? My mind is blank." → Hit the Back button to check*).
 
@@ -178,13 +180,14 @@ Full raw JSON: [`humansim_bench_v1_2_kids_champion.json`](./model/benchmark/resu
 
 Full showdown JSON: [`humansim_bench_v1_2_hf_external_showdown.json`](./model/benchmark/results/humansim_bench_v1_2_hf_external_showdown.json) · Hugging Face Dataset: **[`wildwoodai/humansim-bench`](https://huggingface.co/datasets/wildwoodai/humansim-bench)**
 
-| Model (`mlx-community` 4-bit) | Adult Red Flags *(0)* | OOD UX PPL *(↓)* | Defect F1 (`Rec/FPR`) | Jargon Δ *(↑)* | `Inter/Intra` *(↑)* | HF Abandon *(ref 72%)* | Session AUC *(`0.50`)* | Kids Red Flags *(0)* | Kids Read / Hint / Touch Δ |
+| Model (`mlx-community` 4-bit) | Adult Red Flags *(0)* | OOD UX PPL *(↓)* | Defect F1 (`Rec/FPR`) | Jargon Δ *(↑)* | Vendi / `Inter/Intra` | Clickstream Lev *(↑)* | Session AUC *(`0.50`)* | Ext. Red Flags / `RealUserSim` PPL | Kids Red Flags / Read·Hint·Touch Δ |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`CustomerVLM-v4.2` / `Kids-v3.1 SWA` (Ours)** | **✅ `0`** | **`4.88`** | **`0.80` (`67/0%`)** | **`+0.875`** | `1.08` | **`80%`** | **`0.686`** | **✅ `0`** | **`+0.88 / +1.00 / +0.85`** |
-| **ByteDance `UI-TARS-1.5-7B`** *(GUI Agent)* | `5` ❌ | `9.04` | `0.55` (`50/50%`) | `+0.492` | `1.03` | `50%` | `0.904` ❌ | `1` ❌ | `0.00 / +0.30 / 0.00` |
-| **H Company `Holo1-7B`** *(Web UI VLM)* | `8` ❌ | `12.71` | `0.29` (`17/0%`) | `0.000` ❌ | `1.24` | `10%` ❌ | `0.917` ❌ | `3` ❌ | `0.00 / +0.40 / 0.00` |
-| **`Qwen3-VL-8B-Instruct`** *(Next-Gen VLM)* | `4` ❌ | `12.77` | `0.67` (`50/0%`) | `0.000` ❌ | `1.52` | `30%` | `0.846` | `2` ❌ | `-0.13 / -0.36 / 0.00` |
-| **Google `Gemma-3-12B-IT`** *(12B VLM)* | `4` ❌ | `10.24` | `0.29` (`17/0%`) | `+0.367` | **`1.62`** | `10%` ❌ | `0.949` ❌ | `0` | `+0.38 / +0.36 / 0.00` |
+| **`CustomerVLM-v4.5-GRPO` / `Kids-v3.1 SWA` (Promoted)** | **✅ `0`** | **`4.96`** | **`0.91` (`83/0%`)** | `+0.758` | **`10.67`** / `1.05` | **`0.639`** | **`0.545`** | **✅ `0` / `15.62` (#1)** | **✅ `0` / `+0.88·+1.00·+0.85`** |
+| **`CustomerVLM-v4.2` (pre-RL)** | **✅ `0`** | **`4.88`** | `0.80` (`67/0%`) | **`+0.875`** | `10.06` / `1.08` | `0.569` | `0.686` | **✅ `0` / `15.64`** | `1` ❌ / `+0.48·0.00·0.00` |
+| **ByteDance `UI-TARS-1.5-7B`** *(GUI Agent)* | `5` ❌ | `9.04` | `0.55` (`50/50%`) | `+0.492` | `10.35` / `1.03` | `0.458` | `0.904` ❌ | `1` ❌ / `18.71` | `1` ❌ / `0.00·+0.30·0.00` |
+| **H Company `Holo1-7B`** *(Web UI VLM)* | `8` ❌ | `12.71` | `0.29` (`17/0%`) | `0.000` ❌ | `9.04` / `1.24` | `0.319` | `0.917` ❌ | `1` ❌ / `31.33` | `3` ❌ / `0.00·+0.40·0.00` |
+| **`Qwen3-VL-8B-Instruct`** *(Next-Gen VLM)* | `4` ❌ | `12.77` | `0.67` (`50/0%`) | `0.000` ❌ | `7.54` / `1.52` | `0.514` | `0.846` | `3` ❌ / `84.51` | `2` ❌ / `-0.13·-0.36·0.00` |
+| **Google `Gemma-3-12B-IT`** *(12B VLM)* | `4` ❌ | `10.24` | `0.29` (`17/0%`) | `+0.367` | `8.09` / **`1.62`** | `0.556` | `0.949` ❌ | `2` ❌ / `212.16` | `0` / `+0.38·+0.36·0.00` |
 
 `HumanSim-Bench v1.3` also adds `--track external` (`suite_external_humanness.py`), streaming zero-judge slices from **`pitehu/SimBench`** (population TV alignment & entropy ratio), **`katsumasay/cog-bias-bench`** (order-counterbalanced Kahneman-Tversky Gain/Loss framing), and **`Salesforce/RealUserSim`** (external real-human OOD speech PPL).
 
